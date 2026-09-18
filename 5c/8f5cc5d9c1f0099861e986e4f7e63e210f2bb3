@@ -1,0 +1,71 @@
+test/e2e/suite/index.ts
+  s_08aaf486071807::t_4b09a574aabf7d 5,13-19
+scripts/smoke.ts
+  s_08aaf486071807::t_2dad15e903f418 1
+test/e2e/suite/comments.test.ts
+  s_08aaf486071807::t_3c5a3f6ef28edf 5,27,33-34,61
+  s_08aaf486071807::t_77708754af93a2 38-45
+  s_08aaf486071807::t_a9e256901b3b9e 1-4,6-26,28-32,35-37,46-60,62-68
+src/extension.ts
+  s_08aaf486071807::t_a9e256901b3b9e 4,17-20,23-29,36-37,40,49-61,99-101,130-135,138,140
+  s_08aaf486071807::t_1a7fff0fbd2329 41,43
+  s_08aaf486071807::t_2dad15e903f418 82
+  s_08aaf486071807::t_9af8b8ff6cd453 3,8-16,21-22,42,44-46,64-69,75,78,83,88-95,102-110,115-129,136-137,139,141-147,155
+  s_08aaf486071807::t_8b8a8a333c27a0 30-32,111-114
+test/e2e/suite/review.test.ts
+  s_08aaf486071807::t_9af8b8ff6cd453 1-2,4-5,13-21,23-26,29-36,39-50
+  s_08aaf486071807::t_3c5a3f6ef28edf 3,22,27-28,37-38
+  s_08aaf486071807::t_8b8a8a333c27a0 6-12
+test/helpers/main.ts
+  s_08aaf486071807::t_9af8b8ff6cd453 55-57,68
+  s_08aaf486071807::t_3c5a3f6ef28edf 1,58-59,61-67
+  s_08aaf486071807::t_2dad15e903f418 5,60
+package.json
+  s_08aaf486071807::t_a9e256901b3b9e 44-48
+  s_08aaf486071807::t_9af8b8ff6cd453 39-43
+test/unit/threadModel.test.ts
+  s_08aaf486071807::t_a9e256901b3b9e 1-66
+src/crit/reviewFile.ts
+  s_08aaf486071807::t_9af8b8ff6cd453 2-3,5,7-16,18-21,23-27,29-36,38-83,85-118,121-143,145-147,149-182
+  s_08aaf486071807::t_a9e256901b3b9e 28,144
+  s_08aaf486071807::t_77708754af93a2 4,6
+  s_08aaf486071807::t_2dad15e903f418 1,17,22,37,84,148
+  s_08aaf486071807::t_8b8a8a333c27a0 119-120
+src/editor/comments.ts
+  s_08aaf486071807::t_2dad15e903f418 52
+  s_08aaf486071807::t_a9e256901b3b9e 1-51,53-68
+test/fixtures/review-comments-all.txt
+  s_08aaf486071807::t_9af8b8ff6cd453 1-18
+knip.json
+  s_08aaf486071807::t_77708754af93a2 4-5
+src/editor/threadModel.ts
+  s_08aaf486071807::t_77708754af93a2 15
+  s_08aaf486071807::t_a9e256901b3b9e 1-2,4-14,16-27,29-31,33-54
+  s_08aaf486071807::t_2dad15e903f418 3,28,32
+test/unit/reviewFile.test.ts
+  s_08aaf486071807::t_9af8b8ff6cd453 1-23,31-42,46-55,60-84
+  s_08aaf486071807::t_8b8a8a333c27a0 24-30,43-45,56-59
+src/crit/cli.ts
+  s_08aaf486071807::t_2dad15e903f418 14,42,63
+README.md
+  s_08aaf486071807::t_2fe140ee962d4a 10-12
+  s_08aaf486071807::t_ff5658a2e0a150 6-9,69
+test/fixtures/review.json
+  s_08aaf486071807::t_9af8b8ff6cd453 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "5c8f5cc5d9c1f0099861e986e4f7e63e210f2bb3",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
