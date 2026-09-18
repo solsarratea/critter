@@ -1,0 +1,21 @@
+.gitignore
+  s_08aaf486071807::t_241afe3abbb336 12
+.vscodeignore
+  s_08aaf486071807::t_241afe3abbb336 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "d7ffc0d9b3d8ac71201581bad76517c1a755e06b",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
