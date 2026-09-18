@@ -1,0 +1,50 @@
+src/crit/reviewDiff.ts
+  s_08aaf486071807::t_562e9889b3c2d3 1-36
+test/unit/reviewDiff.test.ts
+  s_08aaf486071807::t_562e9889b3c2d3 1-57
+src/crit/reviewStore.ts
+  s_08aaf486071807::t_4d24f559c86e07 3,138
+  s_08aaf486071807::t_4a63d6c68b45d4 22,48-54,78,120-126
+  s_08aaf486071807::t_562e9889b3c2d3 1-2,4-21,23-47,55-56,58-77,79-114,116-119,127-134,136-137,139-141
+  s_08aaf486071807::t_6c2160d8eefd22 57
+  s_08aaf486071807::t_74b2f50b415277 115,135
+src/editor/comments.ts
+  s_08aaf486071807::t_562e9889b3c2d3 2,15,19-24,26-45,47-57,61,70-71,74-78
+test/unit/reviewStore.test.ts
+  s_08aaf486071807::t_562e9889b3c2d3 1-26,28-78,94
+  s_08aaf486071807::t_9865bfc73ef00d 27
+  s_08aaf486071807::t_4a63d6c68b45d4 79-93
+README.md
+  s_08aaf486071807::t_50f25a14f7ccdc 70-72
+  s_08aaf486071807::t_9fa49ef5d15636 6-10
+test/e2e/runTest.ts
+  s_08aaf486071807::t_6c2160d8eefd22 89-93
+test/e2e/suite/sync.test.ts
+  s_08aaf486071807::t_562e9889b3c2d3 1-49
+src/extension.ts
+  s_08aaf486071807::t_4a63d6c68b45d4 38,57,90-94
+  s_08aaf486071807::t_c8355f6a8d2ab7 33-34
+  s_08aaf486071807::t_6c2160d8eefd22 47,64-73
+  s_08aaf486071807::t_c59f74d4c5d8f5 150-152
+  s_08aaf486071807::t_74b2f50b415277 3,86-87,106-122,131,137,143-144
+  s_08aaf486071807::t_562e9889b3c2d3 4,22-25,35-37,39-41,46,49-50,56,58-63,74-85,88-89,95-105,128-129,132-134,149,153-154,157,160,165-168,176
+  s_08aaf486071807::t_7d4e39627453c2 27,123
+test/e2e/suite/comments.test.ts
+  s_08aaf486071807::t_9fa49ef5d15636 60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "46ed170db7def242d5db07b67500eb88680ccfb0",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
