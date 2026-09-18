@@ -48,7 +48,6 @@ function main(): void {
     "[Content_Types].xml",
     "extension.vsixmanifest",
     "extension/LICENSE.txt",
-    "extension/changelog.md",
     "extension/dist/extension.js",
     "extension/package.json",
     "extension/readme.md",
