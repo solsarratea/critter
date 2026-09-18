@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { ReviewFile } from "../crit/reviewFile";
+import type { ReviewDiff } from "../crit/reviewDiff";
 import { type ThreadModel, threadModel } from "./threadModel";
 
 export interface ThreadSummary {
@@ -12,31 +12,53 @@ export interface ThreadSummary {
 }
 
 export class CommentThreads implements vscode.Disposable {
-  private readonly threads = new Map<string, vscode.CommentThread>();
+  private readonly threads = new Map<string, { thread: vscode.CommentThread; model: ThreadModel }>();
 
   constructor(private readonly controller: vscode.CommentController) {}
 
-  replace(folder: vscode.Uri, review: ReviewFile): readonly ThreadSummary[] {
-    this.clear();
-    const summaries: ThreadSummary[] = [];
-    for (const comment of review.comments) {
-      const model = threadModel(comment);
-      if (model === undefined) continue;
-      this.threads.set(model.id, createThread(this.controller, vscode.Uri.joinPath(folder, model.path), model));
-      summaries.push({
-        id: model.id,
-        path: model.path,
-        startLine: model.lines.start + 1,
-        endLine: model.lines.end + 1,
-        resolved: model.resolved,
-        items: model.items.length,
-      });
+  apply(folder: vscode.Uri, diff: ReviewDiff): void {
+    for (const id of diff.removed) {
+      this.threads.get(id)?.thread.dispose();
+      this.threads.delete(id);
     }
-    return summaries;
+    for (const comment of [...diff.added, ...diff.updated]) {
+      const model = threadModel(comment);
+      const existing = this.threads.get(comment.id);
+      if (model === undefined) {
+        existing?.thread.dispose();
+        this.threads.delete(comment.id);
+        continue;
+      }
+      if (existing === undefined) {
+        const thread = this.controller.createCommentThread(
+          vscode.Uri.joinPath(folder, model.path),
+          new vscode.Range(model.lines.start, 0, model.lines.end, 0),
+          [],
+        );
+        thread.canReply = false;
+        this.threads.set(comment.id, { thread, model });
+        render(thread, model, undefined);
+      } else {
+        existing.thread.range = new vscode.Range(model.lines.start, 0, model.lines.end, 0);
+        render(existing.thread, model, existing.model);
+        this.threads.set(comment.id, { thread: existing.thread, model });
+      }
+    }
+  }
+
+  summaries(): readonly ThreadSummary[] {
+    return [...this.threads.values()].map(({ model }) => ({
+      id: model.id,
+      path: model.path,
+      startLine: model.lines.start + 1,
+      endLine: model.lines.end + 1,
+      resolved: model.resolved,
+      items: model.items.length,
+    }));
   }
 
   clear(): void {
-    for (const thread of this.threads.values()) thread.dispose();
+    for (const { thread } of this.threads.values()) thread.dispose();
     this.threads.clear();
   }
 
@@ -45,16 +67,15 @@ export class CommentThreads implements vscode.Disposable {
   }
 }
 
-function createThread(controller: vscode.CommentController, uri: vscode.Uri, model: ThreadModel): vscode.CommentThread {
-  const range = new vscode.Range(model.lines.start, 0, model.lines.end, 0);
-  const thread = controller.createCommentThread(uri, range, model.items.map(toComment));
+function render(thread: vscode.CommentThread, model: ThreadModel, previous: ThreadModel | undefined): void {
+  thread.comments = model.items.map(toComment);
   thread.label = model.label;
-  thread.canReply = false;
   thread.state = model.resolved ? vscode.CommentThreadState.Resolved : vscode.CommentThreadState.Unresolved;
-  thread.collapsibleState = model.resolved
-    ? vscode.CommentThreadCollapsibleState.Collapsed
-    : vscode.CommentThreadCollapsibleState.Expanded;
-  return thread;
+  if (previous === undefined || previous.resolved !== model.resolved) {
+    thread.collapsibleState = model.resolved
+      ? vscode.CommentThreadCollapsibleState.Collapsed
+      : vscode.CommentThreadCollapsibleState.Expanded;
+  }
 }
 
 function toComment(item: ThreadModel["items"][number]): vscode.Comment {

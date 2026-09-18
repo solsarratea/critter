@@ -3,10 +3,11 @@
 [crit](https://github.com/tomasz-tomczyk/crit) review comments and stories inside
 VSCodium.
 
-Status: step 3 of `docs/PLAN.md`. The extension activates in any git workspace and
-contributes three commands. **Crit: Load Comments** shows every line comment of the
-branch's review as a native comment thread in the editor gutter, replies included,
-with resolved threads collapsed (read-only for now). **Crit: Show Status** runs `crit status --json` for the
+Status: step 4 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
+branch's crit review and shows every line comment as a native comment thread in the
+editor gutter, replies included, resolved threads collapsed, and keeps them in sync as
+crit or an agent changes the review file (read-only for now). Commands:
+**Crit: Load Comments** refreshes the threads by hand. **Crit: Show Status** runs `crit status --json` for the
 current workspace folder and prints branch, review file, round, comment counts and
 daemon state to the "Crit" output channel. **Crit: Dump Review** reads the branch's
 review file and lists every comment in the same text form as `crit comments --all`. If the binary is missing you get one warning with links to
@@ -66,7 +67,9 @@ executable to override that.
 ```sh
 npm run test:unit    # parser and CLI wrapper, no editor needed
 npm run test:e2e     # extension-host tests inside VSCodium, throwaway profile
-                     # CRIT_TEST_KEEP=1 keeps that profile so its logs can be read
+                     # CRIT_TEST_KEEP=1 keeps that profile so its logs can be read.
+                     # If VSCodium hangs at startup (no window appears), rerun;
+                     # wrap in `timeout 240` on CI.
 npm run test:smoke   # scripts/smoke.ts: package the VSIX, install into a throwaway VSCodium profile
 npm test             # all three
 ```

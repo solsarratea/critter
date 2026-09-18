@@ -1,0 +1,141 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { diffReviews, type ReviewDiff } from "./reviewDiff";
+import { parseReview, type ReviewFile } from "./reviewFile";
+
+export interface ReviewChange {
+  readonly review: ReviewFile | undefined;
+  readonly diff: ReviewDiff;
+}
+
+export interface ReviewStoreOptions {
+  readonly debounceMs: number;
+  readonly pollMs: number;
+}
+
+const DEFAULTS: ReviewStoreOptions = { debounceMs: 300, pollMs: 1000 };
+
+/** Watches one review.json and emits id-level diffs. fs.watch on the folder gives the
+ *  fast path; a stat poll covers a folder that does not exist yet and lost events. */
+export class ReviewStore {
+  private readonly listeners = new Set<(change: ReviewChange) => void>();
+  private readonly errorListeners = new Set<(error: Error) => void>();
+  private readonly options: ReviewStoreOptions;
+  private current: ReviewFile | undefined;
+  private signature = "";
+  private watcher: fs.FSWatcher | undefined;
+  private poll: NodeJS.Timeout | undefined;
+  private debounce: NodeJS.Timeout | undefined;
+  private refreshing: Promise<void> | undefined;
+  private stopped = false;
+
+  constructor(
+    readonly reviewFile: string,
+    options: Partial<ReviewStoreOptions> = {},
+  ) {
+    this.options = { ...DEFAULTS, ...options };
+  }
+
+  get review(): ReviewFile | undefined {
+    return this.current;
+  }
+
+  onDidChange(listener: (change: ReviewChange) => void): { dispose(): void } {
+    this.listeners.add(listener);
+    return { dispose: () => this.listeners.delete(listener) };
+  }
+
+  /** Read failures other than a missing file. Parse failures are not reported: crit
+   *  writes in two steps, so a half-written file is expected. */
+  onError(listener: (error: Error) => void): { dispose(): void } {
+    this.errorListeners.add(listener);
+    return { dispose: () => this.errorListeners.delete(listener) };
+  }
+
+  async start(): Promise<void> {
+    await this.refresh();
+    if (this.stopped) return;
+    this.ensureWatcher();
+    this.poll = setInterval(() => {
+      this.ensureWatcher();
+      void this.refreshIfChanged();
+    }, this.options.pollMs);
+  }
+
+  refresh(): Promise<void> {
+    this.refreshing ??= this.load().finally(() => {
+      this.refreshing = undefined;
+    });
+    return this.refreshing;
+  }
+
+  dispose(): void {
+    this.stopped = true;
+    if (this.poll) clearInterval(this.poll);
+    if (this.debounce) clearTimeout(this.debounce);
+    this.watcher?.close();
+    this.listeners.clear();
+    this.errorListeners.clear();
+  }
+
+  private ensureWatcher(): void {
+    if (this.watcher || this.stopped) return;
+    const dir = path.dirname(this.reviewFile);
+    if (!fs.existsSync(dir)) return;
+    try {
+      this.watcher = fs.watch(dir, () => this.scheduleRefresh());
+      this.watcher.on("error", () => {
+        this.watcher?.close();
+        this.watcher = undefined;
+      });
+    } catch {
+      this.watcher = undefined;
+    }
+  }
+
+  private scheduleRefresh(): void {
+    if (this.debounce) clearTimeout(this.debounce);
+    this.debounce = setTimeout(() => void this.refresh(), this.options.debounceMs);
+  }
+
+  private async refreshIfChanged(): Promise<void> {
+    if (this.stat() !== this.signature) await this.refresh();
+  }
+
+  private stat(): string {
+    try {
+      const s = fs.statSync(this.reviewFile);
+      return `${s.mtimeMs}:${s.size}`;
+    } catch {
+      return "";
+    }
+  }
+
+  private async load(): Promise<void> {
+    const signature = this.stat();
+    let text: string | undefined;
+    try {
+      text = await fs.promises.readFile(this.reviewFile, "utf8");
+    } catch (error: unknown) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+        text = undefined;
+      } else {
+        const failure = error instanceof Error ? error : new Error(String(error));
+        for (const listener of this.errorListeners) listener(failure);
+        return;
+      }
+    }
+    if (this.stopped) return;
+    let next: ReviewFile | undefined;
+    if (text !== undefined) {
+      const parsed = parseReview(text);
+      if (!parsed.ok) return; // mid-write or corrupt; wait for the next event
+      next = parsed.value;
+    }
+    this.signature = signature;
+    const diff = diffReviews(this.current, next);
+    this.current = next;
+    if (diff.added.length + diff.updated.length + diff.removed.length === 0) return;
+    for (const listener of this.listeners) listener({ review: next, diff });
+  }
+}

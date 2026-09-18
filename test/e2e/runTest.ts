@@ -86,7 +86,11 @@ async function main(): Promise<void> {
       extensionTestsEnv: { CRIT_TEST_WORKSPACE: workspace },
     });
   } finally {
-    fs.rmSync(scratch, { recursive: true, force: true });
+    if (process.env["CRIT_TEST_KEEP"] === "1") {
+      console.error(`keeping scratch profile at ${scratch}`);
+    } else {
+      fs.rmSync(scratch, { recursive: true, force: true });
+    }
   }
 }
 

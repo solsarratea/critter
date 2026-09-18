@@ -57,7 +57,7 @@ suite("Step 3: show comments in the gutter", () => {
     );
   });
 
-  test("reloading replaces threads instead of duplicating them", async () => {
+  test("loading twice does not duplicate threads", async () => {
     await crit("comment", "--author", "Reviewer", "app.ts:1", "First");
     const first = await vscode.commands.executeCommand<LoadCommentsOutcome>("crit.loadComments");
     const second = await vscode.commands.executeCommand<LoadCommentsOutcome>("crit.loadComments");
