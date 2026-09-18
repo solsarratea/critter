@@ -1,0 +1,68 @@
+# Crit Review
+
+[crit](https://github.com/tomasz-tomczyk/crit) review comments and stories inside
+VSCodium.
+
+Status: step 1 of `docs/PLAN.md`. The extension activates in any git workspace and
+contributes **Crit: Show Status**, which runs `crit status --json` for the current
+workspace folder and prints branch, review file, round, comment counts and daemon state
+to the "Crit" output channel. If the binary is missing you get one warning with links to
+install it or set `crit.path`. In a Restricted Mode workspace it asks you to trust the
+folder before running crit.
+
+## Requirements
+
+- VSCodium 1.90 or newer
+- The `crit` binary on PATH, or its location in the `crit.path` setting
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `crit.path` | `crit` | Path to the crit executable. Workspace-level values are ignored in untrusted workspaces. |
+
+## Develop
+
+```sh
+npm install
+npm run build        # esbuild CLI: bundle src/ to dist/extension.js (CommonJS, vscode external)
+npm run typecheck
+npm run knip         # unused files, exports and dependencies across the project
+npm run lint         # biome check (format + lint rules), then npm run knip
+npm run lint:fix     # apply biome's safe fixes and formatting, then knip
+npm run format       # formatting only
+npm run check        # typecheck + lint
+npm run package      # build/crit-review-<version>.vsix
+```
+
+Formatting and lint conventions live in `biome.json`: two-space indent, 120 columns,
+double quotes, trailing commas, semicolons, organised imports, no unused variables or
+imports, `const` by default, no non-null assertions.
+
+Press F5 in VSCodium to launch an Extension Development Host with the extension loaded
+from source. Then open a git repository in that window and run `Crit: Show Status`.
+
+### Editor files in `.vscode/`
+
+Both are read by the editor, not by the build.
+
+- `launch.json` defines what F5 does: start an Extension Development Host with this
+  folder as the extension, map breakpoints in `src/` to `dist/` through source maps,
+  and run the build task first.
+- `tasks.json` defines that build task, `npm run build`, with the esbuild problem
+  matcher so build errors appear in the Problems panel. Without it F5 would launch
+  stale code.
+
+## Test
+
+All tests target VSCodium. The extension-host suite finds the editor through the
+`codium` command on PATH (enable it from VSCodium's command palette with "Shell
+Command: Install 'codium' command in PATH"). Set `CRIT_TEST_EDITOR` to the editor
+executable to override that.
+
+```sh
+npm run test:unit    # parser and CLI wrapper, no editor needed
+npm run test:e2e     # extension-host tests inside VSCodium, throwaway profile
+npm run test:smoke   # scripts/smoke.ts: package the VSIX, install into a throwaway VSCodium profile
+npm test             # all three
+```

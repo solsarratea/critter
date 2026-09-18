@@ -1,0 +1,69 @@
+{
+  "$comment": "Shapes captured from `crit status --json` (crit 0.20.1); every value (branch, session ids, pids, ports, paths) is synthetic. `ambiguous` mirrors crit's status_cli.go.",
+  "withReview": {
+    "branch": "feature/login-form",
+    "comments": {
+      "resolved": 0,
+      "unresolved": 0
+    },
+    "daemon": {
+      "pid": 4242,
+      "port": 51111,
+      "running": true
+    },
+    "review_file": "/home/reviewer/.crit/reviews/a1b2c3d4e5f6/review.json",
+    "review_file_exists": true,
+    "round": 1,
+    "sessions": [
+      {
+        "args": null,
+        "branch": "feature/login-form",
+        "id": "a1b2c3d4e5f6",
+        "pid": 4242,
+        "port": 51111,
+        "review_file": "/home/reviewer/.crit/reviews/a1b2c3d4e5f6/review.json"
+      }
+    ],
+    "vcs": "git"
+  },
+  "noReview": {
+    "branch": "",
+    "daemon": {
+      "running": false
+    },
+    "review_file": "/home/reviewer/.crit/reviews/5e6f7a8b9c0d/review.json",
+    "review_file_exists": false,
+    "sessions": [],
+    "vcs": "git"
+  },
+  "ambiguous": {
+    "branch": "main",
+    "daemon": {
+      "running": true,
+      "pid": 4242,
+      "port": 51111
+    },
+    "note": "multiple active review sessions match; choose one with --session <id> (see sessions)",
+    "review_file": null,
+    "review_file_exists": false,
+    "sessions": [
+      {
+        "args": ["crit"],
+        "branch": "main",
+        "id": "a1b2c3d4e5f6",
+        "pid": 4242,
+        "port": 51111,
+        "review_file": "/home/reviewer/.crit/reviews/a1b2c3d4e5f6/review.json"
+      },
+      {
+        "args": ["crit", "--pr", "12"],
+        "branch": "main",
+        "id": "0f1e2d3c4b5a",
+        "pid": 4243,
+        "port": 51112,
+        "review_file": "/home/reviewer/.crit/reviews/0f1e2d3c4b5a/review.json"
+      }
+    ],
+    "vcs": "git"
+  }
+}

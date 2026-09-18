@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+build/
+.vscode-test/
+*.vsix
+.agents/
+.claude/
+AGENTS.md
+CLAUDE.md
+docs/
