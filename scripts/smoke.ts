@@ -1,7 +1,4 @@
-// Packaged smoke check: build the VSIX, inspect its contents, install it into a
-// throwaway VSCodium profile and confirm the editor lists it. Never touches the
-// user's real profile. Compiled by `tsc -p .` to out/scripts/smoke.js.
-// Set CRIT_TEST_CLI to override the `codium` CLI path.
+// Packages the VSIX and installs it into a throwaway VSCodium profile.
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -43,7 +40,6 @@ function main(): void {
   if (!fs.existsSync(vsix)) throw new Error(`VSIX not produced at ${vsix}`);
 
   const listing = run("unzip", ["-Z1", vsix]).trim().split("\n").sort();
-  // Exact allowlist: anything else in the archive is a packaging leak.
   const expected = [
     "[Content_Types].xml",
     "extension.vsixmanifest",

@@ -36,6 +36,16 @@
         "command": "crit.showStatus",
         "title": "Show Status",
         "category": "Crit"
+      },
+      {
+        "command": "crit.dumpReview",
+        "title": "Dump Review",
+        "category": "Crit"
+      },
+      {
+        "command": "crit.loadComments",
+        "title": "Load Comments",
+        "category": "Crit"
       }
     ],
     "configuration": {

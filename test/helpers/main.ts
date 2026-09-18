@@ -1,12 +1,8 @@
-// Shared test helpers. Nothing here imports the runtime `vscode` module, so the
-// file is usable from unit tests, extension-host tests and scripts alike.
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-/** The folder holding package.json, found by walking up from `start`. Works from the
- *  source tree, from the compiled out/ tree, and inside the extension host, without
- *  relying on how deep the calling file sits. */
+/** Nearest ancestor with a package.json. */
 export function projectRoot(start: string = __dirname): string {
   let dir = path.resolve(start);
   for (;;) {
@@ -19,7 +15,6 @@ export function projectRoot(start: string = __dirname): string {
 
 const FIXTURES_DIR = path.join(projectRoot(), "test", "fixtures");
 
-/** Polls until `predicate` is true or the timeout passes. No arbitrary sleeps in tests. */
 export async function waitFor(predicate: () => boolean, timeoutMs: number, what: string): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (!predicate()) {
@@ -30,7 +25,6 @@ export async function waitFor(predicate: () => boolean, timeoutMs: number, what:
   }
 }
 
-/** True when a `crit` binary is on PATH in the test process. */
 export function critOnPath(): boolean {
   try {
     execFileSync(process.platform === "win32" ? "where" : "which", ["crit"], { stdio: "ignore" });
@@ -40,8 +34,6 @@ export function critOnPath(): boolean {
   }
 }
 
-/** Named `crit status --json` samples from test/fixtures/status.json, returned as the
- *  text the CLI would print so the parser is exercised end to end. */
 export type StatusFixture = "withReview" | "noReview" | "ambiguous";
 
 export function statusFixture(name: StatusFixture): string {
@@ -52,7 +44,6 @@ export function statusFixture(name: StatusFixture): string {
   return JSON.stringify((raw as Record<string, unknown>)[name]);
 }
 
-/** `<publisher>.<name>` from package.json, so tests never hardcode the publisher. */
 export function extensionId(): string {
   const raw: unknown = JSON.parse(fs.readFileSync(path.join(projectRoot(), "package.json"), "utf8"));
   if (typeof raw !== "object" || raw === null) throw new Error("package.json is not an object");
@@ -60,4 +51,18 @@ export function extensionId(): string {
   if (typeof publisher !== "string" || typeof name !== "string")
     throw new Error("package.json needs string publisher and name");
   return `${publisher}.${name}`;
+}
+
+export function fixtureText(name: string): string {
+  return fs.readFileSync(path.join(FIXTURES_DIR, name), "utf8");
+}
+
+/** Async on purpose: a sync spawn blocks the extension host. */
+export function runCrit(cwd: string, args: readonly string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile("crit", [...args], { cwd, encoding: "utf8" }, (error, stdout) => {
+      if (error) reject(error);
+      else resolve(stdout);
+    });
+  });
 }

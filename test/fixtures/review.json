@@ -1,0 +1,82 @@
+{
+  "branch": "main",
+  "base_ref": "a2b3299f8a6a8e7aef58a7806db7bb81dcab8db9",
+  "updated_at": "2026-09-18T17:34:17Z",
+  "review_round": 1,
+  "review_comments": [
+    {
+      "id": "r_b9b2b9",
+      "start_line": 0,
+      "end_line": 0,
+      "body": "Overall the change is small and safe",
+      "author": "Reviewer",
+      "scope": "review",
+      "created_at": "2026-09-18T17:34:16Z",
+      "updated_at": "2026-09-18T17:34:16Z"
+    }
+  ],
+  "files": {
+    "notes.md": {
+      "status": "modified",
+      "file_hash": "",
+      "comments": [
+        {
+          "id": "c_cae1c3",
+          "start_line": 0,
+          "end_line": 0,
+          "body": "Notes need a heading per section",
+          "author": "Reviewer",
+          "scope": "file",
+          "created_at": "2026-09-18T17:34:16Z",
+          "updated_at": "2026-09-18T17:34:16Z"
+        }
+      ]
+    },
+    "src/auth.ts": {
+      "status": "modified",
+      "file_hash": "",
+      "comments": [
+        {
+          "id": "c_0a0704",
+          "start_line": 2,
+          "end_line": 2,
+          "body": "Handle empty user names explicitly",
+          "anchor": "  return user.length \u003e 0;",
+          "author": "Reviewer",
+          "created_at": "2026-09-18T17:34:16Z",
+          "updated_at": "2026-09-18T17:34:16Z",
+          "replies": [
+            {
+              "id": "rp_97a966",
+              "body": "Added a guard for empty names",
+              "author": "Agent",
+              "created_at": "2026-09-18T17:34:16Z",
+              "review_round": 1
+            }
+          ]
+        },
+        {
+          "id": "c_353dd4",
+          "start_line": 5,
+          "end_line": 7,
+          "body": "logout should clear the session",
+          "anchor": "export function logout(): void {}\n\nexport const TIMEOUT_MS = 5000;",
+          "author": "Reviewer",
+          "created_at": "2026-09-18T17:34:16Z",
+          "updated_at": "2026-09-18T17:34:17Z",
+          "resolved": true,
+          "resolved_round": 1,
+          "replies": [
+            {
+              "id": "rp_8b3002",
+              "body": "Session is now cleared",
+              "author": "Agent",
+              "created_at": "2026-09-18T17:34:17Z",
+              "review_round": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

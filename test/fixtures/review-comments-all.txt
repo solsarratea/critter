@@ -1,0 +1,18 @@
+4 comments:
+
+[r_b9b2b9] review
+  body:   Overall the change is small and safe
+[c_cae1c3] file notes.md
+  body:   Notes need a heading per section
+[c_0a0704] line src/auth.ts:2
+  anchor:   return user.length > 0;
+  body:   Handle empty user names explicitly
+  replies:
+    - [rp_97a966] Agent: Added a guard for empty names
+[c_353dd4] line src/auth.ts:5-7
+  anchor: export function logout(): void {}
+  
+  export const TIMEOUT_MS = 5000;
+  body:   logout should clear the session
+  replies:
+    - [rp_8b3002] Agent: Session is now cleared

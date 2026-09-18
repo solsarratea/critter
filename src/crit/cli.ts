@@ -1,8 +1,5 @@
-// Wrapper around the `crit` binary. Editor-independent: no `vscode` import, so it
-// can be unit-tested with an injected executor.
 import { execFile } from "node:child_process";
 
-/** One entry of `crit status --json` `sessions[]`: an active daemon for this repo. */
 interface CritSession {
   readonly id: string;
   readonly args: readonly string[];
@@ -14,7 +11,7 @@ interface CritSession {
 
 type CritDaemon = { readonly running: false } | { readonly running: true; readonly pid: number; readonly port: number };
 
-/** Parsed `crit status --json`. `reviewFile` is null when crit reports ambiguity (see `note`). */
+/** `reviewFile` is null when several sessions match; `note` says so. */
 export interface CritStatus {
   readonly vcs: string;
   readonly branch: string;
@@ -23,7 +20,6 @@ export interface CritStatus {
   readonly note?: string;
   readonly daemon: CritDaemon;
   readonly sessions: readonly CritSession[];
-  /** Present only when the review file exists. */
   readonly round?: number;
   readonly reviewType?: string;
   readonly origin?: string;
@@ -38,14 +34,12 @@ export type StatusOutcome =
   | { readonly kind: "failed"; readonly message: string };
 
 export interface ExecResult {
-  /** Process exit code. Spawn failures, signals, aborts and timeouts reject instead. */
   readonly code: number;
   readonly stdout: string;
   readonly stderr: string;
 }
 
-/** Minimal process executor so tests can substitute a fake. Must reject with an
- *  Error carrying `code: "ENOENT"` when the executable does not exist. */
+/** Must reject with `code: "ENOENT"` when the executable is missing. */
 export type Exec = (
   file: string,
   args: readonly string[],
@@ -66,7 +60,7 @@ const nodeExec: Exec = (file, args, options) =>
       },
       (error, stdout, stderr) => {
         if (error && !("code" in error && typeof error.code === "number")) {
-          // Spawn failures (ENOENT, EACCES, abort, timeout) have no numeric exit code.
+          // spawn failures have no numeric exit code
           reject(error);
           return;
         }
@@ -105,8 +99,6 @@ export async function runStatus(options: {
   return parsed.ok ? { kind: "ok", status: parsed.value } : { kind: "failed", message: parsed.reason };
 }
 
-/** Narrows the raw JSON from `crit status --json` into `CritStatus`. Unknown extra
- *  fields are ignored; missing or mistyped required fields are reported, not defaulted. */
 export function parseStatus(text: string): ParseResult<CritStatus> {
   let raw: unknown;
   try {
