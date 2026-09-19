@@ -1,0 +1,39 @@
+test/e2e/suite/reply.test.ts
+  s_08aaf486071807::t_aad7b5ddc82a74 1-62
+README.md
+  s_08aaf486071807::t_9d28def474f570 6,12-14
+package.json
+  s_08aaf486071807::t_aad7b5ddc82a74 55-66,85-92,100-109
+  s_08aaf486071807::t_9d28def474f570 5
+src/crit/cli.ts
+  s_08aaf486071807::t_aad7b5ddc82a74 42-43,50-53,60-66
+src/workspace/critWorkspace.ts
+  s_08aaf486071807::t_f6f596f95bddc2 35-44,132-134,144
+  s_08aaf486071807::t_aad7b5ddc82a74 22-26,124-131,135-136,142-143,145-156
+  s_08aaf486071807::t_4dfd9aa21e6246 157
+test/unit/cli.test.ts
+  s_08aaf486071807::t_aad7b5ddc82a74 171-201
+src/extension.ts
+  s_08aaf486071807::t_f6f596f95bddc2 82-87,90,93,95-97,119-124,127,130,145-146
+  s_08aaf486071807::t_aad7b5ddc82a74 4,14,118,125-126,128-129
+src/editor/comments.ts
+  s_08aaf486071807::t_aad7b5ddc82a74 38,49-58
+  s_08aaf486071807::t_f6f596f95bddc2 59,61-64
+  s_08aaf486071807::t_d0e766b36ae3fa 60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "90bba9deb8b3253759976aa5c6d40f3afa900a18",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
