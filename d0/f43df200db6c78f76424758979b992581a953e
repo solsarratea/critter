@@ -1,0 +1,39 @@
+src/editor/statusBar.ts
+  s_08aaf486071807::t_78f7928d883eeb 2
+  s_08aaf486071807::t_f15526c7921ba3 1,3-30
+src/workspace/critWorkspace.ts
+  s_08aaf486071807::t_f15526c7921ba3 50-51,71-77,150,217
+  s_08aaf486071807::t_78f7928d883eeb 6
+  s_08aaf486071807::t_12b3a9e2cde189 197-201,205,224
+package.json
+  s_08aaf486071807::t_f15526c7921ba3 67-71
+README.md
+  s_08aaf486071807::t_29b47431381a55 6,13-15
+src/extension.ts
+  s_08aaf486071807::t_f15526c7921ba3 4,16-17,26,34,36,41-42,47-48,118,120-121,126-128,130,135-138,168,171
+  s_08aaf486071807::t_12b3a9e2cde189 29-33,35,43-46,119,122-125,129,144
+  s_08aaf486071807::t_7e4c5a65e5e9ed 131
+test/e2e/suite/statusBar.test.ts
+  s_08aaf486071807::t_f15526c7921ba3 1-40
+src/editor/statusText.ts
+  s_08aaf486071807::t_78f7928d883eeb 1-27
+test/unit/statusBar.test.ts
+  s_08aaf486071807::t_f15526c7921ba3 1,3-21
+  s_08aaf486071807::t_78f7928d883eeb 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "d0f43df200db6c78f76424758979b992581a953e",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
