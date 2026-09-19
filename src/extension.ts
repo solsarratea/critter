@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { type CritFailure, runStatus, type StatusOutcome } from "./crit/cli";
 import type { ThreadSummary } from "./editor/comments";
+import { CritStatusBar } from "./editor/statusBar";
 import { type AddCommentOutcome, CritWorkspace, type ReplyOutcome } from "./workspace/critWorkspace";
 
 export const INSTALL_URL = "https://github.com/tomasz-tomczyk/crit#quickstart";
@@ -12,6 +13,8 @@ export interface CritApi {
   threads(): readonly ThreadSummary[];
   addComment(uri: vscode.Uri, range: vscode.Range, body: string): Promise<AddCommentOutcome | ContextFailure>;
   reply(commentId: string, body: string, resolve: boolean): Promise<ReplyOutcome | ContextFailure>;
+  /** Current status bar text, e.g. "$(comment-discussion) Crit · round 1 · 2 open". */
+  statusBarText(): string;
 }
 
 type ContextFailure = { readonly kind: "no-folder" } | { readonly kind: "untrusted" };
@@ -20,14 +23,29 @@ export function activate(context: vscode.ExtensionContext): CritApi {
   const output = vscode.window.createOutputChannel("Crit");
   const controller = vscode.comments.createCommentController("crit", "Crit");
   const workspaces = new Map<string, CritWorkspace>();
+  const statusBar = new CritStatusBar("crit.menu");
   let missingBinaryNotified = false;
+
+  /** Renders `ws` only if it is the workspace of the active editor (or the first folder). */
+  const renderIfCurrent = (ws: CritWorkspace | ContextFailure): void => {
+    const active = current(false);
+    if (!(active instanceof CritWorkspace)) statusBar.hide();
+    else if (active === ws) statusBar.show(ws.state(), ws.folder.name);
+  };
+  const refreshStatusBar = (): void => renderIfCurrent(current(false));
 
   const workspaceFor = (folder: vscode.WorkspaceFolder): CritWorkspace => {
     const key = folder.uri.toString();
     let ws = workspaces.get(key);
     if (ws === undefined) {
-      ws = new CritWorkspace(folder, output, controller);
-      workspaces.set(key, ws);
+      const created = new CritWorkspace(folder, output, controller);
+      workspaces.set(key, created);
+      created.onDidChangeState(() => renderIfCurrent(created));
+      // Every folder watches its own review from the moment it is first seen.
+      void created.ensureWatch().then((result) => {
+        if ("kind" in result) noteMissingBinary(result);
+      });
+      ws = created;
     }
     return ws;
   };
@@ -70,15 +88,6 @@ export function activate(context: vscode.ExtensionContext): CritApi {
       return outcome;
     });
 
-  const startWatching = (): void => {
-    const ws = current(false);
-    if (ws instanceof CritWorkspace) {
-      void ws.ensureWatch().then((result) => {
-        if ("kind" in result) noteMissingBinary(result);
-      });
-    }
-  };
-
   /** Resolves the workspace for `uri`, runs `fn`, notes a missing binary, surfaces a failure. */
   const withWorkspace = async <T extends { readonly kind: string }>(
     uri: vscode.Uri | undefined,
@@ -106,15 +115,33 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     },
   };
 
+  const menu = async (): Promise<void> => {
+    const run = (command: string) => (): Thenable<unknown> => vscode.commands.executeCommand(command);
+    const picked = await vscode.window.showQuickPick(
+      [
+        { label: "$(refresh) Refresh comments", run: run("crit.loadComments") },
+        { label: "$(info) Show status", run: run("crit.showStatus") },
+        { label: "$(list-unordered) Dump review", run: run("crit.dumpReview") },
+        { label: "$(output) Open Crit output", run: (): void => output.show(true) },
+      ],
+      { placeHolder: "Crit" },
+    );
+    await picked?.run();
+  };
+
   context.subscriptions.push(
     output,
     controller,
+    statusBar,
+    vscode.commands.registerCommand("crit.menu", menu),
+    vscode.window.onDidChangeActiveTextEditor(refreshStatusBar),
+    vscode.workspace.onDidChangeWorkspaceFolders(refreshStatusBar),
     {
       dispose: () => {
         for (const ws of workspaces.values()) ws.dispose();
       },
     },
-    vscode.workspace.onDidGrantWorkspaceTrust(startWatching),
+    vscode.workspace.onDidGrantWorkspaceTrust(refreshStatusBar),
     vscode.commands.registerCommand("crit.createComment", (input: vscode.CommentReply): Promise<unknown> => {
       const { thread, text } = input;
       return withWorkspace(
@@ -138,9 +165,10 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     registerWorkspaceCommand("crit.dumpReview", (ws) => ws.dumpReview()),
   );
 
-  startWatching();
+  refreshStatusBar();
 
   return {
+    statusBarText: () => statusBar.text,
     threads: () => [...workspaces.values()].flatMap((ws) => ws.summaries()),
     addComment: (uri, range, body) => withWorkspace(uri, (ws) => ws.addComment(uri, range, body)),
     reply: (commentId, body, resolve) => withWorkspace(undefined, (ws) => ws.replyById(commentId, body, resolve)),

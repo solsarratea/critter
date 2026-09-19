@@ -3,6 +3,7 @@ import { type CritFailure, commentArgs, relativePath, runCrit, runStatus } from 
 import { formatComments, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
 import { CommentThreads, type ThreadSummary } from "../editor/comments";
+import type { ReviewState } from "../editor/statusText";
 
 export type WatchFailure = CritFailure | { readonly kind: "no-review"; readonly reviewFile: string | null };
 
@@ -46,6 +47,8 @@ function pendingComment(body: string): vscode.Comment {
 export class CritWorkspace implements vscode.Disposable {
   private readonly threads: CommentThreads;
   private readonly pending = new Map<string, vscode.CommentThread>();
+  private readonly stateEmitter = new vscode.EventEmitter<ReviewState>();
+  readonly onDidChangeState = this.stateEmitter.event;
   private watch: Watch | undefined;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -63,6 +66,13 @@ export class CritWorkspace implements vscode.Disposable {
 
   summaries(): readonly ThreadSummary[] {
     return this.threads.summaries();
+  }
+
+  state(): ReviewState {
+    const review = this.watch?.store.review;
+    if (review === undefined) return { kind: "no-review" };
+    const open = review.comments.filter((c) => !c.resolved).length;
+    return { kind: "review", round: review.reviewRound, open, resolved: review.comments.length - open };
   }
 
   /** Points the store at the current branch's review file. Serialised: activation and a
@@ -137,6 +147,7 @@ export class CritWorkspace implements vscode.Disposable {
   dispose(): void {
     this.stopWatch();
     this.threads.dispose();
+    this.stateEmitter.dispose();
   }
 
   private async replyTo(id: string, path: string, body: string, resolve: boolean): Promise<ReplyOutcome> {
@@ -183,10 +194,15 @@ export class CritWorkspace implements vscode.Disposable {
 
   private async resolveWatch(): Promise<WatchFailure | ReviewStore> {
     const status = await runStatus({ critPath: this.critPath, cwd: this.folder.uri.fsPath });
-    if (status.kind !== "ok") return status;
+    if (status.kind !== "ok") {
+      const reason = status.kind === "failed" ? status.message : `crit binary not found at ${status.critPath}`;
+      this.stateEmitter.fire({ kind: "unavailable", reason });
+      return status;
+    }
     const reviewFile = status.status.reviewFile;
     if (reviewFile === null) {
       this.log(`crit review in ${this.folder.name}: ${status.status.note ?? "ambiguous review session"}`);
+      this.stateEmitter.fire({ kind: "no-review" });
       return { kind: "no-review", reviewFile };
     }
     if (this.watch?.store.reviewFile === reviewFile) return this.watch.store;
@@ -198,12 +214,14 @@ export class CritWorkspace implements vscode.Disposable {
         for (const added of change.diff.added) {
           if (added.path !== undefined) this.clearPlaceholder(pendingKey(added.path, added.startLine, added.endLine));
         }
+        this.stateEmitter.fire(this.state());
       }),
       store.onError((error) => this.log(`crit: cannot read ${reviewFile}: ${error.message}`)),
     ];
     this.watch = { store, subscriptions };
     await store.start();
     this.log(`crit: watching ${reviewFile}`);
+    this.stateEmitter.fire(this.state());
     return store;
   }
 

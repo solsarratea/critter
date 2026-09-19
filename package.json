@@ -64,6 +64,11 @@
         "title": "Reply & Resolve",
         "category": "Crit",
         "enablement": "!commentIsEmpty"
+      },
+      {
+        "command": "crit.menu",
+        "title": "Menu",
+        "category": "Crit"
       }
     ],
     "configuration": {
