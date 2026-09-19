@@ -19,12 +19,27 @@ export type AddCommentOutcome =
   | { readonly kind: "outside-workspace" }
   | CritFailure;
 
+export type ReplyOutcome =
+  | { readonly kind: "ok"; readonly id: string; readonly resolve: boolean }
+  | { readonly kind: "unknown-thread" }
+  | CritFailure;
+
 type Watch = { readonly store: ReviewStore; readonly subscriptions: readonly { dispose(): void }[] };
 
 type Loaded = { readonly store: ReviewStore; readonly review: ReviewFile };
 
 function pendingKey(path: string, startLine: number, endLine: number): string {
   return `${path}:${startLine}-${endLine}`;
+}
+
+/** Shown while `crit comment` runs; the store's next render replaces it. */
+function pendingComment(body: string): vscode.Comment {
+  return {
+    body: new vscode.MarkdownString(body),
+    mode: vscode.CommentMode.Preview,
+    author: { name: "you" },
+    label: "sending",
+  };
 }
 
 /** One trusted workspace folder: its review store, gutter threads and crit calls. */
@@ -106,9 +121,38 @@ export class CritWorkspace implements vscode.Disposable {
     return { kind: "ok", path, startLine, endLine };
   }
 
+  /** Replies to the crit comment behind `thread` through `crit comment --reply-to`. */
+  reply(thread: vscode.CommentThread, body: string, resolve: boolean): Promise<ReplyOutcome> {
+    const target = this.threads.identify(thread);
+    if (target === undefined) return Promise.resolve({ kind: "unknown-thread" });
+    return this.replyTo(target.id, target.path, body, resolve);
+  }
+
+  replyById(id: string, body: string, resolve: boolean): Promise<ReplyOutcome> {
+    const path = this.threads.pathOf(id);
+    if (path === undefined) return Promise.resolve({ kind: "unknown-thread" });
+    return this.replyTo(id, path, body, resolve);
+  }
+
   dispose(): void {
     this.stopWatch();
     this.threads.dispose();
+  }
+
+  private async replyTo(id: string, path: string, body: string, resolve: boolean): Promise<ReplyOutcome> {
+    const thread = this.threads.threadOf(id);
+    const pending = pendingComment(body);
+    if (thread) thread.comments = [...thread.comments, pending];
+    const args = commentArgs({ body, path, replyTo: id, resolve });
+    const run = await runCrit({ critPath: this.critPath, cwd: this.folder.uri.fsPath, args });
+    if (run.kind !== "ok") {
+      if (thread) thread.comments = thread.comments.filter((c) => c !== pending);
+      this.log(`crit reply failed: ${run.kind === "failed" ? run.message : `binary not found at ${run.critPath}`}`);
+      return run;
+    }
+    const store = await this.ensureWatch();
+    if (!("kind" in store)) await store.refresh(); // the refresh re-renders the thread with crit's reply
+    return { kind: "ok", id, resolve };
   }
 
   private async loadReview(): Promise<WatchFailure | Loaded> {

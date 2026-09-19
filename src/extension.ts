@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { type CritFailure, runStatus, type StatusOutcome } from "./crit/cli";
 import type { ThreadSummary } from "./editor/comments";
-import { type AddCommentOutcome, CritWorkspace } from "./workspace/critWorkspace";
+import { type AddCommentOutcome, CritWorkspace, type ReplyOutcome } from "./workspace/critWorkspace";
 
 export const INSTALL_URL = "https://github.com/tomasz-tomczyk/crit#quickstart";
 
@@ -11,6 +11,7 @@ export type ShowStatusOutcome = StatusOutcome | ContextFailure;
 export interface CritApi {
   threads(): readonly ThreadSummary[];
   addComment(uri: vscode.Uri, range: vscode.Range, body: string): Promise<AddCommentOutcome | ContextFailure>;
+  reply(commentId: string, body: string, resolve: boolean): Promise<ReplyOutcome | ContextFailure>;
 }
 
 type ContextFailure = { readonly kind: "no-folder" } | { readonly kind: "untrusted" };
@@ -78,15 +79,22 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     }
   };
 
-  const addComment = async (uri: vscode.Uri, range: vscode.Range, body: string, placeholder?: vscode.CommentThread) => {
+  /** Resolves the workspace for `uri`, runs `fn`, notes a missing binary, surfaces a failure. */
+  const withWorkspace = async <T extends { readonly kind: string }>(
+    uri: vscode.Uri | undefined,
+    fn: (ws: CritWorkspace) => Promise<T>,
+    onContextFailure?: () => void,
+  ): Promise<T | ContextFailure> => {
     const ws = current(true, uri);
     if (!(ws instanceof CritWorkspace)) {
-      placeholder?.dispose();
+      onContextFailure?.();
       return ws;
     }
-    const outcome = await ws.addComment(uri, range, body, placeholder);
+    const outcome = await fn(ws);
     noteMissingBinary(outcome);
-    if (outcome.kind === "failed") void vscode.window.showErrorMessage(`Crit: ${outcome.message}`);
+    if (outcome.kind === "failed" && "message" in outcome) {
+      void vscode.window.showErrorMessage(`Crit: ${String(outcome.message)}`);
+    }
     return outcome;
   };
 
@@ -107,8 +115,19 @@ export function activate(context: vscode.ExtensionContext): CritApi {
       },
     },
     vscode.workspace.onDidGrantWorkspaceTrust(startWatching),
-    vscode.commands.registerCommand("crit.createComment", (reply: vscode.CommentReply): Promise<unknown> => {
-      return addComment(reply.thread.uri, reply.thread.range, reply.text, reply.thread);
+    vscode.commands.registerCommand("crit.createComment", (input: vscode.CommentReply): Promise<unknown> => {
+      const { thread, text } = input;
+      return withWorkspace(
+        thread.uri,
+        (ws) => ws.addComment(thread.uri, thread.range, text, thread),
+        () => thread.dispose(),
+      );
+    }),
+    vscode.commands.registerCommand("crit.reply", (input: vscode.CommentReply): Promise<unknown> => {
+      return withWorkspace(input.thread.uri, (ws) => ws.reply(input.thread, input.text, false));
+    }),
+    vscode.commands.registerCommand("crit.replyResolve", (input: vscode.CommentReply): Promise<unknown> => {
+      return withWorkspace(input.thread.uri, (ws) => ws.reply(input.thread, input.text, true));
     }),
     registerWorkspaceCommand("crit.loadComments", (ws) => ws.loadComments()),
     registerWorkspaceCommand("crit.showStatus", async (ws): Promise<StatusOutcome> => {
@@ -123,7 +142,8 @@ export function activate(context: vscode.ExtensionContext): CritApi {
 
   return {
     threads: () => [...workspaces.values()].flatMap((ws) => ws.summaries()),
-    addComment: (uri, range, body) => addComment(uri, range, body),
+    addComment: (uri, range, body) => withWorkspace(uri, (ws) => ws.addComment(uri, range, body)),
+    reply: (commentId, body, resolve) => withWorkspace(undefined, (ws) => ws.replyById(commentId, body, resolve)),
   };
 }
 

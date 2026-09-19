@@ -35,7 +35,7 @@ export class CommentThreads implements vscode.Disposable {
           new vscode.Range(model.lines.start, 0, model.lines.end, 0),
           [],
         );
-        thread.canReply = false;
+        thread.canReply = true;
         this.threads.set(comment.id, { thread, model });
         render(thread, model, undefined);
       } else {
@@ -44,6 +44,22 @@ export class CommentThreads implements vscode.Disposable {
         this.threads.set(comment.id, { thread: existing.thread, model });
       }
     }
+  }
+
+  /** crit comment id and repo-relative path of a thread this manager created. */
+  identify(thread: vscode.CommentThread): { id: string; path: string } | undefined {
+    for (const [id, entry] of this.threads) {
+      if (entry.thread === thread) return { id, path: entry.model.path };
+    }
+    return undefined;
+  }
+
+  threadOf(id: string): vscode.CommentThread | undefined {
+    return this.threads.get(id)?.thread;
+  }
+
+  pathOf(id: string): string | undefined {
+    return this.threads.get(id)?.model.path;
   }
 
   summaries(): readonly ThreadSummary[] {

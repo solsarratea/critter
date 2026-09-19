@@ -168,3 +168,34 @@ suite("relativePath", () => {
     assert.equal(relativePath(sep("/repo"), sep("/repo2/a.ts")), undefined);
   });
 });
+
+suite("commentArgs for replies", () => {
+  test("reply with and without resolve, disambiguated by path", () => {
+    assert.deepEqual(commentArgs({ body: "fixed", replyTo: "c_1", path: "src/a.ts" }), [
+      "comment",
+      "--reply-to",
+      "c_1",
+      "--path",
+      "src/a.ts",
+      "fixed",
+    ]);
+    assert.deepEqual(commentArgs({ body: "done", replyTo: "c_1", path: "src/a.ts", resolve: true }), [
+      "comment",
+      "--reply-to",
+      "c_1",
+      "--path",
+      "src/a.ts",
+      "--resolve",
+      "done",
+    ]);
+  });
+
+  test("a reply ignores line numbers and a review-level reply needs no path", () => {
+    assert.deepEqual(commentArgs({ body: "ok", replyTo: "r_1", startLine: 3, endLine: 4 }), [
+      "comment",
+      "--reply-to",
+      "r_1",
+      "ok",
+    ]);
+  });
+});

@@ -39,19 +39,31 @@ export type RunOutcome = { readonly kind: "ok"; readonly stdout: string } | Crit
 
 export interface CommentSpec {
   readonly body: string;
-  /** Repo-relative, forward slashes. Absent for a review-level comment. */
+  /** Repo-relative, forward slashes. Absent for a review-level comment. With `replyTo`
+   *  it disambiguates the parent (`--path`). */
   readonly path?: string;
   /** 1-indexed. Absent with `path` means a file-level comment. */
   readonly startLine?: number;
   readonly endLine?: number;
   readonly author?: string;
   readonly session?: string;
+  /** Parent comment id; makes this a reply. */
+  readonly replyTo?: string;
+  /** Resolve the parent after replying. Only with `replyTo`. */
+  readonly resolve?: boolean;
 }
 
 export function commentArgs(spec: CommentSpec): readonly string[] {
   const args = ["comment"];
   if (spec.author !== undefined && spec.author !== "") args.push("--author", spec.author);
   if (spec.session !== undefined && spec.session !== "") args.push("--session", spec.session);
+  if (spec.replyTo !== undefined) {
+    args.push("--reply-to", spec.replyTo);
+    if (spec.path !== undefined) args.push("--path", spec.path);
+    if (spec.resolve === true) args.push("--resolve");
+    args.push(spec.body);
+    return args;
+  }
   if (spec.path !== undefined) {
     if (spec.startLine === undefined) {
       args.push(spec.path);

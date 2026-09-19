@@ -2,7 +2,7 @@
   "name": "crit-review",
   "displayName": "Crit Review",
   "description": "Crit review comments and stories inside VSCodium.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "publisher": "solchi",
   "license": "MIT",
   "private": true,
@@ -52,6 +52,18 @@
         "title": "Add Comment",
         "category": "Crit",
         "enablement": "!commentIsEmpty"
+      },
+      {
+        "command": "crit.reply",
+        "title": "Reply",
+        "category": "Crit",
+        "enablement": "!commentIsEmpty"
+      },
+      {
+        "command": "crit.replyResolve",
+        "title": "Reply & Resolve",
+        "category": "Crit",
+        "enablement": "!commentIsEmpty"
       }
     ],
     "configuration": {
@@ -70,6 +82,14 @@
         {
           "command": "crit.createComment",
           "when": "false"
+        },
+        {
+          "command": "crit.reply",
+          "when": "false"
+        },
+        {
+          "command": "crit.replyResolve",
+          "when": "false"
         }
       ],
       "comments/commentThread/context": [
@@ -77,6 +97,16 @@
           "command": "crit.createComment",
           "group": "inline",
           "when": "commentController == crit && commentThreadIsEmpty"
+        },
+        {
+          "command": "crit.replyResolve",
+          "group": "inline@1",
+          "when": "commentController == crit && !commentThreadIsEmpty"
+        },
+        {
+          "command": "crit.reply",
+          "group": "inline@2",
+          "when": "commentController == crit && !commentThreadIsEmpty"
         }
       ]
     }
