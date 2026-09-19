@@ -1,5 +1,6 @@
 import * as assert from "node:assert/strict";
-import { type Exec, type ExecResult, parseStatus, runStatus } from "../../src/crit/cli";
+import * as path from "node:path";
+import { commentArgs, type Exec, type ExecResult, parseStatus, relativePath, runStatus } from "../../src/crit/cli";
 import { statusFixture } from "../helpers/main";
 
 suite("parseStatus", () => {
@@ -120,5 +121,50 @@ suite("runStatus", () => {
     const { exec } = fakeExec(() => eacces);
     const outcome = await runStatus({ critPath: "crit", cwd: "/repo", exec });
     assert.equal(outcome.kind, "failed");
+  });
+});
+
+suite("commentArgs", () => {
+  test("line, range, file-level and review-level comments", () => {
+    assert.deepEqual(commentArgs({ body: "b", path: "src/a.ts", startLine: 4 }), ["comment", "src/a.ts:4", "b"]);
+    assert.deepEqual(commentArgs({ body: "b", path: "src/a.ts", startLine: 4, endLine: 6 }), [
+      "comment",
+      "src/a.ts:4-6",
+      "b",
+    ]);
+    assert.deepEqual(commentArgs({ body: "b", path: "src/a.ts" }), ["comment", "src/a.ts", "b"]);
+    assert.deepEqual(commentArgs({ body: "overall" }), ["comment", "overall"]);
+  });
+
+  test("author and session go first; an empty author is omitted", () => {
+    assert.deepEqual(commentArgs({ body: "b", author: "Me", session: "abc", path: "a.ts", startLine: 1 }), [
+      "comment",
+      "--author",
+      "Me",
+      "--session",
+      "abc",
+      "a.ts:1",
+      "b",
+    ]);
+    assert.deepEqual(commentArgs({ body: "b", author: "" }), ["comment", "b"]);
+  });
+
+  test("the body is one argv element however awkward its content", () => {
+    const body = 'use `const`\nand a "quote" with $HOME';
+    assert.equal(commentArgs({ body }).at(-1), body);
+  });
+});
+
+suite("relativePath", () => {
+  const sep = (p: string): string => p.split("/").join(path.sep);
+
+  test("nested files get forward slashes", () => {
+    assert.equal(relativePath(sep("/repo"), sep("/repo/src/deep/a.ts")), "src/deep/a.ts");
+  });
+
+  test("files outside the folder, or the folder itself, are undefined", () => {
+    assert.equal(relativePath(sep("/repo"), sep("/other/a.ts")), undefined);
+    assert.equal(relativePath(sep("/repo"), sep("/repo")), undefined);
+    assert.equal(relativePath(sep("/repo"), sep("/repo2/a.ts")), undefined);
   });
 });

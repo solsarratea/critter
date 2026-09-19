@@ -46,6 +46,12 @@
         "command": "crit.loadComments",
         "title": "Load Comments",
         "category": "Crit"
+      },
+      {
+        "command": "crit.createComment",
+        "title": "Add Comment",
+        "category": "Crit",
+        "enablement": "!commentIsEmpty"
       }
     ],
     "configuration": {
@@ -58,6 +64,21 @@
           "scope": "machine-overridable"
         }
       }
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "crit.createComment",
+          "when": "false"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "crit.createComment",
+          "group": "inline",
+          "when": "commentController == crit && commentThreadIsEmpty"
+        }
+      ]
     }
   },
   "scripts": {

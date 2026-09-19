@@ -56,22 +56,39 @@ function executableFromCli(cliRealPath: string): string | undefined {
   return path.join(install, process.platform === "win32" ? "VSCodium.exe" : "codium");
 }
 
+function readResults(file: string, cleanExit: boolean): Results | undefined {
+  try {
+    if (cleanExit && !fs.existsSync(file)) return { passes: 0, failures: 0, tests: 0, pending: 0 };
+    const raw: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (typeof raw !== "object" || raw === null) return undefined;
+    const r = raw as Record<string, unknown>;
+    const n = (key: string): number => (typeof r[key] === "number" ? (r[key] as number) : 0);
+    return { passes: n("passes"), failures: n("failures"), tests: n("tests"), pending: n("pending") };
+  } catch {
+    return undefined;
+  }
+}
+
 function blocked(reason: string): Error {
   return new Error(`VSCodium not found: ${reason} This is a blocked test, not a pass.`);
 }
 
-async function main(): Promise<void> {
-  const extensionDevelopmentPath = projectRoot();
-  const extensionTestsPath = path.join(__dirname, "suite", "index");
+type Results = { passes: number; failures: number; tests: number; pending: number };
+
+async function attempt(
+  editor: string,
+  extensionDevelopmentPath: string,
+  extensionTestsPath: string,
+): Promise<Results | undefined> {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "crit-review-e2e-"));
   const workspace = path.join(scratch, "workspace");
   fs.mkdirSync(workspace);
-  // The extension activates on workspaceContains:.git, so the workspace must be a repo.
   execFileSync("git", ["init", "-q"], { cwd: workspace });
-
+  const resultsFile = path.join(scratch, "results.json");
+  let launchError: unknown;
   try {
     await runTests({
-      vscodeExecutablePath: resolveEditor(),
+      vscodeExecutablePath: editor,
       extensionDevelopmentPath,
       extensionTestsPath,
       launchArgs: [
@@ -82,16 +99,40 @@ async function main(): Promise<void> {
         path.join(scratch, "extensions"),
         "--disable-extensions",
         "--disable-workspace-trust",
+        ...(process.env["CRIT_TEST_KEEP"] === "1" ? ["--log=trace"] : []),
       ],
-      extensionTestsEnv: { CRIT_TEST_WORKSPACE: workspace },
+      extensionTestsEnv: { CRIT_TEST_WORKSPACE: workspace, CRIT_TEST_RESULTS: resultsFile },
     });
-  } finally {
-    if (process.env["CRIT_TEST_KEEP"] === "1") {
-      console.error(`keeping scratch profile at ${scratch}`);
-    } else {
-      fs.rmSync(scratch, { recursive: true, force: true });
-    }
+  } catch (error: unknown) {
+    launchError = error;
   }
+  const results = readResults(resultsFile, launchError === undefined);
+  if (process.env["CRIT_TEST_KEEP"] === "1") {
+    console.error(`keeping scratch profile at ${scratch}`);
+  } else {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+  return results;
+}
+
+async function main(): Promise<void> {
+  const editor = resolveEditor();
+  const extensionDevelopmentPath = projectRoot();
+  const extensionTestsPath = path.join(__dirname, "suite", "index");
+  for (let run = 1; run <= 2; run++) {
+    const results = await attempt(editor, extensionDevelopmentPath, extensionTestsPath);
+    if (results === undefined) {
+      // The editor terminated the host before Mocha finished: no verdict, not a failure.
+      console.error(
+        `e2e run ${run}: the editor ended the run before the tests finished${run < 2 ? "; retrying once" : ""}`,
+      );
+      continue;
+    }
+    console.log(`results file: ${results.passes} passing, ${results.failures} failing, ${results.pending} pending`);
+    if (results.failures > 0 || results.tests === 0) throw new Error(`${results.failures} test(s) failed`);
+    return;
+  }
+  throw new Error("e2e: no test verdict after two runs; see the kept profile logs (CRIT_TEST_KEEP=1)");
 }
 
 main().catch((error: unknown) => {

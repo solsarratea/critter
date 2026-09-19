@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import * as path from "node:path";
 
 interface CritSession {
   readonly id: string;
@@ -28,10 +29,47 @@ export interface CritStatus {
 
 export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 
-export type StatusOutcome =
-  | { readonly kind: "ok"; readonly status: CritStatus }
+export type CritFailure =
   | { readonly kind: "missing-binary"; readonly critPath: string }
   | { readonly kind: "failed"; readonly message: string };
+
+export type StatusOutcome = { readonly kind: "ok"; readonly status: CritStatus } | CritFailure;
+
+export type RunOutcome = { readonly kind: "ok"; readonly stdout: string } | CritFailure;
+
+export interface CommentSpec {
+  readonly body: string;
+  /** Repo-relative, forward slashes. Absent for a review-level comment. */
+  readonly path?: string;
+  /** 1-indexed. Absent with `path` means a file-level comment. */
+  readonly startLine?: number;
+  readonly endLine?: number;
+  readonly author?: string;
+  readonly session?: string;
+}
+
+export function commentArgs(spec: CommentSpec): readonly string[] {
+  const args = ["comment"];
+  if (spec.author !== undefined && spec.author !== "") args.push("--author", spec.author);
+  if (spec.session !== undefined && spec.session !== "") args.push("--session", spec.session);
+  if (spec.path !== undefined) {
+    if (spec.startLine === undefined) {
+      args.push(spec.path);
+    } else {
+      const end = spec.endLine ?? spec.startLine;
+      args.push(end === spec.startLine ? `${spec.path}:${spec.startLine}` : `${spec.path}:${spec.startLine}-${end}`);
+    }
+  }
+  args.push(spec.body);
+  return args;
+}
+
+/** Path of `file` relative to `folder` with forward slashes, or undefined when outside. */
+export function relativePath(folder: string, file: string): string | undefined {
+  const rel = path.relative(folder, file);
+  if (rel === "" || rel.startsWith("..") || path.isAbsolute(rel)) return undefined;
+  return rel.split(path.sep).join("/");
+}
 
 export interface ExecResult {
   readonly code: number;
@@ -71,16 +109,17 @@ const nodeExec: Exec = (file, args, options) =>
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
-export async function runStatus(options: {
+export async function runCrit(options: {
   readonly critPath: string;
   readonly cwd: string;
+  readonly args: readonly string[];
   readonly exec?: Exec;
   readonly signal?: AbortSignal;
-}): Promise<StatusOutcome> {
+}): Promise<RunOutcome> {
   const exec = options.exec ?? nodeExec;
   let result: ExecResult;
   try {
-    result = await exec(options.critPath, ["status", "--json"], {
+    result = await exec(options.critPath, options.args, {
       cwd: options.cwd,
       timeoutMs: DEFAULT_TIMEOUT_MS,
       ...(options.signal ? { signal: options.signal } : {}),
@@ -93,9 +132,20 @@ export async function runStatus(options: {
   }
   if (result.code !== 0) {
     const detail = result.stderr.trim() || result.stdout.trim() || "no output";
-    return { kind: "failed", message: `crit status exited with code ${result.code}: ${detail}` };
+    return { kind: "failed", message: `crit ${options.args[0] ?? ""} exited with code ${result.code}: ${detail}` };
   }
-  const parsed = parseStatus(result.stdout);
+  return { kind: "ok", stdout: result.stdout };
+}
+
+export async function runStatus(options: {
+  readonly critPath: string;
+  readonly cwd: string;
+  readonly exec?: Exec;
+  readonly signal?: AbortSignal;
+}): Promise<StatusOutcome> {
+  const run = await runCrit({ ...options, args: ["status", "--json"] });
+  if (run.kind !== "ok") return run;
+  const parsed = parseStatus(run.stdout);
   return parsed.ok ? { kind: "ok", status: parsed.value } : { kind: "failed", message: parsed.reason };
 }
 

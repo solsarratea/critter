@@ -1,0 +1,177 @@
+import * as vscode from "vscode";
+import { type CritFailure, commentArgs, relativePath, runCrit, runStatus } from "../crit/cli";
+import { formatComments, type ReviewFile } from "../crit/reviewFile";
+import { ReviewStore } from "../crit/reviewStore";
+import { CommentThreads, type ThreadSummary } from "../editor/comments";
+
+export type WatchFailure = CritFailure | { readonly kind: "no-review"; readonly reviewFile: string | null };
+
+export type LoadCommentsOutcome =
+  | { readonly kind: "ok"; readonly reviewFile: string; readonly threads: readonly ThreadSummary[] }
+  | WatchFailure;
+
+export type DumpReviewOutcome =
+  | { readonly kind: "ok"; readonly reviewFile: string; readonly review: ReviewFile }
+  | WatchFailure;
+
+export type AddCommentOutcome =
+  | { readonly kind: "ok"; readonly path: string; readonly startLine: number; readonly endLine: number }
+  | { readonly kind: "outside-workspace" }
+  | CritFailure;
+
+type Watch = { readonly store: ReviewStore; readonly subscriptions: readonly { dispose(): void }[] };
+
+type Loaded = { readonly store: ReviewStore; readonly review: ReviewFile };
+
+function pendingKey(path: string, startLine: number, endLine: number): string {
+  return `${path}:${startLine}-${endLine}`;
+}
+
+/** One trusted workspace folder: its review store, gutter threads and crit calls. */
+export class CritWorkspace implements vscode.Disposable {
+  private readonly threads: CommentThreads;
+  private readonly pending = new Map<string, vscode.CommentThread>();
+  private watch: Watch | undefined;
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    readonly folder: vscode.WorkspaceFolder,
+    private readonly output: vscode.OutputChannel,
+    controller: vscode.CommentController,
+  ) {
+    this.threads = new CommentThreads(controller);
+  }
+
+  get critPath(): string {
+    return vscode.workspace.getConfiguration("crit", this.folder).get<string>("path", "crit");
+  }
+
+  summaries(): readonly ThreadSummary[] {
+    return this.threads.summaries();
+  }
+
+  /** Points the store at the current branch's review file. Serialised: activation and a
+   *  command can ask at the same time. */
+  ensureWatch(): Promise<WatchFailure | ReviewStore> {
+    const run = this.queue.then(() => this.resolveWatch());
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  async loadComments(): Promise<LoadCommentsOutcome> {
+    const loaded = await this.loadReview();
+    if ("kind" in loaded) return loaded;
+    return { kind: "ok", reviewFile: loaded.store.reviewFile, threads: this.threads.summaries() };
+  }
+
+  async dumpReview(): Promise<DumpReviewOutcome> {
+    const loaded = await this.loadReview();
+    if ("kind" in loaded) {
+      if (loaded.kind === "no-review") this.log(`crit review in ${this.folder.name}: no review file yet.`);
+      return loaded;
+    }
+    const { store, review } = loaded;
+    this.log(
+      `crit review in ${this.folder.name}: ${store.reviewFile} (branch ${review.branch || "(none)"}, round ${review.reviewRound})\n${formatComments(review)}`,
+    );
+    return { kind: "ok", reviewFile: store.reviewFile, review };
+  }
+
+  /** Writes a line comment through `crit comment`. `range` is the editor's 0-indexed range. */
+  async addComment(
+    uri: vscode.Uri,
+    range: vscode.Range,
+    body: string,
+    placeholder?: vscode.CommentThread,
+  ): Promise<AddCommentOutcome> {
+    const path = uri.scheme === "file" ? relativePath(this.folder.uri.fsPath, uri.fsPath) : undefined;
+    if (path === undefined) {
+      placeholder?.dispose();
+      return { kind: "outside-workspace" };
+    }
+    const startLine = range.start.line + 1;
+    const endLine = Math.max(startLine, range.end.line + 1);
+    const key = pendingKey(path, startLine, endLine);
+    if (placeholder) this.showPlaceholder(key, placeholder, body);
+
+    const args = commentArgs({ body, path, startLine, endLine });
+    const run = await runCrit({ critPath: this.critPath, cwd: this.folder.uri.fsPath, args });
+    if (run.kind !== "ok") {
+      this.clearPlaceholder(key);
+      this.log(`crit comment failed: ${run.kind === "failed" ? run.message : `binary not found at ${run.critPath}`}`);
+      return run;
+    }
+    const store = await this.ensureWatch();
+    if (!("kind" in store)) await store.refresh();
+    return { kind: "ok", path, startLine, endLine };
+  }
+
+  dispose(): void {
+    this.stopWatch();
+    this.threads.dispose();
+  }
+
+  private async loadReview(): Promise<WatchFailure | Loaded> {
+    const store = await this.ensureWatch();
+    if ("kind" in store) return store;
+    await store.refresh();
+    const review = store.review;
+    if (review === undefined) return { kind: "no-review", reviewFile: store.reviewFile };
+    return { store, review };
+  }
+
+  private showPlaceholder(key: string, thread: vscode.CommentThread, body: string): void {
+    thread.comments = [
+      {
+        body: new vscode.MarkdownString(body),
+        mode: vscode.CommentMode.Preview,
+        author: { name: "you" },
+        label: "sending",
+      },
+    ];
+    this.pending.set(key, thread);
+  }
+
+  private clearPlaceholder(key: string): void {
+    this.pending.get(key)?.dispose();
+    this.pending.delete(key);
+  }
+
+  private async resolveWatch(): Promise<WatchFailure | ReviewStore> {
+    const status = await runStatus({ critPath: this.critPath, cwd: this.folder.uri.fsPath });
+    if (status.kind !== "ok") return status;
+    const reviewFile = status.status.reviewFile;
+    if (reviewFile === null) {
+      this.log(`crit review in ${this.folder.name}: ${status.status.note ?? "ambiguous review session"}`);
+      return { kind: "no-review", reviewFile };
+    }
+    if (this.watch?.store.reviewFile === reviewFile) return this.watch.store;
+    this.stopWatch();
+    const store = new ReviewStore(reviewFile);
+    const subscriptions = [
+      store.onDidChange((change) => {
+        this.threads.apply(this.folder.uri, change.diff);
+        for (const added of change.diff.added) {
+          if (added.path !== undefined) this.clearPlaceholder(pendingKey(added.path, added.startLine, added.endLine));
+        }
+      }),
+      store.onError((error) => this.log(`crit: cannot read ${reviewFile}: ${error.message}`)),
+    ];
+    this.watch = { store, subscriptions };
+    await store.start();
+    this.log(`crit: watching ${reviewFile}`);
+    return store;
+  }
+
+  private stopWatch(): void {
+    for (const subscription of this.watch?.subscriptions ?? []) subscription.dispose();
+    this.watch?.store.dispose();
+    this.watch = undefined;
+    this.threads.clear();
+    for (const key of [...this.pending.keys()]) this.clearPlaceholder(key);
+  }
+
+  private log(text: string): void {
+    this.output.appendLine(text);
+  }
+}

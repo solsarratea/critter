@@ -3,11 +3,13 @@
 [crit](https://github.com/tomasz-tomczyk/crit) review comments and stories inside
 VSCodium.
 
-Status: step 4 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
+Status: step 5 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
 branch's crit review and shows every line comment as a native comment thread in the
 editor gutter, replies included, resolved threads collapsed, and keeps them in sync as
-crit or an agent changes the review file (read-only for now). Commands:
-**Crit: Load Comments** refreshes the threads by hand. **Crit: Show Status** runs `crit status --json` for the
+crit or an agent changes the review file. To add a comment, hover a line or select a
+range, click the "+" in the gutter, type, and press **Add Comment**: the extension runs
+`crit comment` for you, authored with your git identity, and the thread appears with
+crit's own id. Replying is not possible yet. Commands: **Crit: Load Comments** refreshes the threads by hand. **Crit: Show Status** runs `crit status --json` for the
 current workspace folder and prints branch, review file, round, comment counts and
 daemon state to the "Crit" output channel. **Crit: Dump Review** reads the branch's
 review file and lists every comment in the same text form as `crit comments --all`. If the binary is missing you get one warning with links to
@@ -67,9 +69,11 @@ executable to override that.
 ```sh
 npm run test:unit    # parser and CLI wrapper, no editor needed
 npm run test:e2e     # extension-host tests inside VSCodium, throwaway profile
-                     # CRIT_TEST_KEEP=1 keeps that profile so its logs can be read.
-                     # If VSCodium hangs at startup (no window appears), rerun;
-                     # wrap in `timeout 240` on CI.
+                     # Mocha writes results.json plus a hook/test trace into the
+                     # profile; the runner trusts that file over the exit code and
+                     # retries once if the editor ends the run before Mocha finishes.
+                     # CRIT_TEST_KEEP=1 keeps the profile (with --log=trace) so its
+                     # logs can be read. Wrap in `timeout 480` on CI.
 npm run test:smoke   # scripts/smoke.ts: package the VSIX, install into a throwaway VSCodium profile
 npm test             # all three
 ```
