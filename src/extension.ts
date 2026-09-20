@@ -3,7 +3,13 @@ import { type CritFailure, runStatus, type StatusOutcome } from "./crit/cli";
 import { BASE_SCHEME, BaseContentProvider } from "./editor/baseDiff";
 import type { ThreadSummary } from "./editor/comments";
 import { CritStatusBar } from "./editor/statusBar";
-import { type AddCommentOutcome, CritWorkspace, type ReplyOutcome } from "./workspace/critWorkspace";
+import { AgentTerminals } from "./editor/terminal";
+import {
+  type AddCommentOutcome,
+  type AddressOutcome,
+  CritWorkspace,
+  type ReplyOutcome,
+} from "./workspace/critWorkspace";
 
 export const INSTALL_URL = "https://github.com/tomasz-tomczyk/crit#quickstart";
 
@@ -21,6 +27,8 @@ export interface CritApi {
   /** `crit-base:` URI of `uri` at the review base; open it to read the base content. */
   originalUri(uri: vscode.Uri): vscode.Uri | undefined;
   openDiff(uri: vscode.Uri): Promise<OpenDiffOutcome | ContextFailure>;
+  /** Hands the unresolved comments (or one, by id) to `crit.agentCommand` in a terminal. */
+  addressComments(commentId?: string): Promise<AddressOutcome | ContextFailure>;
 }
 
 export type OpenDiffOutcome =
@@ -35,6 +43,7 @@ export function activate(context: vscode.ExtensionContext): CritApi {
   const controller = vscode.comments.createCommentController("crit", "Crit");
   const workspaces = new Map<string, CritWorkspace>();
   const statusBar = new CritStatusBar("crit.menu");
+  const agentTerminals = new AgentTerminals();
   let missingBinaryNotified = false;
 
   /** Renders `ws` only if it is the workspace of the active editor (or the first folder). */
@@ -140,10 +149,20 @@ export function activate(context: vscode.ExtensionContext): CritApi {
       return { kind: "ok", original };
     });
 
+  const addressComments = (uri: vscode.Uri | undefined, commentId?: string): Promise<AddressOutcome | ContextFailure> =>
+    withWorkspace(uri, async (ws) => {
+      const outcome = await ws.addressCommand(commentId);
+      if (outcome.kind === "ok") agentTerminals.run(ws.folder, outcome.commandLine);
+      else if (outcome.kind === "no-comments")
+        void vscode.window.showInformationMessage("Crit: no unresolved comments to address.");
+      return outcome;
+    });
+
   const menu = async (): Promise<void> => {
     const run = (command: string) => (): Thenable<unknown> => vscode.commands.executeCommand(command);
     const picked = await vscode.window.showQuickPick(
       [
+        { label: "$(hubot) Address comments with agent", run: run("crit.addressComments") },
         { label: "$(diff) Open diff against review base", run: run("crit.openDiff") },
         { label: "$(refresh) Refresh comments", run: run("crit.loadComments") },
         { label: "$(info) Show status", run: run("crit.showStatus") },
@@ -159,7 +178,15 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     output,
     controller,
     statusBar,
+    agentTerminals,
     vscode.commands.registerCommand("crit.menu", menu),
+    vscode.commands.registerCommand("crit.addressComments", () => addressComments(undefined)),
+    vscode.commands.registerCommand("crit.askAgent", (thread: vscode.CommentThread): Promise<unknown> => {
+      const ws = current(true, thread.uri);
+      const id = ws instanceof CritWorkspace ? ws.commentIdOf(thread) : undefined;
+      if (id === undefined) return Promise.resolve({ kind: "unknown-thread" as const });
+      return addressComments(thread.uri, id);
+    }),
     vscode.workspace.registerTextDocumentContentProvider(
       BASE_SCHEME,
       new BaseContentProvider((t) => output.appendLine(t)),
@@ -216,6 +243,7 @@ export function activate(context: vscode.ExtensionContext): CritApi {
       return ws instanceof CritWorkspace ? ws.originalUri(uri) : undefined;
     },
     openDiff,
+    addressComments: (commentId) => addressComments(undefined, commentId),
     threads: () => [...workspaces.values()].flatMap((ws) => ws.summaries()),
     addComment: (uri, range, body) => withWorkspace(uri, (ws) => ws.addComment(uri, range, body)),
     reply: (commentId, body, resolve) => withWorkspace(undefined, (ws) => ws.replyById(commentId, body, resolve)),

@@ -3,7 +3,7 @@
 [crit](https://github.com/tomasz-tomczyk/crit) review comments and stories inside
 VSCodium.
 
-Status: step 8 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
+Status: step 9 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
 branch's crit review and shows every line comment as a native comment thread in the
 editor gutter, replies included, resolved threads collapsed, and keeps them in sync as
 crit or an agent changes the review file. To add a comment, hover a line or select a
@@ -14,8 +14,12 @@ well; a resolved thread collapses. A status bar item reads `Crit · round N · M
 follows the review live; clicking it opens a menu with refresh, status, dump and the
 output channel. The editor's gutter also shows the whole branch diff against the review's base commit,
 detected from git until a review exists (green added, blue changed, red deleted, click to peek), and
-**Crit: Open Diff Against Review Base** opens the side-by-side diff editor. Commands:
-**Crit: Load Comments** refreshes the threads by hand. **Crit: Show Status** runs `crit status --json` for the
+**Crit: Open Diff Against Review Base** opens the side-by-side diff editor. To have an agent act on the comments, pick **Address comments with agent** from the
+status bar menu, or press **Ask Agent** in a thread's header for one comment: the
+extension runs `crit.agentCommand` (default `claude -p`) in a "crit agent" terminal
+with a prompt listing the comments and crit's rules for agents; the replies appear in
+the threads as the agent writes them. Commands: **Crit: Load Comments** refreshes the
+threads by hand. **Crit: Show Status** runs `crit status --json` for the
 current workspace folder and prints branch, review file, round, comment counts and
 daemon state to the "Crit" output channel. **Crit: Dump Review** reads the branch's
 review file and lists every comment in the same text form as `crit comments --all`. If the binary is missing you get one warning with links to
@@ -33,6 +37,8 @@ folder before running crit.
 |---|---|---|
 | `crit.path` | `crit` | Path to the crit executable. Workspace-level values are ignored in untrusted workspaces. |
 | `crit.baseBranch` | `""` | Branch the diff is measured against before a review exists. Empty detects `origin/HEAD`, `main`, `master`. |
+| `crit.agentCommand` | `claude -p` | Agent CLI run in the terminal with the prompt as its last argument. |
+| `crit.agentName` | `Claude Code` | Author name the agent is told to use for its replies. |
 
 
 ## Develop

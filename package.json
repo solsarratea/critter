@@ -74,6 +74,17 @@
         "command": "crit.openDiff",
         "title": "Open Diff Against Review Base",
         "category": "Crit"
+      },
+      {
+        "command": "crit.addressComments",
+        "title": "Address Comments with Agent",
+        "category": "Crit"
+      },
+      {
+        "command": "crit.askAgent",
+        "title": "Ask Agent",
+        "category": "Crit",
+        "icon": "$(hubot)"
       }
     ],
     "configuration": {
@@ -89,6 +100,18 @@
           "type": "string",
           "default": "",
           "markdownDescription": "Branch the diff is measured against when no crit review exists yet (like crit's `--base-branch`). Empty detects `origin/HEAD`, then `main`, then `master`.",
+          "scope": "resource"
+        },
+        "crit.agentCommand": {
+          "type": "string",
+          "default": "claude -p",
+          "markdownDescription": "Agent CLI that receives the prompt as its last argument, run in an integrated terminal in the repo (e.g. `claude -p`, `codex exec`).",
+          "scope": "resource"
+        },
+        "crit.agentName": {
+          "type": "string",
+          "default": "Claude Code",
+          "markdownDescription": "Author name the agent is told to use for its replies (`--author`).",
           "scope": "resource"
         }
       }
@@ -106,6 +129,10 @@
         {
           "command": "crit.replyResolve",
           "when": "false"
+        },
+        {
+          "command": "crit.askAgent",
+          "when": "false"
         }
       ],
       "comments/commentThread/context": [
@@ -122,6 +149,13 @@
         {
           "command": "crit.reply",
           "group": "inline@2",
+          "when": "commentController == crit && !commentThreadIsEmpty"
+        }
+      ],
+      "comments/commentThread/title": [
+        {
+          "command": "crit.askAgent",
+          "group": "inline",
           "when": "commentController == crit && !commentThreadIsEmpty"
         }
       ]
@@ -159,9 +193,10 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Crit is not run in untrusted workspaces, and workspace-level crit.path is ignored.",
+      "description": "Crit is not run in untrusted workspaces, and workspace-level crit.path and crit.agentCommand are ignored.",
       "restrictedConfigurations": [
-        "crit.path"
+        "crit.path",
+        "crit.agentCommand"
       ]
     }
   }

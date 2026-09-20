@@ -1,8 +1,10 @@
 import * as vscode from "vscode";
+import { type AgentPrompt, agentPrompt } from "../crit/agentPrompt";
 import { type CritFailure, commentArgs, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
 import { detectBase } from "../crit/gitRepo";
 import { formatComments, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
+import { shellQuote } from "../crit/shell";
 import { BaseQuickDiff, gitPath } from "../editor/baseDiff";
 import { CommentThreads, type ThreadSummary } from "../editor/comments";
 import type { ReviewState } from "../editor/statusText";
@@ -21,6 +23,12 @@ export type AddCommentOutcome =
   | { readonly kind: "ok"; readonly path: string; readonly startLine: number; readonly endLine: number }
   | { readonly kind: "outside-workspace" }
   | CritFailure;
+
+export type AddressOutcome =
+  | { readonly kind: "ok"; readonly commandLine: string; readonly ids: readonly string[] }
+  | { readonly kind: "no-comments" }
+  | { readonly kind: "unknown-thread" }
+  | WatchFailure;
 
 export type ReplyOutcome =
   | { readonly kind: "ok"; readonly id: string; readonly resolve: boolean }
@@ -159,6 +167,24 @@ export class CritWorkspace implements vscode.Disposable {
     const store = await this.ensureWatch();
     if (!("kind" in store)) await store.refresh();
     return { kind: "ok", path, startLine, endLine };
+  }
+
+  /** The agent command line for the unresolved comments (or one of them). */
+  async addressCommand(onlyId?: string): Promise<AddressOutcome> {
+    const loaded = await this.loadReview();
+    if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "no-comments" } : loaded;
+    const config = vscode.workspace.getConfiguration("crit", this.folder);
+    const built: AgentPrompt = agentPrompt(loaded.review.comments, {
+      agentName: config.get<string>("agentName", "Claude Code"),
+      ...(onlyId === undefined ? {} : { onlyId }),
+    });
+    if (built.kind === "no-comments") return built;
+    const agentCommand = config.get<string>("agentCommand", "").trim() || "claude -p";
+    return { kind: "ok", commandLine: `${agentCommand} ${shellQuote(built.prompt)}`, ids: built.ids };
+  }
+
+  commentIdOf(thread: vscode.CommentThread): string | undefined {
+    return this.threads.identify(thread)?.id;
   }
 
   /** Replies to the crit comment behind `thread` through `crit comment --reply-to`. */
