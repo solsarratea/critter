@@ -120,7 +120,7 @@
     "build": "esbuild src/extension.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js --sourcemap",
     "watch": "esbuild src/extension.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js --sourcemap --watch",
     "typecheck": "tsc --noEmit -p .",
-    "compile": "tsc -p .",
+    "compile": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && tsc -p .",
     "package": "npm run typecheck && npm run build && node -e \"require('fs').mkdirSync('build',{recursive:true})\" && vsce package --no-dependencies --out build/",
     "vscode:prepublish": "npm run build",
     "test:unit": "npm run compile && mocha --ui tdd 'out/test/unit/**/*.test.js'",

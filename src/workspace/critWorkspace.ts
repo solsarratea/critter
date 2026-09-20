@@ -109,7 +109,7 @@ export class CritWorkspace implements vscode.Disposable {
     body: string,
     placeholder?: vscode.CommentThread,
   ): Promise<AddCommentOutcome> {
-    const path = uri.scheme === "file" ? relativePath(this.folder.uri.fsPath, uri.fsPath) : undefined;
+    const path = this.relativeTo(uri);
     if (path === undefined) {
       placeholder?.dispose();
       return { kind: "outside-workspace" };
@@ -164,6 +164,11 @@ export class CritWorkspace implements vscode.Disposable {
     const store = await this.ensureWatch();
     if (!("kind" in store)) await store.refresh(); // the refresh re-renders the thread with crit's reply
     return { kind: "ok", id, resolve };
+  }
+
+  /** Repo-relative path of a local file inside this folder, else undefined. */
+  private relativeTo(uri: vscode.Uri): string | undefined {
+    return uri.scheme === "file" ? relativePath(this.folder.uri.fsPath, uri.fsPath) : undefined;
   }
 
   private async loadReview(): Promise<WatchFailure | Loaded> {

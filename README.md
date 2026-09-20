@@ -3,7 +3,7 @@
 [crit](https://github.com/tomasz-tomczyk/crit) review comments and stories inside
 VSCodium.
 
-Status: step 7 of `docs/PLAN.md` (MVP plus status bar). In a trusted git workspace the extension finds the
+Status: step 7 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
 branch's crit review and shows every line comment as a native comment thread in the
 editor gutter, replies included, resolved threads collapsed, and keeps them in sync as
 crit or an agent changes the review file. To add a comment, hover a line or select a
@@ -29,6 +29,7 @@ folder before running crit.
 | Setting | Default | Meaning |
 |---|---|---|
 | `crit.path` | `crit` | Path to the crit executable. Workspace-level values are ignored in untrusted workspaces. |
+
 
 ## Develop
 
