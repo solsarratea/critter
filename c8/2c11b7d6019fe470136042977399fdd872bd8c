@@ -1,0 +1,48 @@
+test/unit/shell.test.ts
+  s_08aaf486071807::t_6cfe880def2b0e 1,3-4,8-11
+  s_08aaf486071807::t_d1b5561939c4fd 2,5-7
+src/extension.ts
+  s_08aaf486071807::t_eb05b41fc9ce21 6-12,30-31,46,152-160,165,181,183-189,246
+src/workspace/critWorkspace.ts
+  s_08aaf486071807::t_eb05b41fc9ce21 2,7,27-32,172-174,176-181,183-188
+  s_08aaf486071807::t_d1b5561939c4fd 182
+  s_08aaf486071807::t_630bac866a7ac1 175
+  s_08aaf486071807::t_95cb563908727a 189
+test/e2e/suite/agent.test.ts
+  s_08aaf486071807::t_eb05b41fc9ce21 1-55,57-59,62-72
+  s_08aaf486071807::t_45644a0631491b 56
+  s_08aaf486071807::t_d1b5561939c4fd 60-61
+src/crit/agentPrompt.ts
+  s_08aaf486071807::t_eb05b41fc9ce21 1-48
+src/crit/shell.ts
+  s_08aaf486071807::t_6cfe880def2b0e 1-8
+README.md
+  s_08aaf486071807::t_14afee2856c3dd 6,17-22,40-41
+src/editor/terminal.ts
+  s_08aaf486071807::t_6cfe880def2b0e 1-2,10,12-13,20,25-27,30-31
+  s_08aaf486071807::t_eb05b41fc9ce21 6,8,14,23-24,28
+  s_08aaf486071807::t_d1b5561939c4fd 3-5,7,11,15-19,21-22,29
+  s_08aaf486071807::t_cdeaab27eb496f 9
+test/unit/agentPrompt.test.ts
+  s_08aaf486071807::t_eb05b41fc9ce21 1-41
+package.json
+  s_08aaf486071807::t_d1b5561939c4fd 196,198-199
+  s_08aaf486071807::t_eb05b41fc9ce21 77-87,104-115,132-135,154-158
+  s_08aaf486071807::t_7efbc5235b28dc 159-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "c82c11b7d6019fe470136042977399fdd872bd8c",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
