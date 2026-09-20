@@ -1,0 +1,27 @@
+src/workspace/critWorkspace.ts
+  s_08aaf486071807::t_cdeaab27eb496f 112,169-171
+  s_08aaf486071807::t_4aae3d111b36b2 172-173
+package.json
+  s_08aaf486071807::t_9a4fff2b56d5fd 123
+README.md
+  s_08aaf486071807::t_56b45f8a679cb7 6
+  s_08aaf486071807::t_058cf04ebdf5cc 33
+package-lock.json
+  s_08aaf486071807::t_dd45da84721819 3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "ca14000b9aa8e0207462d15418586f687a2792ad",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
