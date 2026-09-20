@@ -1,4 +1,4 @@
-import type { ReviewComment } from "./reviewFile";
+import { lineRangeLabel, type ReviewComment } from "./reviewFile";
 
 export interface AgentPromptOptions {
   readonly agentName: string;
@@ -41,7 +41,7 @@ function describe(c: ReviewComment): string {
       ? "review-level"
       : c.scope === "file"
         ? `file ${c.path ?? ""}`
-        : `${c.path ?? ""}:${c.startLine === c.endLine ? c.startLine : `${c.startLine}-${c.endLine}`}`;
+        : `${c.path ?? ""}:${lineRangeLabel(c.startLine, c.endLine)}`;
   const replies =
     c.replies.length > 0 ? ` [${c.replies.length} earlier repl${c.replies.length === 1 ? "y" : "ies"}]` : "";
   return `- ${c.id} (${where})${replies}: ${c.body.replace(/\s*\n\s*/g, " ")}`;

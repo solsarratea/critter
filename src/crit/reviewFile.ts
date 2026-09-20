@@ -40,6 +40,15 @@ export interface ReviewFile {
   readonly story?: unknown;
 }
 
+export function openCount(review: ReviewFile): number {
+  return review.comments.filter((c) => !c.resolved).length;
+}
+
+/** "5" or "5-7" (any separator), the way every surface names a line span. */
+export function lineRangeLabel(startLine: number, endLine: number, separator = "-"): string {
+  return startLine === endLine ? String(startLine) : `${startLine}${separator}${endLine}`;
+}
+
 export function parseReview(text: string): ParseResult<ReviewFile> {
   let raw: unknown;
   try {
@@ -106,7 +115,7 @@ function describeScope(c: ReviewComment): string {
     case "file":
       return `file ${c.path ?? ""}`;
     case "line":
-      return `line ${c.path ?? ""}:${c.startLine === c.endLine ? c.startLine : `${c.startLine}-${c.endLine}`}`;
+      return `line ${c.path ?? ""}:${lineRangeLabel(c.startLine, c.endLine)}`;
   }
 }
 

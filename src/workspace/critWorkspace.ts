@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { type AgentPrompt, agentPrompt } from "../crit/agentPrompt";
 import { type CritFailure, commentArgs, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
 import { detectBase } from "../crit/gitRepo";
-import { formatComments, type ReviewFile } from "../crit/reviewFile";
+import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
 import { shellQuote } from "../crit/shell";
 import { BaseQuickDiff, gitPath } from "../editor/baseDiff";
@@ -106,10 +106,22 @@ export class CritWorkspace implements vscode.Disposable {
     return this.threads.summaries();
   }
 
+  get review(): ReviewFile | undefined {
+    return this.watch?.store.review;
+  }
+
+  /** Expands the gutter thread of a comment so the editor scrolls to it. */
+  expandThread(id: string): boolean {
+    const thread = this.threads.threadOf(id);
+    if (thread === undefined) return false;
+    thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
+    return true;
+  }
+
   state(): ReviewState {
     const review = this.watch?.store.review;
     if (review === undefined) return { kind: "no-review" };
-    const open = review.comments.filter((c) => !c.resolved).length;
+    const open = openCount(review);
     return { kind: "review", round: review.reviewRound, open, resolved: review.comments.length - open };
   }
 

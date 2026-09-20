@@ -45,6 +45,7 @@ function main(): void {
     "extension.vsixmanifest",
     "extension/LICENSE.txt",
     "extension/dist/extension.js",
+    "extension/media/speech-bubble.svg",
     "extension/package.json",
     "extension/readme.md",
   ].sort();

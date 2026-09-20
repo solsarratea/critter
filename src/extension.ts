@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { type CritFailure, runStatus, type StatusOutcome } from "./crit/cli";
 import { BASE_SCHEME, BaseContentProvider } from "./editor/baseDiff";
 import type { ThreadSummary } from "./editor/comments";
+import { CommentsTree } from "./editor/commentsTree";
 import { CritStatusBar } from "./editor/statusBar";
 import { AgentTerminals } from "./editor/terminal";
 import {
@@ -29,6 +30,8 @@ export interface CritApi {
   openDiff(uri: vscode.Uri): Promise<OpenDiffOutcome | ContextFailure>;
   /** Hands the unresolved comments (or one, by id) to `crit.agentCommand` in a terminal. */
   addressComments(commentId?: string): Promise<AddressOutcome | ContextFailure>;
+  /** The "Review comments" tree as labels in order. */
+  treeSnapshot(): readonly string[];
 }
 
 export type OpenDiffOutcome =
@@ -43,14 +46,20 @@ export function activate(context: vscode.ExtensionContext): CritApi {
   const controller = vscode.comments.createCommentController("crit", "Crit");
   const workspaces = new Map<string, CritWorkspace>();
   const statusBar = new CritStatusBar("crit.menu");
+  const tree = new CommentsTree("crit.revealComment");
   const agentTerminals = new AgentTerminals();
   let missingBinaryNotified = false;
 
   /** Renders `ws` only if it is the workspace of the active editor (or the first folder). */
   const renderIfCurrent = (ws: CritWorkspace | ContextFailure): void => {
     const active = current(false);
-    if (!(active instanceof CritWorkspace)) statusBar.hide();
-    else if (active === ws) statusBar.show(ws.state(), ws.folder.name);
+    if (!(active instanceof CritWorkspace)) {
+      statusBar.hide();
+      tree.update(undefined, undefined);
+    } else if (active === ws) {
+      statusBar.show(ws.state(), ws.folder.name);
+      tree.update(ws.folder.uri, ws.review);
+    }
   };
   const refreshStatusBar = (): void => renderIfCurrent(current(false));
 
@@ -178,7 +187,23 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     output,
     controller,
     statusBar,
+    tree,
     agentTerminals,
+    vscode.commands.registerCommand("crit.revealComment", async (...args: unknown[]): Promise<void> => {
+      const [uri, id, startLine, endLine] = args;
+      if (!(uri instanceof vscode.Uri) || uri.scheme !== "file" || typeof id !== "string") return;
+      const first = typeof startLine === "number" ? startLine : 0;
+      const lastLine = typeof endLine === "number" ? endLine : first;
+      const document = await vscode.workspace.openTextDocument(uri);
+      const last = Math.max(0, document.lineCount - 1);
+      const start = Math.min(last, Math.max(0, first - 1));
+      const end = Math.min(last, Math.max(start, lastLine - 1));
+      const range =
+        first > 0 ? new vscode.Range(start, 0, end, document.lineAt(end).text.length) : new vscode.Range(0, 0, 0, 0);
+      await vscode.window.showTextDocument(document, { selection: range, preserveFocus: false });
+      const ws = current(false, uri);
+      if (ws instanceof CritWorkspace) ws.expandThread(id);
+    }),
     vscode.commands.registerCommand("crit.menu", menu),
     vscode.commands.registerCommand("crit.addressComments", () => addressComments(undefined)),
     vscode.commands.registerCommand("crit.askAgent", (thread: vscode.CommentThread): Promise<unknown> => {
@@ -244,6 +269,7 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     },
     openDiff,
     addressComments: (commentId) => addressComments(undefined, commentId),
+    treeSnapshot: () => tree.snapshot(),
     threads: () => [...workspaces.values()].flatMap((ws) => ws.summaries()),
     addComment: (uri, range, body) => withWorkspace(uri, (ws) => ws.addComment(uri, range, body)),
     reply: (commentId, body, resolve) => withWorkspace(undefined, (ws) => ws.replyById(commentId, body, resolve)),

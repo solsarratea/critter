@@ -85,6 +85,11 @@
         "title": "Ask Agent",
         "category": "Crit",
         "icon": "$(hubot)"
+      },
+      {
+        "command": "crit.revealComment",
+        "title": "Reveal Comment",
+        "category": "Crit"
       }
     ],
     "configuration": {
@@ -133,6 +138,10 @@
         {
           "command": "crit.askAgent",
           "when": "false"
+        },
+        {
+          "command": "crit.revealComment",
+          "when": "false"
         }
       ],
       "comments/commentThread/context": [
@@ -159,7 +168,32 @@
           "when": "commentController == crit && !commentThreadIsEmpty"
         }
       ]
-    }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "crit",
+          "title": "Crit",
+          "icon": "media/speech-bubble.svg"
+        }
+      ]
+    },
+    "views": {
+      "crit": [
+        {
+          "id": "crit.comments",
+          "name": "Review comments",
+          "icon": "media/speech-bubble.svg",
+          "contextualTitle": "Crit"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "crit.comments",
+        "contents": "No crit comments on this branch yet.\\nHover a line in a file and click + to add one, or run `crit comment` from a terminal."
+      }
+    ]
   },
   "scripts": {
     "build": "esbuild src/extension.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js --sourcemap",
