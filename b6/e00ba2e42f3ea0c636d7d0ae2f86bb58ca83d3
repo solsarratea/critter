@@ -1,0 +1,51 @@
+src/workspace/critWorkspace.ts
+  s_08aaf486071807::t_3dcfaf88a94c47 109-120
+  s_08aaf486071807::t_33a5b28f7a45ab 5,124
+scripts/smoke.ts
+  s_08aaf486071807::t_c32267b81c55ed 48
+README.md
+  s_08aaf486071807::t_9a597e54d796f2 6,21-24
+src/crit/reviewFile.ts
+  s_08aaf486071807::t_33a5b28f7a45ab 43-51,118
+src/extension.ts
+  s_08aaf486071807::t_33a5b28f7a45ab 192-206
+  s_08aaf486071807::t_3dcfaf88a94c47 5,33-34,49,56-62,190,272
+media/speech-bubble.svg
+  s_08aaf486071807::t_c32267b81c55ed 1
+src/editor/commentsTree.ts
+  s_08aaf486071807::t_10194422c51f7b 28-29
+  s_08aaf486071807::t_7b5d57a0a7a266 25
+  s_08aaf486071807::t_3dcfaf88a94c47 1,3-6,10-24,26-27,30-50,52,54-91
+  s_08aaf486071807::t_33a5b28f7a45ab 2,7-9,51,53
+src/editor/commentsTreeModel.ts
+  s_08aaf486071807::t_a937db31bd6a10 59
+  s_08aaf486071807::t_3dcfaf88a94c47 2-43,54-58,60-74
+  s_08aaf486071807::t_33a5b28f7a45ab 1
+  s_08aaf486071807::t_10194422c51f7b 44-53
+test/unit/commentsTreeModel.test.ts
+  s_08aaf486071807::t_3dcfaf88a94c47 1-47
+package.json
+  s_08aaf486071807::t_c32267b81c55ed 177,186
+  s_08aaf486071807::t_3dcfaf88a94c47 88-92,141-144,171-176,178-185,187-196
+test/e2e/suite/tree.test.ts
+  s_08aaf486071807::t_3dcfaf88a94c47 1-52
+src/crit/agentPrompt.ts
+  s_08aaf486071807::t_7b5d57a0a7a266 44
+  s_08aaf486071807::t_33a5b28f7a45ab 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "b6e00ba2e42f3ea0c636d7d0ae2f86bb58ca83d3",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
