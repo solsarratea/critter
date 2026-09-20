@@ -3,7 +3,7 @@
 [crit](https://github.com/tomasz-tomczyk/crit) review comments and stories inside
 VSCodium.
 
-Status: step 7 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
+Status: step 8 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
 branch's crit review and shows every line comment as a native comment thread in the
 editor gutter, replies included, resolved threads collapsed, and keeps them in sync as
 crit or an agent changes the review file. To add a comment, hover a line or select a
@@ -12,7 +12,10 @@ range, click the "+" in the gutter, type, and press **Add Comment**: the extensi
 crit's own id. Inside a thread, **Reply** and **Reply & Resolve** write through crit as
 well; a resolved thread collapses. A status bar item reads `Crit · round N · M open` and
 follows the review live; clicking it opens a menu with refresh, status, dump and the
-output channel. Commands: **Crit: Load Comments** refreshes the threads by hand. **Crit: Show Status** runs `crit status --json` for the
+output channel. The editor's gutter also shows the whole branch diff against the review's base commit,
+detected from git until a review exists (green added, blue changed, red deleted, click to peek), and
+**Crit: Open Diff Against Review Base** opens the side-by-side diff editor. Commands:
+**Crit: Load Comments** refreshes the threads by hand. **Crit: Show Status** runs `crit status --json` for the
 current workspace folder and prints branch, review file, round, comment counts and
 daemon state to the "Crit" output channel. **Crit: Dump Review** reads the branch's
 review file and lists every comment in the same text form as `crit comments --all`. If the binary is missing you get one warning with links to
@@ -29,6 +32,7 @@ folder before running crit.
 | Setting | Default | Meaning |
 |---|---|---|
 | `crit.path` | `crit` | Path to the crit executable. Workspace-level values are ignored in untrusted workspaces. |
+| `crit.baseBranch` | `""` | Branch the diff is measured against before a review exists. Empty detects `origin/HEAD`, `main`, `master`. |
 
 
 ## Develop

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { type CritFailure, runStatus, type StatusOutcome } from "./crit/cli";
+import { BASE_SCHEME, BaseContentProvider } from "./editor/baseDiff";
 import type { ThreadSummary } from "./editor/comments";
 import { CritStatusBar } from "./editor/statusBar";
 import { type AddCommentOutcome, CritWorkspace, type ReplyOutcome } from "./workspace/critWorkspace";
@@ -15,7 +16,17 @@ export interface CritApi {
   reply(commentId: string, body: string, resolve: boolean): Promise<ReplyOutcome | ContextFailure>;
   /** Current status bar text, e.g. "$(comment-discussion) Crit · round 1 · 2 open". */
   statusBarText(): string;
+  /** The review base commit of the folder holding `uri`, if a review exists. */
+  baseRef(uri: vscode.Uri): string | undefined;
+  /** `crit-base:` URI of `uri` at the review base; open it to read the base content. */
+  originalUri(uri: vscode.Uri): vscode.Uri | undefined;
+  openDiff(uri: vscode.Uri): Promise<OpenDiffOutcome | ContextFailure>;
 }
+
+export type OpenDiffOutcome =
+  | { readonly kind: "ok"; readonly original: vscode.Uri }
+  | { readonly kind: "no-base" }
+  | { readonly kind: "no-file" };
 
 type ContextFailure = { readonly kind: "no-folder" } | { readonly kind: "untrusted" };
 
@@ -115,10 +126,25 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     },
   };
 
+  const openDiff = (uri: vscode.Uri): Promise<OpenDiffOutcome | ContextFailure> =>
+    withWorkspace(uri, async (ws) => {
+      const original = ws.originalUri(uri);
+      if (original === undefined) {
+        void vscode.window.showInformationMessage(
+          "Crit: no review base for this file yet. Add a comment to start a review.",
+        );
+        return { kind: "no-base" };
+      }
+      const name = vscode.workspace.asRelativePath(uri, false);
+      await vscode.commands.executeCommand("vscode.diff", original, uri, `${name} (crit base ↔ working tree)`);
+      return { kind: "ok", original };
+    });
+
   const menu = async (): Promise<void> => {
     const run = (command: string) => (): Thenable<unknown> => vscode.commands.executeCommand(command);
     const picked = await vscode.window.showQuickPick(
       [
+        { label: "$(diff) Open diff against review base", run: run("crit.openDiff") },
         { label: "$(refresh) Refresh comments", run: run("crit.loadComments") },
         { label: "$(info) Show status", run: run("crit.showStatus") },
         { label: "$(list-unordered) Dump review", run: run("crit.dumpReview") },
@@ -134,6 +160,18 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     controller,
     statusBar,
     vscode.commands.registerCommand("crit.menu", menu),
+    vscode.workspace.registerTextDocumentContentProvider(
+      BASE_SCHEME,
+      new BaseContentProvider((t) => output.appendLine(t)),
+    ),
+    vscode.commands.registerCommand("crit.openDiff", (): Promise<unknown> => {
+      const uri = vscode.window.activeTextEditor?.document.uri;
+      if (uri === undefined) {
+        void vscode.window.showInformationMessage("Crit: open a file to diff it.");
+        return Promise.resolve({ kind: "no-file" as const });
+      }
+      return openDiff(uri);
+    }),
     vscode.window.onDidChangeActiveTextEditor(refreshStatusBar),
     vscode.workspace.onDidChangeWorkspaceFolders(refreshStatusBar),
     {
@@ -169,6 +207,15 @@ export function activate(context: vscode.ExtensionContext): CritApi {
 
   return {
     statusBarText: () => statusBar.text,
+    baseRef: (uri) => {
+      const ws = current(false, uri);
+      return ws instanceof CritWorkspace ? ws.baseRef : undefined;
+    },
+    originalUri: (uri) => {
+      const ws = current(false, uri);
+      return ws instanceof CritWorkspace ? ws.originalUri(uri) : undefined;
+    },
+    openDiff,
     threads: () => [...workspaces.values()].flatMap((ws) => ws.summaries()),
     addComment: (uri, range, body) => withWorkspace(uri, (ws) => ws.addComment(uri, range, body)),
     reply: (commentId, body, resolve) => withWorkspace(undefined, (ws) => ws.replyById(commentId, body, resolve)),

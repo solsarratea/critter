@@ -69,6 +69,11 @@
         "command": "crit.menu",
         "title": "Menu",
         "category": "Crit"
+      },
+      {
+        "command": "crit.openDiff",
+        "title": "Open Diff Against Review Base",
+        "category": "Crit"
       }
     ],
     "configuration": {
@@ -79,6 +84,12 @@
           "default": "crit",
           "markdownDescription": "Path to the `crit` executable. Defaults to `crit` on PATH.",
           "scope": "machine-overridable"
+        },
+        "crit.baseBranch": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Branch the diff is measured against when no crit review exists yet (like crit's `--base-branch`). Empty detects `origin/HEAD`, then `main`, then `master`.",
+          "scope": "resource"
         }
       }
     },

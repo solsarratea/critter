@@ -96,7 +96,7 @@ export type Exec = (
   options: { readonly cwd: string; readonly timeoutMs: number; readonly signal?: AbortSignal },
 ) => Promise<ExecResult>;
 
-const nodeExec: Exec = (file, args, options) =>
+export const nodeExec: Exec = (file, args, options) =>
   new Promise((resolve, reject) => {
     execFile(
       file,

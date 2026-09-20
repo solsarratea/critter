@@ -1,7 +1,9 @@
 import * as vscode from "vscode";
-import { type CritFailure, commentArgs, relativePath, runCrit, runStatus } from "../crit/cli";
+import { type CritFailure, commentArgs, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
+import { detectBase } from "../crit/gitRepo";
 import { formatComments, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
+import { BaseQuickDiff, gitPath } from "../editor/baseDiff";
 import { CommentThreads, type ThreadSummary } from "../editor/comments";
 import type { ReviewState } from "../editor/statusText";
 
@@ -46,6 +48,7 @@ function pendingComment(body: string): vscode.Comment {
 /** One trusted workspace folder: its review store, gutter threads and crit calls. */
 export class CritWorkspace implements vscode.Disposable {
   private readonly threads: CommentThreads;
+  private readonly quickDiff: BaseQuickDiff;
   private readonly pending = new Map<string, vscode.CommentThread>();
   private readonly stateEmitter = new vscode.EventEmitter<ReviewState>();
   readonly onDidChangeState = this.stateEmitter.event;
@@ -58,6 +61,33 @@ export class CritWorkspace implements vscode.Disposable {
     controller: vscode.CommentController,
   ) {
     this.threads = new CommentThreads(controller);
+    this.quickDiff = new BaseQuickDiff(folder, (uri) => this.relativeTo(uri));
+  }
+
+  /** The review's base commit: the review file's `base_ref`, else detected from git. */
+  get baseRef(): string | undefined {
+    return this.quickDiff.baseRef;
+  }
+
+  private detectedBase: string | undefined;
+
+  private async refreshDetectedBase(): Promise<void> {
+    const preferredBranch = vscode.workspace.getConfiguration("crit", this.folder).get<string>("baseBranch", "");
+    this.detectedBase = await detectBase({
+      exec: nodeExec,
+      gitPath: gitPath(),
+      cwd: this.folder.uri.fsPath,
+      preferredBranch,
+    });
+  }
+
+  private applyBase(reviewBase: string | undefined): void {
+    this.quickDiff.setBase(reviewBase !== undefined && reviewBase !== "" ? reviewBase : this.detectedBase);
+  }
+
+  /** `crit-base:` URI of `uri` at the review base, for the diff editor. */
+  originalUri(uri: vscode.Uri): vscode.Uri | undefined {
+    return this.quickDiff.originalUri(uri);
   }
 
   get critPath(): string {
@@ -147,6 +177,7 @@ export class CritWorkspace implements vscode.Disposable {
   dispose(): void {
     this.stopWatch();
     this.threads.dispose();
+    this.quickDiff.dispose();
     this.stateEmitter.dispose();
   }
 
@@ -198,6 +229,7 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   private async resolveWatch(): Promise<WatchFailure | ReviewStore> {
+    await this.refreshDetectedBase();
     const status = await runStatus({ critPath: this.critPath, cwd: this.folder.uri.fsPath });
     if (status.kind !== "ok") {
       const reason = status.kind === "failed" ? status.message : `crit binary not found at ${status.critPath}`;
@@ -210,11 +242,15 @@ export class CritWorkspace implements vscode.Disposable {
       this.stateEmitter.fire({ kind: "no-review" });
       return { kind: "no-review", reviewFile };
     }
-    if (this.watch?.store.reviewFile === reviewFile) return this.watch.store;
+    if (this.watch?.store.reviewFile === reviewFile) {
+      this.applyBase(this.watch.store.review?.baseRef);
+      return this.watch.store;
+    }
     this.stopWatch();
     const store = new ReviewStore(reviewFile);
     const subscriptions = [
       store.onDidChange((change) => {
+        this.applyBase(change.review?.baseRef);
         this.threads.apply(this.folder.uri, change.diff);
         for (const added of change.diff.added) {
           if (added.path !== undefined) this.clearPlaceholder(pendingKey(added.path, added.startLine, added.endLine));
@@ -225,6 +261,7 @@ export class CritWorkspace implements vscode.Disposable {
     ];
     this.watch = { store, subscriptions };
     await store.start();
+    this.applyBase(store.review?.baseRef);
     this.log(`crit: watching ${reviewFile}`);
     this.stateEmitter.fire(this.state());
     return store;
@@ -234,6 +271,7 @@ export class CritWorkspace implements vscode.Disposable {
     for (const subscription of this.watch?.subscriptions ?? []) subscription.dispose();
     this.watch?.store.dispose();
     this.watch = undefined;
+    this.quickDiff.setBase(this.detectedBase);
     this.threads.clear();
     for (const key of [...this.pending.keys()]) this.clearPlaceholder(key);
   }
