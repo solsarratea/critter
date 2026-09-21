@@ -1,0 +1,37 @@
+src/extension.ts
+  s_08aaf486071807::t_82d4623723e4b5 177
+  s_08aaf486071807::t_bf796dc3e152dc 170-176,178-189,248-254
+src/workspace/critWorkspace.ts
+  s_08aaf486071807::t_bf796dc3e152dc 113-117,298
+test/unit/anchor.test.ts
+  s_08aaf486071807::t_bf796dc3e152dc 1-36
+src/editor/comments.ts
+  s_08aaf486071807::t_bf796dc3e152dc 3,72,77-78,85-86,90-93,95,97-98,100,102-111
+  s_08aaf486071807::t_82d4623723e4b5 6-7,15,19-22,46,51,74,81,87-89,94,96,99,101,143-146
+  s_08aaf486071807::t_5471b47a3632d2 112,147
+README.md
+  s_08aaf486071807::t_ad39478de34838 6,23-24
+test/e2e/suite/anchor.test.ts
+  s_08aaf486071807::t_bf796dc3e152dc 1-6,8-40,42-50,52-54
+  s_08aaf486071807::t_82d4623723e4b5 7,41,51
+src/editor/anchor.ts
+  s_08aaf486071807::t_bf796dc3e152dc 1-48
+src/editor/threadModel.ts
+  s_08aaf486071807::t_bf796dc3e152dc 27,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "646d290d524da803dc01f7d32c8ca0876c261d3d",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
