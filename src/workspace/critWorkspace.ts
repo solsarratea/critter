@@ -110,6 +110,11 @@ export class CritWorkspace implements vscode.Disposable {
     return this.watch?.store.review;
   }
 
+  /** Re-anchors threads of `document` (a file in this folder) to their anchor text. */
+  reanchor(document: vscode.TextDocument): void {
+    if (this.relativeTo(document.uri) !== undefined) this.threads.reanchor(document);
+  }
+
   /** Expands the gutter thread of a comment so the editor scrolls to it. */
   expandThread(id: string): boolean {
     const thread = this.threads.threadOf(id);
@@ -290,6 +295,7 @@ export class CritWorkspace implements vscode.Disposable {
       store.onDidChange((change) => {
         this.applyBase(change.review?.baseRef);
         this.threads.apply(this.folder.uri, change.diff);
+        this.threads.reanchorOpenDocuments();
         for (const added of change.diff.added) {
           if (added.path !== undefined) this.clearPlaceholder(pendingKey(added.path, added.startLine, added.endLine));
         }

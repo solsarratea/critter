@@ -24,6 +24,7 @@ export interface ThreadModel {
   readonly path: string;
   readonly lines: LineSpan;
   readonly resolved: boolean;
+  readonly anchor?: string;
   readonly label: string;
   /** Comment first, then replies. */
   readonly items: readonly ThreadItem[];
@@ -42,6 +43,7 @@ export function threadModel(comment: ReviewComment): ThreadModel | undefined {
     lines: threadLines(comment.startLine, comment.endLine),
     resolved: comment.resolved,
     label: labels.join(" · "),
+    ...(comment.anchor === undefined ? {} : { anchor: comment.anchor }),
     items: [
       { id: comment.id, body: comment.body, author: author(comment.author), ...at(comment.createdAt) },
       ...comment.replies.map((r) => ({ id: r.id, body: r.body, author: author(r.author), ...at(r.createdAt) })),

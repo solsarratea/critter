@@ -1,6 +1,9 @@
 import * as vscode from "vscode";
 import type { ReviewDiff } from "../crit/reviewDiff";
+import { locateAnchor } from "./anchor";
 import { type ThreadModel, threadModel } from "./threadModel";
+
+export type AnchorState = "in-place" | "moved" | "drifted";
 
 export interface ThreadSummary {
   readonly id: string;
@@ -9,10 +12,14 @@ export interface ThreadSummary {
   readonly endLine: number;
   readonly resolved: boolean;
   readonly items: number;
+  readonly anchorState: AnchorState;
 }
 
 export class CommentThreads implements vscode.Disposable {
-  private readonly threads = new Map<string, { thread: vscode.CommentThread; model: ThreadModel }>();
+  private readonly threads = new Map<
+    string,
+    { thread: vscode.CommentThread; model: ThreadModel; anchorState: AnchorState }
+  >();
 
   constructor(private readonly controller: vscode.CommentController) {}
 
@@ -36,12 +43,12 @@ export class CommentThreads implements vscode.Disposable {
           [],
         );
         thread.canReply = true;
-        this.threads.set(comment.id, { thread, model });
+        this.threads.set(comment.id, { thread, model, anchorState: "in-place" });
         render(thread, model, undefined);
       } else {
         existing.thread.range = new vscode.Range(model.lines.start, 0, model.lines.end, 0);
         render(existing.thread, model, existing.model);
-        this.threads.set(comment.id, { thread: existing.thread, model });
+        this.threads.set(comment.id, { thread: existing.thread, model, anchorState: "in-place" });
       }
     }
   }
@@ -62,15 +69,45 @@ export class CommentThreads implements vscode.Disposable {
     return this.threads.get(id)?.model.path;
   }
 
+  /** Current thread positions (after re-anchoring), 1-indexed. */
   summaries(): readonly ThreadSummary[] {
-    return [...this.threads.values()].map(({ model }) => ({
+    return [...this.threads.values()].map(({ thread, model, anchorState }) => ({
       id: model.id,
       path: model.path,
-      startLine: model.lines.start + 1,
-      endLine: model.lines.end + 1,
+      startLine: thread.range.start.line + 1,
+      endLine: thread.range.end.line + 1,
       resolved: model.resolved,
       items: model.items.length,
+      anchorState,
     }));
+  }
+
+  /** Moves this document's threads to where their anchor text now is. */
+  reanchor(document: vscode.TextDocument): void {
+    const lines = document.getText().split(/\r?\n/);
+    for (const entry of this.threads.values()) {
+      const { thread, model } = entry;
+      if (thread.uri.toString() !== document.uri.toString()) continue;
+      const location = locateAnchor(lines, model.anchor, model.lines);
+      if (location.kind === "moved") {
+        thread.range = new vscode.Range(location.lines.start, 0, location.lines.end, 0);
+        entry.anchorState = "moved";
+      } else if (location.kind === "missing") {
+        entry.anchorState = "drifted";
+      } else {
+        thread.range = new vscode.Range(model.lines.start, 0, model.lines.end, 0);
+        entry.anchorState = "in-place";
+      }
+      thread.label = labelWith(model.label, entry.anchorState);
+    }
+  }
+
+  /** Re-anchors against every document of this folder that is already open. */
+  reanchorOpenDocuments(): void {
+    const uris = new Set([...this.threads.values()].map(({ thread }) => thread.uri.toString()));
+    for (const document of vscode.workspace.textDocuments) {
+      if (uris.has(document.uri.toString())) this.reanchor(document);
+    }
   }
 
   clear(): void {
@@ -102,4 +139,9 @@ function toComment(item: ThreadModel["items"][number]): vscode.Comment {
     author: { name: item.author },
     ...(created !== undefined && !Number.isNaN(created.getTime()) ? { timestamp: created } : {}),
   };
+}
+
+function labelWith(base: string, state: AnchorState): string {
+  const suffix = state === "in-place" ? undefined : state;
+  return [base, suffix].filter((part): part is string => part !== undefined && part !== "").join(" · ");
 }

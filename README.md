@@ -3,7 +3,7 @@
 [crit](https://github.com/tomasz-tomczyk/crit) review comments and stories inside
 VSCodium.
 
-Status: step 10 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
+Status: step 11 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
 branch's crit review and shows every line comment as a native comment thread in the
 editor gutter, replies included, resolved threads collapsed, and keeps them in sync as
 crit or an agent changes the review file. To add a comment, hover a line or select a
@@ -20,7 +20,8 @@ extension runs `crit.agentCommand` (default `claude -p`) in a "crit agent" termi
 with a prompt listing the comments and crit's rules for agents; the replies appear in
 the threads as the agent writes them. A "Crit" view in the activity bar lists every comment of the review, review-level ones
 first, then per file, with file-level comments that have no line; clicking a comment
-opens the file at its lines. Commands: **Crit: Load Comments** refreshes the threads by
+opens the file at its lines. When a file changes under a comment, the thread follows
+its text and is labelled "moved", or "drifted" if the text is gone. Commands: **Crit: Load Comments** refreshes the threads by
 hand. **Crit: Show Status** runs `crit status --json` for the
 current workspace folder and prints branch, review file, round, comment counts and
 daemon state to the "Crit" output channel. **Crit: Dump Review** reads the branch's

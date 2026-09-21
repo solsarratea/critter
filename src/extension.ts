@@ -167,6 +167,26 @@ export function activate(context: vscode.ExtensionContext): CritApi {
       return outcome;
     });
 
+  const reanchor = (document: vscode.TextDocument): void => {
+    if (document.uri.scheme !== "file") return;
+    const ws = current(false, document.uri);
+    if (ws instanceof CritWorkspace) ws.reanchor(document);
+  };
+  const pendingReanchor = new Map<string, NodeJS.Timeout>();
+  const reanchorSoon = (document: vscode.TextDocument): void => {
+    if (document.uri.scheme !== "file") return;
+    const key = document.uri.toString();
+    const timer = pendingReanchor.get(key);
+    if (timer !== undefined) clearTimeout(timer);
+    pendingReanchor.set(
+      key,
+      setTimeout(() => {
+        pendingReanchor.delete(key);
+        reanchor(document);
+      }, 300),
+    );
+  };
+
   const menu = async (): Promise<void> => {
     const run = (command: string) => (): Thenable<unknown> => vscode.commands.executeCommand(command);
     const picked = await vscode.window.showQuickPick(
@@ -225,6 +245,13 @@ export function activate(context: vscode.ExtensionContext): CritApi {
       return openDiff(uri);
     }),
     vscode.window.onDidChangeActiveTextEditor(refreshStatusBar),
+    vscode.workspace.onDidOpenTextDocument(reanchor),
+    vscode.workspace.onDidChangeTextDocument((event) => reanchorSoon(event.document)),
+    {
+      dispose: () => {
+        for (const timer of pendingReanchor.values()) clearTimeout(timer);
+      },
+    },
     vscode.workspace.onDidChangeWorkspaceFolders(refreshStatusBar),
     {
       dispose: () => {
