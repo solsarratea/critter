@@ -1,0 +1,145 @@
+test/unit/agentFiles.test.ts
+  s_08aaf486071807::t_6d64818aa47746 1-36
+src/api.ts
+  s_08aaf486071807::t_f89b2c76f65978 1-54
+src/editor/storyDocument.ts
+  s_08aaf486071807::t_e2ed6f7bfb465d 1-27
+src/editor/surfaces.ts
+  s_08aaf486071807::t_94a07e183233c6 22,27,29-31,41,43-46
+  s_08aaf486071807::t_f89b2c76f65978 1-21,23-26,28,32-40,42,47-63
+src/crit/reviewStore.ts
+  s_08aaf486071807::t_c7ba7e5182bfab 18,129
+  s_08aaf486071807::t_8c296ca2996c66 135,137,141-143
+  s_08aaf486071807::t_b8285c7f0cd751 144
+src/editor/storyWalk.ts
+  s_08aaf486071807::t_4dbc26e22c8126 1-40,42-79
+  s_08aaf486071807::t_c7ba7e5182bfab 41
+src/editor/storyTreeModel.ts
+  s_08aaf486071807::t_f04c942d2404a7 43,52
+  s_08aaf486071807::t_2df56dd6ecca09 17
+  s_08aaf486071807::t_c7ba7e5182bfab 7
+  s_08aaf486071807::t_f4e30765818ded 93-94,99
+  s_08aaf486071807::t_61c05a719332ae 102-107
+  s_08aaf486071807::t_1ecd255f32fb86 1-6,8-16,18-42,44-51,53-79,81-92,95-98,100-101
+  s_08aaf486071807::t_4dbc26e22c8126 80
+src/editor/storyMarkdown.ts
+  s_08aaf486071807::t_e2ed6f7bfb465d 1-56,58-64
+  s_08aaf486071807::t_c7ba7e5182bfab 57
+test/e2e/suite/storyDocument.test.ts
+  s_08aaf486071807::t_e2ed6f7bfb465d 1-4,6-26,28-56
+  s_08aaf486071807::t_61c05a719332ae 5,27
+README.md
+  s_08aaf486071807::t_f3177575089b88 6-20,24-26
+  s_08aaf486071807::t_6e0aacca30b233 21
+  s_08aaf486071807::t_6d64818aa47746 22-23
+test/e2e/suite/story.test.ts
+  s_08aaf486071807::t_b8c0c212e89f01 4,8-20,36,38,47-49,51,63-64
+  s_08aaf486071807::t_39d1478bcb3dc3 1-3,5-7,21-35,37,39-46,50,52-62,65-66
+src/editor/storyTree.ts
+  s_08aaf486071807::t_99640fe35297a5 46
+  s_08aaf486071807::t_4dbc26e22c8126 16-21,23,93,95-96
+  s_08aaf486071807::t_1ecd255f32fb86 1-15,22,24-45,47-92,94,97-147
+src/editor/statusText.ts
+  s_08aaf486071807::t_4dbc26e22c8126 3-9,17
+test/fixtures/story.json
+  s_08aaf486071807::t_39d1478bcb3dc3 1-29
+package.json
+  s_08aaf486071807::t_39d1478bcb3dc3 93-94
+  s_08aaf486071807::t_e2ed6f7bfb465d 114-119,211-217
+  s_08aaf486071807::t_4dbc26e22c8126 98-113,175-178,205-210,218,252-264
+  s_08aaf486071807::t_1ecd255f32fb86 95-97,172-174,179,232-238
+  s_08aaf486071807::t_46e23c10092cbd 265
+test/unit/storyTreeModel.test.ts
+  s_08aaf486071807::t_1ecd255f32fb86 1-65,67-99
+  s_08aaf486071807::t_bccfc5d89d6068 66
+src/commands.ts
+  s_08aaf486071807::t_f89b2c76f65978 1-42,44-68,71-270
+  s_08aaf486071807::t_94a07e183233c6 43,69-70
+src/crit/story.ts
+  s_08aaf486071807::t_6f10d0f00d4d45 1-4,6-8,10-17,19-25,27-30,32-161
+  s_08aaf486071807::t_c7ba7e5182bfab 5
+  s_08aaf486071807::t_8c296ca2996c66 9,18,26,31
+src/workspace/critWorkspace.ts
+  s_08aaf486071807::t_99e25e43bc4caf 12
+  s_08aaf486071807::t_09383b7bdc5cf3 90-99,237-239,258,261,275,300
+  s_08aaf486071807::t_61c05a719332ae 14,16,19,75-76,153,164,168,171-172,175-176,234,299,378,387
+  s_08aaf486071807::t_4dbc26e22c8126 154-163,165-166,173-174
+  s_08aaf486071807::t_e2ed6f7bfb465d 167
+  s_08aaf486071807::t_cef16edb4bdf28 246,250,252,259-260,262-263
+  s_08aaf486071807::t_39d1478bcb3dc3 177,235-236,264
+  s_08aaf486071807::t_c7ba7e5182bfab 59,179
+  s_08aaf486071807::t_b8c0c212e89f01 1-2,5,13,15,36-39,240-242,244-245,248-249,251
+  s_08aaf486071807::t_6d64818aa47746 4,243,247,253-257
+  s_08aaf486071807::t_79421cf40af458 84,88-89
+  s_08aaf486071807::t_1ecd255f32fb86 233
+  s_08aaf486071807::t_115076b9bf145a 178,265
+src/crit/agentFiles.ts
+  s_08aaf486071807::t_c7ba7e5182bfab 6-7
+  s_08aaf486071807::t_6d64818aa47746 1-5,8-20
+test/unit/storyWalk.test.ts
+  s_08aaf486071807::t_4dbc26e22c8126 1-94
+src/crit/hunkIndex.ts
+  s_08aaf486071807::t_6f10d0f00d4d45 2-28,30-79
+  s_08aaf486071807::t_c7ba7e5182bfab 29
+  s_08aaf486071807::t_8c296ca2996c66 1
+test/unit/story.test.ts
+  s_08aaf486071807::t_39d1478bcb3dc3 1-39
+test/e2e/suite/storyTree.test.ts
+  s_08aaf486071807::t_68a0766bd41d07 39
+  s_08aaf486071807::t_1ecd255f32fb86 1-4,6-21,23-38,40-49
+  s_08aaf486071807::t_61c05a719332ae 5,22
+test/unit/agentPrompt.test.ts
+  s_08aaf486071807::t_b8c0c212e89f01 2,42-50
+  s_08aaf486071807::t_e7462cd30a07e7 51-52
+test/helpers/main.ts
+  s_08aaf486071807::t_61c05a719332ae 89-103
+  s_08aaf486071807::t_1ecd255f32fb86 3,68-88
+src/workspace/registry.ts
+  s_08aaf486071807::t_f89b2c76f65978 1-11,14-35,37-88,90-97,99-138
+  s_08aaf486071807::t_c7ba7e5182bfab 36
+  s_08aaf486071807::t_94a07e183233c6 12-13,89,98
+test/e2e/suite/storyAuthor.test.ts
+  s_08aaf486071807::t_b8c0c212e89f01 1-57,76-88
+  s_08aaf486071807::t_6d64818aa47746 59-63,75
+  s_08aaf486071807::t_4ebe05d2b78164 68
+  s_08aaf486071807::t_cef16edb4bdf28 58,64-67,69-74
+test/unit/reviewStore.test.ts
+  s_08aaf486071807::t_8c296ca2996c66 94-105
+src/crit/gitRepo.ts
+  s_08aaf486071807::t_61c05a719332ae 81-82,85
+  s_08aaf486071807::t_39d1478bcb3dc3 1-2,4,48-79,83-84,86-92
+  s_08aaf486071807::t_c7ba7e5182bfab 22,80
+src/extension.ts
+  s_08aaf486071807::t_f89b2c76f65978 2-3,5-6,8-9,11,18-19,25,29-30,44-45,50,53-54
+  s_08aaf486071807::t_94a07e183233c6 17,20-24,26-28
+test/e2e/suite/storyWalk.test.ts
+  s_08aaf486071807::t_4dbc26e22c8126 1-3,5-25,27-64
+  s_08aaf486071807::t_61c05a719332ae 4,26
+test/unit/storyMarkdown.test.ts
+  s_08aaf486071807::t_e2ed6f7bfb465d 1-28,30-77
+  s_08aaf486071807::t_2df56dd6ecca09 29
+src/crit/agentPrompt.ts
+  s_08aaf486071807::t_cef16edb4bdf28 57
+  s_08aaf486071807::t_b8c0c212e89f01 46-56,58-68
+src/workspace/storySession.ts
+  s_08aaf486071807::t_4eabb22aa76a20 1-96,98-160
+  s_08aaf486071807::t_c7ba7e5182bfab 97
+test/unit/hunkIndex.test.ts
+  s_08aaf486071807::t_39d1478bcb3dc3 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "cb5a6f2ba014e7274e401d76ad91635f1ea46f5a",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
