@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { agentPrompt } from "../../src/crit/agentPrompt";
+import { agentPrompt, storyAuthorPrompt } from "../../src/crit/agentPrompt";
 import { parseReview } from "../../src/crit/reviewFile";
 import { fixtureText } from "../helpers/main";
 
@@ -37,5 +37,16 @@ suite("agentPrompt", () => {
   test("nothing unresolved, or an unknown id, yields no-comments", () => {
     assert.equal(agentPrompt(comments(), { agentName: "A", onlyId: "c_353dd4" }).kind, "no-comments");
     assert.equal(agentPrompt([], { agentName: "A" }).kind, "no-comments");
+  });
+});
+
+suite("storyAuthorPrompt", () => {
+  test("names the guide, prep and story paths and the ingest command, and forbids the review loop", () => {
+    const prompt = storyAuthorPrompt({ guidePath: "/s/guide.md", prepPath: "/s/prep.txt", storyPath: "/s/story.json" });
+    assert.match(prompt, /Read \/s\/guide\.md/);
+    assert.match(prompt, /Read \/s\/prep\.txt/);
+    assert.match(prompt, /crit story --story-file \/s\/story\.json --no-open/);
+    assert.match(prompt, /do not run bare crit/);
+    assert.match(prompt, /every hunk[\s\S]*exactly once/);
   });
 });

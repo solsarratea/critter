@@ -91,4 +91,16 @@ suite("ReviewStore", function () {
     assert.equal(store?.review?.comments.length, 4, "previous review is kept");
     fs.chmodSync(reviewFile, 0o644);
   });
+
+  test("a story or round change without comment changes still emits", async () => {
+    const reviewFile = path.join(dir, "review.json");
+    fs.writeFileSync(reviewFile, JSON.stringify({ review_round: 1, files: {} }));
+    await start(reviewFile);
+    fs.writeFileSync(reviewFile, JSON.stringify({ review_round: 1, files: {}, story: { version: 0, chapters: [] } }));
+    await waitFor(() => changes.length === 1, 3000, "story change");
+    assert.deepEqual(changes[0]?.diff, { added: [], updated: [], removed: [] });
+    assert.deepEqual(changes[0]?.review?.story, { version: 0, chapters: [] });
+    fs.writeFileSync(reviewFile, JSON.stringify({ review_round: 2, files: {}, story: { version: 0, chapters: [] } }));
+    await waitFor(() => changes.length === 2, 3000, "round change");
+  });
 });

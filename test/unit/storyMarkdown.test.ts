@@ -1,0 +1,77 @@
+import * as assert from "node:assert/strict";
+import { parseStory } from "../../src/crit/story";
+import { storyMarkdown } from "../../src/editor/storyMarkdown";
+import type { ResolvedStory } from "../../src/editor/storyTreeModel";
+import { walkOrder } from "../../src/editor/storyWalk";
+import { fixtureText } from "../helpers/main";
+
+function resolved(): ResolvedStory {
+  const parsed = parseStory(JSON.parse(fixtureText("story.json")));
+  assert.ok(parsed.ok);
+  return {
+    story: parsed.value,
+    chapters: [
+      {
+        id: "ch1",
+        title: "Client validation",
+        summary: "The form validates before submit.",
+        hunks: [
+          { filePath: "src/form.ts", oldStart: 1, newStart: 1, newLength: 6, status: "modified" },
+          { filePath: "src/form.ts", oldStart: 40, newStart: 41, newLength: 7, status: "modified" },
+        ],
+      },
+      {
+        id: "ch2",
+        title: "Redis sessions",
+        summary: "Sessions live in Redis.",
+        diagram: "flowchart LR\n  app --> redis",
+        hunks: [{ filePath: "src/session.ts", oldStart: 0 }],
+      },
+    ],
+    support: [
+      {
+        reason: "Lockfile churn.",
+        hunks: [{ filePath: "package-lock.json", oldStart: 12, newStart: 12, newLength: 3, status: "modified" }],
+      },
+    ],
+    placed: 3,
+    stale: 1,
+  };
+}
+
+suite("storyMarkdown", () => {
+  const linkFor = (h: { filePath: string; newStart: number }) => `file:///repo/${h.filePath}#L${h.newStart}`;
+
+  test("renders prologue, chapter list with progress, chapters with links, and support", () => {
+    const md = storyMarkdown(resolved(), { readChapters: new Set(["ch1"]), linkFor });
+    assert.match(md, /^# Login rework\n/);
+    assert.match(md, /## Key changes\n\n- Client-side validation\n- Redis session store/);
+    assert.match(md, /## Risks\n\n- Sessions are lost on deploy/);
+    assert.match(md, /1\. \[Client validation\]\(#1-client-validation\) — 2\/2 hunks · read/);
+    assert.match(md, /2\. \[Redis sessions\]\(#2-redis-sessions\) — 0\/1 hunks\n/);
+    assert.match(
+      md,
+      /## 1\. Client validation\n\nThe form validates before submit\.\n\n- \[src\/form\.ts:1\]\(file:\/\/\/repo\/src\/form\.ts#L1\) · modified/,
+    );
+    assert.match(md, /- src\/session\.ts \(stale\)/);
+    assert.match(
+      md,
+      /## Supporting changes\n\n- \[package-lock\.json:12\]\(file:\/\/\/repo\/package-lock\.json#L12\) — Lockfile churn\./,
+    );
+  });
+
+  test("marks the current chapter and emits chapter diagrams as mermaid fences", () => {
+    const story = resolved();
+    const current = walkOrder(story)[0];
+    const md = storyMarkdown(story, {
+      readChapters: new Set(),
+      linkFor,
+      ...(current === undefined ? {} : { current }),
+    });
+    assert.match(md, /— 2\/2 hunks · current/);
+    assert.match(
+      md,
+      /## 2\. Redis sessions\n\nSessions live in Redis\.\n\n```mermaid\nflowchart LR\n {2}app --> redis\n```/,
+    );
+  });
+});

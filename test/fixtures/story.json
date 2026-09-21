@@ -1,0 +1,29 @@
+{
+  "$comment": "Synthetic story in the shape crit 0.20.1 saves after `crit story --story-file`.",
+  "version": 0,
+  "prologue": {
+    "title": "Login rework",
+    "overview": "The login form validates on the client and the session store moved to Redis.",
+    "key_changes": ["Client-side validation", "Redis session store"],
+    "risks": ["Sessions are lost on deploy"],
+    "diagram": ""
+  },
+  "chapters": [
+    {
+      "id": "ch1",
+      "title": "Client validation",
+      "summary": "The form validates before submit.",
+      "hunk_refs": [{ "file_path": "src/form.ts", "old_start": 1 }, { "file_path": "src/form.ts", "old_start": 40 }],
+      "diagram": ""
+    },
+    {
+      "id": "ch2",
+      "title": "Redis sessions",
+      "summary": "Sessions live in Redis.",
+      "hunk_refs": [{ "file_path": "src/session.ts", "old_start": 0 }],
+      "diagram": "flowchart LR\n  app --> redis"
+    }
+  ],
+  "support": [{ "hunk_refs": [{ "file_path": "package-lock.json", "old_start": 12 }], "reason": "Lockfile churn." }],
+  "coverage": { "ok": true, "indexed": 4, "placed": 4 }
+}

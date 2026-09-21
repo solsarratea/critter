@@ -1,6 +1,8 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import type { Exec } from "./cli";
+import { type Hunk, parseUnifiedDiff, untrackedHunk } from "./hunkIndex";
 
-/** Runs one git command in `cwd`; undefined on any failure. */
 async function git(exec: Exec, gitPath: string, cwd: string, args: readonly string[]): Promise<string | undefined> {
   try {
     const result = await exec(gitPath, args, { cwd, timeoutMs: 10_000 });
@@ -14,13 +16,10 @@ export interface DetectBaseOptions {
   readonly exec: Exec;
   readonly gitPath: string;
   readonly cwd: string;
-  /** Overrides detection, like crit's `--base-branch`. */
   readonly preferredBranch?: string;
 }
 
-/** The commit a review of the current branch is measured against, the way crit picks it:
- *  the merge base with the default branch, or HEAD when already on it. Undefined outside
- *  a repo with commits. */
+// crit's choice: merge base with the default branch, HEAD when already on it
 export async function detectBase(options: DetectBaseOptions): Promise<string | undefined> {
   const { exec, gitPath, cwd } = options;
   const head = await git(exec, gitPath, cwd, ["rev-parse", "--verify", "HEAD"]);
@@ -45,4 +44,49 @@ async function defaultBranch(exec: Exec, gitPath: string, cwd: string): Promise<
       return candidate;
   }
   return undefined;
+}
+
+export interface DiffHunksOptions {
+  readonly exec: Exec;
+  readonly gitPath: string;
+  readonly cwd: string;
+  readonly base: string;
+  readonly head?: string;
+}
+
+export async function diffHunks(options: DiffHunksOptions): Promise<Hunk[] | undefined> {
+  const { exec, gitPath, cwd, base, head } = options;
+  const range = head === undefined ? [base] : [`${base}..${head}`];
+  const diff = await git(exec, gitPath, cwd, [
+    "diff",
+    "-U3",
+    "--no-color",
+    "--no-ext-diff",
+    "--relative",
+    ...range,
+    "--",
+  ]);
+  if (diff === undefined) return undefined;
+  const hunks = parseUnifiedDiff(diff);
+  if (head === undefined) {
+    const untracked = (await git(exec, gitPath, cwd, ["ls-files", "--others", "--exclude-standard"])) ?? "";
+    for (const file of untracked.split("\n").filter((f) => f !== "")) {
+      hunks.push(untrackedHunk(file, countLines(path.join(cwd, file))));
+    }
+  }
+  return hunks;
+}
+
+// larger untracked files are not read; they count as one line
+const MAX_COUNTED_BYTES = 1024 * 1024;
+
+function countLines(file: string): number {
+  try {
+    if (fs.statSync(file).size > MAX_COUNTED_BYTES) return 1;
+    const text = fs.readFileSync(file, "utf8");
+    if (text === "") return 0;
+    return text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  } catch {
+    return 0;
+  }
 }

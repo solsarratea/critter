@@ -90,6 +90,33 @@
         "command": "crit.revealComment",
         "title": "Reveal Comment",
         "category": "Crit"
+      },
+      {
+        "command": "crit.revealHunk",
+        "title": "Reveal Story Hunk",
+        "category": "Crit"
+      },
+      {
+        "command": "crit.story.nextHunk",
+        "title": "Next Story Hunk",
+        "category": "Crit"
+      },
+      {
+        "command": "crit.story.prevHunk",
+        "title": "Previous Story Hunk",
+        "category": "Crit"
+      },
+      {
+        "command": "crit.story.toggleChapterRead",
+        "title": "Toggle Chapter Read",
+        "category": "Crit",
+        "icon": "$(check)"
+      },
+      {
+        "command": "crit.openStory",
+        "title": "Open Story",
+        "category": "Crit",
+        "icon": "$(book)"
       }
     ],
     "configuration": {
@@ -142,6 +169,14 @@
         {
           "command": "crit.revealComment",
           "when": "false"
+        },
+        {
+          "command": "crit.revealHunk",
+          "when": "false"
+        },
+        {
+          "command": "crit.story.toggleChapterRead",
+          "when": "false"
         }
       ],
       "comments/commentThread/context": [
@@ -167,6 +202,20 @@
           "group": "inline",
           "when": "commentController == crit && !commentThreadIsEmpty"
         }
+      ],
+      "view/item/context": [
+        {
+          "command": "crit.story.toggleChapterRead",
+          "when": "view == crit.story && viewItem =~ /^chapter/",
+          "group": "inline"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "crit.openStory",
+          "when": "view == crit.story",
+          "group": "navigation"
+        }
       ]
     },
     "viewsContainers": {
@@ -181,6 +230,13 @@
     "views": {
       "crit": [
         {
+          "id": "crit.story",
+          "name": "Story",
+          "icon": "media/speech-bubble.svg",
+          "contextualTitle": "Crit story",
+          "when": "crit.hasStory"
+        },
+        {
           "id": "crit.comments",
           "name": "Review comments",
           "icon": "media/speech-bubble.svg",
@@ -192,6 +248,20 @@
       {
         "view": "crit.comments",
         "contents": "No crit comments on this branch yet.\\nHover a line in a file and click + to add one, or run `crit comment` from a terminal."
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "crit.story.nextHunk",
+        "key": "ctrl+alt+]",
+        "mac": "ctrl+alt+]",
+        "when": "crit.hasStory"
+      },
+      {
+        "command": "crit.story.prevHunk",
+        "key": "ctrl+alt+[",
+        "mac": "ctrl+alt+[",
+        "when": "crit.hasStory"
       }
     ]
   },

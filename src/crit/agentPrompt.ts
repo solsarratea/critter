@@ -2,7 +2,6 @@ import { lineRangeLabel, type ReviewComment } from "./reviewFile";
 
 export interface AgentPromptOptions {
   readonly agentName: string;
-  /** When set, only this comment is handed over. */
   readonly onlyId?: string;
 }
 
@@ -10,8 +9,6 @@ export type AgentPrompt =
   | { readonly kind: "ok"; readonly prompt: string; readonly ids: readonly string[] }
   | { readonly kind: "no-comments" };
 
-/** The instruction handed to the agent CLI. crit's own rules for agents apply: reply
- *  through `crit comment --reply-to`, never resolve, never share or push. */
 export function agentPrompt(comments: readonly ReviewComment[], options: AgentPromptOptions): AgentPrompt {
   const open = comments.filter((c) => !c.resolved && (options.onlyId === undefined || c.id === options.onlyId));
   if (open.length === 0) return { kind: "no-comments" };
@@ -45,4 +42,27 @@ function describe(c: ReviewComment): string {
   const replies =
     c.replies.length > 0 ? ` [${c.replies.length} earlier repl${c.replies.length === 1 ? "y" : "ies"}]` : "";
   return `- ${c.id} (${where})${replies}: ${c.body.replace(/\s*\n\s*/g, " ")}`;
+}
+
+export interface StoryAuthorPaths {
+  readonly guidePath: string;
+  readonly prepPath: string;
+  readonly storyPath: string;
+}
+
+export function storyAuthorPrompt(paths: StoryAuthorPaths): string {
+  return [
+    "Author a crit story for this repository.",
+    "",
+    `1. Read ${paths.guidePath} (in this repository): the authoring rules and the exact JSON shape (prologue, chapters, support).`,
+    `2. Read ${paths.prepPath}: every hunk of the diff with its (file_path, old_start) id.`,
+    `3. Write the story JSON to ${paths.storyPath}. Cluster hunks by theme, not by file; every hunk`,
+    "   appears exactly once in chapters or support; key_changes and risks must be non-empty;",
+    "   reference hunks only by the (file_path, old_start) pairs from the prep file.",
+    `4. Run: crit story --story-file ${paths.storyPath} --no-open`,
+    "   If it prints ok:false with duplicated or missing hunks, fix the JSON and run it again.",
+    "",
+    "Rules: do not run bare crit and do not wait for Finish Review; do not run crit comment,",
+    "crit share or crit push. Stop after a successful ingest and report the coverage line.",
+  ].join("\n");
 }

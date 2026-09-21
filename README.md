@@ -3,31 +3,27 @@
 [crit](https://github.com/tomasz-tomczyk/crit) review comments and stories inside
 VSCodium.
 
-Status: step 11 of `docs/PLAN.md`. In a trusted git workspace the extension finds the
-branch's crit review and shows every line comment as a native comment thread in the
-editor gutter, replies included, resolved threads collapsed, and keeps them in sync as
-crit or an agent changes the review file. To add a comment, hover a line or select a
-range, click the "+" in the gutter, type, and press **Add Comment**: the extension runs
-`crit comment` for you, authored with your git identity, and the thread appears with
-crit's own id. Inside a thread, **Reply** and **Reply & Resolve** write through crit as
-well; a resolved thread collapses. A status bar item reads `Crit · round N · M open` and
-follows the review live; clicking it opens a menu with refresh, status, dump and the
-output channel. The editor's gutter also shows the whole branch diff against the review's base commit,
-detected from git until a review exists (green added, blue changed, red deleted, click to peek), and
-**Crit: Open Diff Against Review Base** opens the side-by-side diff editor. To have an agent act on the comments, pick **Address comments with agent** from the
-status bar menu, or press **Ask Agent** in a thread's header for one comment: the
-extension runs `crit.agentCommand` (default `claude -p`) in a "crit agent" terminal
-with a prompt listing the comments and crit's rules for agents; the replies appear in
-the threads as the agent writes them. A "Crit" view in the activity bar lists every comment of the review, review-level ones
-first, then per file, with file-level comments that have no line; clicking a comment
-opens the file at its lines. When a file changes under a comment, the thread follows
-its text and is labelled "moved", or "drifted" if the text is gone. Commands: **Crit: Load Comments** refreshes the threads by
-hand. **Crit: Show Status** runs `crit status --json` for the
-current workspace folder and prints branch, review file, round, comment counts and
-daemon state to the "Crit" output channel. **Crit: Dump Review** reads the branch's
-review file and lists every comment in the same text form as `crit comments --all`. If the binary is missing you get one warning with links to
-install it or set `crit.path`. In a Restricted Mode workspace it asks you to trust the
-folder before running crit.
+## What it does
+
+- Shows every crit comment of the branch as a native thread in the editor gutter and
+  keeps them in sync as crit or an agent changes the review file. Threads follow their
+  text after edits ("moved") or say "drifted" when it is gone.
+- Adds comments from the gutter ("+", then **Add Comment**), replies with **Reply** and
+  **Reply & Resolve**, all written through `crit comment` with your git identity.
+- Lists every comment in a "Crit" view, review-level and file-level ones included;
+  clicking one opens the file at its lines.
+- Paints the whole branch diff against the review base in the gutter, and opens it side
+  by side with **Crit: Open Diff Against Review Base**.
+- Hands comments to an agent: **Address comments with agent** in the status bar menu,
+  or **Ask Agent** in a thread; replies come back into the threads.
+- Reads crit stories: a "Story" view with prologue, chapters and hunks, `Ctrl+Alt+]` /
+  `Ctrl+Alt+[` to walk them, read marks per chapter, and **Crit: Open Story** for a
+  markdown preview with a link from every hunk to its line. With no story yet, Open
+  Story offers to have the agent write one from the current diff; the files it hands
+  the agent live in `.crit/agent/` inside the repo, git-ignored and safe to delete.
+- A status bar item with the round, the open count and the story position; click it for
+  the menu. **Crit: Show Status** and **Crit: Dump Review** print diagnostics to the
+  Crit output channel. Restricted Mode folders are never touched until trusted.
 
 ## Requirements
 

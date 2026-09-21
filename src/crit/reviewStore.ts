@@ -15,8 +15,7 @@ export interface ReviewStoreOptions {
 
 const DEFAULTS: ReviewStoreOptions = { debounceMs: 300, pollMs: 1000 };
 
-/** Watches one review.json and emits id-level diffs. fs.watch on the folder gives the
- *  fast path; a stat poll covers a folder that does not exist yet and lost events. */
+// fs.watch is the fast path; the stat poll covers a folder that does not exist yet.
 export class ReviewStore {
   private readonly listeners = new Set<(change: ReviewChange) => void>();
   private readonly errorListeners = new Set<(error: Error) => void>();
@@ -45,8 +44,6 @@ export class ReviewStore {
     return { dispose: () => this.listeners.delete(listener) };
   }
 
-  /** Read failures other than a missing file. Parse failures are not reported: crit
-   *  writes in two steps, so a half-written file is expected. */
   onError(listener: (error: Error) => void): { dispose(): void } {
     this.errorListeners.add(listener);
     return { dispose: () => this.errorListeners.delete(listener) };
@@ -129,13 +126,19 @@ export class ReviewStore {
     let next: ReviewFile | undefined;
     if (text !== undefined) {
       const parsed = parseReview(text);
+      if (!parsed.ok) return; // half-written: crit writes in two steps
       if (!parsed.ok) return; // mid-write or corrupt; wait for the next event
       next = parsed.value;
     }
     this.signature = signature;
     const diff = diffReviews(this.current, next);
+    const metaChanged = metaKey(this.current) !== metaKey(next);
     this.current = next;
-    if (diff.added.length + diff.updated.length + diff.removed.length === 0) return;
+    if (diff.added.length + diff.updated.length + diff.removed.length === 0 && !metaChanged) return;
     for (const listener of this.listeners) listener({ review: next, diff });
   }
+}
+
+function metaKey(review: ReviewFile | undefined): string {
+  return review === undefined ? "" : JSON.stringify([review.reviewRound, review.baseRef, review.story]);
 }

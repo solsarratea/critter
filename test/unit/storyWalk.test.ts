@@ -1,0 +1,94 @@
+import * as assert from "node:assert/strict";
+import { parseStory } from "../../src/crit/story";
+import type { ResolvedStory } from "../../src/editor/storyTreeModel";
+import { breadcrumb, type MementoLike, ReadMarks, step, storyFingerprint, walkOrder } from "../../src/editor/storyWalk";
+import { fixtureText } from "../helpers/main";
+
+function resolved(): ResolvedStory {
+  const parsed = parseStory(JSON.parse(fixtureText("story.json")));
+  assert.ok(parsed.ok);
+  return {
+    story: parsed.value,
+    chapters: [
+      {
+        id: "ch1",
+        title: "A",
+        summary: "",
+        hunks: [
+          { filePath: "a", oldStart: 1, newStart: 1, newLength: 2 },
+          { filePath: "a", oldStart: 9, newStart: 10 },
+        ],
+      },
+      {
+        id: "ch2",
+        title: "B",
+        summary: "",
+        hunks: [
+          { filePath: "b", oldStart: 0 },
+          { filePath: "c", oldStart: 3, newStart: 4 },
+        ],
+      },
+    ],
+    support: [],
+    placed: 3,
+    stale: 1,
+  };
+}
+
+suite("walkOrder and step", () => {
+  test("orders placed hunks by chapter and skips stale ones", () => {
+    const order = walkOrder(resolved());
+    assert.deepEqual(
+      order.map((s) => [s.chapterId, s.hunkIndex, s.hunkCount, s.hunk.filePath, s.hunk.newStart]),
+      [
+        ["ch1", 0, 2, "a", 1],
+        ["ch1", 1, 2, "a", 10],
+        ["ch2", 0, 1, "c", 4],
+      ],
+    );
+    assert.equal(breadcrumb(order[2] as NonNullable<(typeof order)[2]>), "ch 2/2 · hunk 1/1");
+  });
+
+  test("steps forward and back without wrapping", () => {
+    const order = walkOrder(resolved());
+    assert.equal(step(order, -1, 1), 0);
+    assert.equal(step(order, 0, 1), 1);
+    assert.equal(step(order, 2, 1), 2, "stays at the end");
+    assert.equal(step(order, 0, -1), 0, "stays at the start");
+    assert.equal(step(order, -1, -1), 2, "previous from nowhere goes to the last stop");
+    assert.equal(step([], -1, 1), -1);
+  });
+});
+
+suite("ReadMarks", () => {
+  function memento(): MementoLike & { store: Map<string, unknown> } {
+    const store = new Map<string, unknown>();
+    return {
+      store,
+      get: <T>(key: string) => store.get(key) as T | undefined,
+      update: async (key: string, value: unknown) => {
+        store.set(key, value);
+      },
+    };
+  }
+
+  test("marks persist per review and story fingerprint, and a new story starts clean", async () => {
+    const m = memento();
+    const fp = storyFingerprint(resolved());
+    const marks = new ReadMarks(m, "/r/review.json", fp);
+    await marks.set("ch1", true);
+    assert.ok(new ReadMarks(m, "/r/review.json", fp).has("ch1"), "read from the same memento");
+    assert.ok(!new ReadMarks(m, "/r/review.json", "other").has("ch1"), "a different story has no marks");
+    await marks.set("ch1", false);
+    assert.deepEqual([...marks.all()], []);
+  });
+
+  test("the fingerprint changes when chapters change and ignores unrelated fields", () => {
+    const base = resolved();
+    const same = { ...base, placed: 99 };
+    assert.equal(storyFingerprint(same), storyFingerprint(base));
+    const parsed = parseStory({ ...JSON.parse(fixtureText("story.json")), chapters: [] });
+    assert.ok(parsed.ok);
+    assert.notEqual(storyFingerprint({ ...base, story: parsed.value }), storyFingerprint(base));
+  });
+});

@@ -1,7 +1,12 @@
-/** What the status bar needs to know about the current workspace's review. */
 export type ReviewState =
   | { readonly kind: "no-review" }
-  | { readonly kind: "review"; readonly round: number; readonly open: number; readonly resolved: number }
+  | {
+      readonly kind: "review";
+      readonly round: number;
+      readonly open: number;
+      readonly resolved: number;
+      readonly story?: string;
+    }
   | { readonly kind: "unavailable"; readonly reason: string };
 
 export function statusText(state: ReviewState): string {
@@ -9,7 +14,7 @@ export function statusText(state: ReviewState): string {
     case "no-review":
       return "$(comment-discussion) Crit · no review";
     case "review":
-      return `$(comment-discussion) Crit · round ${state.round} · ${state.open} open`;
+      return `$(comment-discussion) Crit · round ${state.round} · ${state.open} open${state.story === undefined ? "" : ` · ${state.story}`}`;
     case "unavailable":
       return "$(comment-discussion) Crit · unavailable";
   }
