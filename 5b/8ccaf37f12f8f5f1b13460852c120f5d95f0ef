@@ -1,0 +1,112 @@
+knip.json
+  s_989f5d7b4c1184::t_11cbc515dd2d1f 5
+README.md
+  s_989f5d7b4c1184::t_78614d101ad170 13-15,18-21
+test/e2e/runTest.ts
+  s_989f5d7b4c1184::t_78614d101ad170 89,109-110,121-142
+  s_989f5d7b4c1184::t_61562fccc57cec 143-144
+package.json
+  s_989f5d7b4c1184::t_7a6cfeb203d729 68-83,136-141,191-202,233-251,271-275,290-295,315-318
+src/api.ts
+  s_989f5d7b4c1184::t_b746ec1985a976 6-8,10-12,20,27-28,37,43,50-54,57
+src/commands.ts
+  s_989f5d7b4c1184::t_d6a2e131ce7a26 3-4,44,75,105,139-140,142-143,145,147,168,177-178,180,185-188,207-218,233,241-242
+src/crit/cli.ts
+  s_989f5d7b4c1184::t_5ca46ffd0f845c 32-34,38-41
+src/crit/daemon.ts
+  s_989f5d7b4c1184::t_59d95c506834b8 1-38
+src/crit/debounce.ts
+  s_989f5d7b4c1184::t_8a049eac771a53 1-27
+src/crit/reviewEdit.ts
+  s_989f5d7b4c1184::t_6b022a0be34c2d 1-70
+src/crit/reviewStore.ts
+  s_989f5d7b4c1184::t_6f735e634a854b 129
+src/crit/reviewWrite.ts
+  s_989f5d7b4c1184::t_e3363c244f924c 1-61
+src/editor/changesTree.ts
+  s_989f5d7b4c1184::t_20014c08c10a19 1-52
+src/editor/changesTreeModel.ts
+  s_989f5d7b4c1184::t_3e65e3ebbe41a1 1-32
+src/editor/comments.ts
+  s_989f5d7b4c1184::t_1d746d2425f565 8-42,159,169,172-174,178
+src/editor/commentsTree.ts
+  s_989f5d7b4c1184::t_f03b931ca7089d 4,12-13,16,19,22-27
+src/editor/storyTree.ts
+  s_989f5d7b4c1184::t_f52e7e9376a3ca 4,6,10,14,17,20-28,30
+src/editor/surfaces.ts
+  s_989f5d7b4c1184::t_dec446a753e77e 3,11,27-29,33,35,62
+src/editor/treeSurface.ts
+  s_989f5d7b4c1184::t_ccde5ae87dd634 1-31
+src/extension.ts
+  s_989f5d7b4c1184::t_676d3cf26760ae 17,21-22,26-27
+src/workspace/changesTracker.ts
+  s_989f5d7b4c1184::t_7a07589da85689 1-38
+src/workspace/critWorkspace.ts
+  s_989f5d7b4c1184::t_9968585a66a180 6-15,17-18,21,25-26,64-68,94-97,110-112,143-152,242,307-325,333,344,386-387,390
+src/workspace/registry.ts
+  s_989f5d7b4c1184::t_963b8c1955b38f 30-35
+src/workspace/storySession.ts
+  s_989f5d7b4c1184::t_3d326108c2cd9b 30-35,39,51-52,64,66,74,83,90,104-105,108,110,112
+test/e2e/helpers.ts
+  s_989f5d7b4c1184::t_f012591e8cc7df 1-28
+test/e2e/suite/agent.test.ts
+  s_989f5d7b4c1184::t_5c0bbd37472d5f 5-6,24,57-58,60
+test/e2e/suite/anchor.test.ts
+  s_989f5d7b4c1184::t_1d44bce80207a1 5-6,16
+test/e2e/suite/baseDiff.test.ts
+  s_989f5d7b4c1184::t_52ff1d9c7cac07 5-6,24
+test/e2e/suite/changes.test.ts
+  s_989f5d7b4c1184::t_e9fbdc09cd1247 1-53
+test/e2e/suite/comments.test.ts
+  s_989f5d7b4c1184::t_f76d0c454fea92 5-6
+test/e2e/suite/create.test.ts
+  s_989f5d7b4c1184::t_4c58d0e60681ea 5-6,17
+test/e2e/suite/edit.test.ts
+  s_989f5d7b4c1184::t_61f5bd51c6e873 1-38
+test/e2e/suite/reply.test.ts
+  s_989f5d7b4c1184::t_662590c66fe5a3 4-5,16
+test/e2e/suite/review.test.ts
+  s_989f5d7b4c1184::t_bcffef419adcf3 3-4
+test/e2e/suite/statusBar.test.ts
+  s_989f5d7b4c1184::t_b77267264c75b4 4-5,13
+test/e2e/suite/story.test.ts
+  s_989f5d7b4c1184::t_6d4ae9f169adf9 4-5,19
+test/e2e/suite/storyAuthor.test.ts
+  s_989f5d7b4c1184::t_d523e95e9efff9 6-7,36
+test/e2e/suite/storyDocument.test.ts
+  s_989f5d7b4c1184::t_da1ecbcc79e70e 5-6,21
+test/e2e/suite/storyTree.test.ts
+  s_989f5d7b4c1184::t_995d5b6c73d0e8 5-6,21
+test/e2e/suite/storyWalk.test.ts
+  s_989f5d7b4c1184::t_796764054f370f 4-5,20,24-29,31,37,52
+test/e2e/suite/sync.test.ts
+  s_989f5d7b4c1184::t_3fc6a2c7eab64d 5-6,15
+test/e2e/suite/tree.test.ts
+  s_989f5d7b4c1184::t_ab565403378614 5-6,14
+test/unit/changesTreeModel.test.ts
+  s_989f5d7b4c1184::t_7c9debbc8c32ab 1-55
+test/unit/daemon.test.ts
+  s_989f5d7b4c1184::t_8526f300ee6c93 1-57
+test/unit/debounce.test.ts
+  s_989f5d7b4c1184::t_3e58e872f52b45 1-25
+test/unit/reviewEdit.test.ts
+  s_989f5d7b4c1184::t_32cba5ef881990 1-73
+test/unit/reviewWrite.test.ts
+  s_989f5d7b4c1184::t_b04cc6a74c74c0 1-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "5b8ccaf37f12f8f5f1b13460852c120f5d95f0ef",
+  "prompts": {},
+  "sessions": {
+    "s_989f5d7b4c1184": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acf8b5d8-25ea-4e94-929e-2b33064d2a1e",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
