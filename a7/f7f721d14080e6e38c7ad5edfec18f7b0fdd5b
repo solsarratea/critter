@@ -1,0 +1,19 @@
+docs/ARCHITECTURE.md
+  s_989f5d7b4c1184::t_0a8069a2759c10 1-234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "a7f7f721d14080e6e38c7ad5edfec18f7b0fdd5b",
+  "prompts": {},
+  "sessions": {
+    "s_989f5d7b4c1184": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acf8b5d8-25ea-4e94-929e-2b33064d2a1e",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
