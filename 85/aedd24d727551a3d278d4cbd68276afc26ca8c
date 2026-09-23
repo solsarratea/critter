@@ -1,0 +1,188 @@
+src/crit/reviewStore.ts
+  s_989f5d7b4c1184::t_f63e5a80225476 129
+test/e2e/suite/baseDiff.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+  s_989f5d7b4c1184::t_df34e195a538ae 6,24
+src/crit/reviewWrite.ts
+  s_989f5d7b4c1184::t_61f59517a2af0c 1,3,5-61
+  s_989f5d7b4c1184::t_df34e195a538ae 2,4
+test/e2e/suite/storyTree.test.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 6,21
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+test/unit/reviewWrite.test.ts
+  s_989f5d7b4c1184::t_ea3ed2a34de882 1-23,26-28,30-31,36,39-40
+  s_989f5d7b4c1184::t_665cca3fe4cd42 24-25,29,32-35,37-38
+test/e2e/suite/storyWalk.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 4
+  s_989f5d7b4c1184::t_674a8e6a3431f4 5,24-29,31,37,52
+  s_989f5d7b4c1184::t_df34e195a538ae 20
+test/e2e/suite/statusBar.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 4
+  s_989f5d7b4c1184::t_df34e195a538ae 5,13
+README.md
+  s_08aaf486071807::t_eb9eb36f44e974 18-21
+  s_989f5d7b4c1184::t_349b837c0d7cd5 13-15
+  s_989f5d7b4c1184::t_d095c370f7766d 90
+test/e2e/suite/agent.test.ts
+  s_989f5d7b4c1184::t_674a8e6a3431f4 57-58,60
+  s_989f5d7b4c1184::t_df34e195a538ae 6,24
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+src/editor/surfaces.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 35
+  s_08aaf486071807::t_d2a397454f5b9a 3,33,62
+  s_08aaf486071807::t_e9787cce651bf5 11
+  s_989f5d7b4c1184::t_6a0f4bf53ff1c3 27-29
+src/editor/comments.ts
+  s_989f5d7b4c1184::t_ea3ed2a34de882 8-20,41-42,159,169,172-174,178
+  s_989f5d7b4c1184::t_5177fb8a7272ce 27,31
+  s_989f5d7b4c1184::t_665cca3fe4cd42 21
+  s_989f5d7b4c1184::t_6a0f4bf53ff1c3 22-26,28-30,32-40
+test/e2e/helpers.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 1-28
+test/e2e/runTest.ts
+  s_989f5d7b4c1184::t_c94ca4f0bba966 90,114-115,126-147
+  s_989f5d7b4c1184::t_5177fb8a7272ce 4,106-110,164-165
+  s_989f5d7b4c1184::t_76b6ad37d73b21 148-149
+src/crit/debounce.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 1-27
+src/crit/daemon.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 2,5
+  s_989f5d7b4c1184::t_61f59517a2af0c 1,3-4,6-7,9,11-13,15-32,36-38
+  s_989f5d7b4c1184::t_5177fb8a7272ce 8,10,14,34
+  s_989f5d7b4c1184::t_e88064f79889da 33,35
+test/e2e/suite/comments.test.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 6
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+test/e2e/suite/edit.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 4
+  s_989f5d7b4c1184::t_665cca3fe4cd42 20,26-30,32-36
+  s_989f5d7b4c1184::t_ea3ed2a34de882 1-3,6-16,18-19,21-25,31,37-38
+  s_989f5d7b4c1184::t_df34e195a538ae 5,17
+test/e2e/suite/changes.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+  s_989f5d7b4c1184::t_df34e195a538ae 6
+  s_08aaf486071807::t_0b46d558cea101 9-12,16-21,24-27,35-37,40,44,46
+  s_08aaf486071807::t_d2a397454f5b9a 1-4,7-8,13-15,22-23,28-34,38-39,41-43,45,47-53
+package.json
+  s_08aaf486071807::t_d2a397454f5b9a 68,136-141,271-275,290-295,315-318
+  s_989f5d7b4c1184::t_ea3ed2a34de882 69-83,191-202,233-251
+src/workspace/critWorkspace.ts
+  s_989f5d7b4c1184::t_665cca3fe4cd42 307
+  s_989f5d7b4c1184::t_ea3ed2a34de882 15,18,21,64-68,308-312,314-323
+  s_989f5d7b4c1184::t_6a0f4bf53ff1c3 6-14,25,95-97,111-112,147-152,242,313,324,333,344,386-387,390
+  s_989f5d7b4c1184::t_df34e195a538ae 26,94,110
+  s_08aaf486071807::t_d2a397454f5b9a 17,143-146
+  s_989f5d7b4c1184::t_57694c14b98bd1 325
+test/e2e/suite/sync.test.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 15
+  s_989f5d7b4c1184::t_674a8e6a3431f4 5-6
+src/commands.ts
+  s_989f5d7b4c1184::t_ea3ed2a34de882 188,207-213,218
+  s_08aaf486071807::t_de8575cdd3edbf 44,140,145,168
+  s_989f5d7b4c1184::t_df34e195a538ae 3,75,105,147,233,241-242
+  s_989f5d7b4c1184::t_6a0f4bf53ff1c3 4,214-217
+  s_08aaf486071807::t_d2a397454f5b9a 139,142,177-178,180,185-187
+  s_989f5d7b4c1184::t_521dd6cd7aaad5 143
+src/workspace/registry.ts
+  s_08aaf486071807::t_de8575cdd3edbf 30-35
+test/e2e/suite/anchor.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+  s_989f5d7b4c1184::t_df34e195a538ae 6,16
+test/e2e/suite/tree.test.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 6,14
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+test/e2e/suite/create.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+  s_989f5d7b4c1184::t_df34e195a538ae 6,17
+src/extension.ts
+  s_08aaf486071807::t_d2a397454f5b9a 27
+  s_989f5d7b4c1184::t_df34e195a538ae 17,26
+  s_08aaf486071807::t_de8575cdd3edbf 21-22
+src/api.ts
+  s_08aaf486071807::t_de8575cdd3edbf 6-8,11-12,37
+  s_08aaf486071807::t_e9787cce651bf5 27-28
+  s_989f5d7b4c1184::t_df34e195a538ae 54,57
+  s_08aaf486071807::t_d2a397454f5b9a 50-53
+  s_989f5d7b4c1184::t_ea3ed2a34de882 10,20,43
+test/e2e/suite/storyDocument.test.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 6,21
+  s_989f5d7b4c1184::t_a3e122f5e15351 5
+src/editor/storyTree.ts
+  s_989f5d7b4c1184::t_6a0f4bf53ff1c3 14,17,21-23,26-27
+  s_989f5d7b4c1184::t_5177fb8a7272ce 4,6,10,20,24-25,28,30
+src/editor/commentsTree.ts
+  s_989f5d7b4c1184::t_6a0f4bf53ff1c3 19,23-25
+  s_989f5d7b4c1184::t_5177fb8a7272ce 4,12-13,16,22,26-27
+src/editor/changesTreeModel.ts
+  s_08aaf486071807::t_0b46d558cea101 29
+  s_08aaf486071807::t_d2a397454f5b9a 1-3,5-6,8-13,15-16,18-19,26-27,32
+  s_08aaf486071807::t_e9787cce651bf5 4,7,14,17,20-25,28,30-31
+src/workspace/storySession.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 30-35,39,51-52,64,66,74,83,90,104-105,108,110,112
+test/e2e/suite/reply.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 4
+  s_989f5d7b4c1184::t_df34e195a538ae 5,16
+test/e2e/suite/storyAuthor.test.ts
+  s_989f5d7b4c1184::t_a3e122f5e15351 6
+  s_989f5d7b4c1184::t_df34e195a538ae 7,36
+src/crit/reviewEdit.ts
+  s_989f5d7b4c1184::t_61f59517a2af0c 1-70
+test/e2e/suite/review.test.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 4
+  s_989f5d7b4c1184::t_a3e122f5e15351 3
+test/unit/changesTreeModel.test.ts
+  s_08aaf486071807::t_d2a397454f5b9a 1-3,5-20,22-23,25,29-32,34-46,48,50-55
+  s_08aaf486071807::t_e9787cce651bf5 4,24,33,47
+  s_08aaf486071807::t_0b46d558cea101 21,26-28,49
+src/crit/cli.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 32-34
+  s_989f5d7b4c1184::t_f63e5a80225476 38-41
+src/workspace/changesTracker.ts
+  s_989f5d7b4c1184::t_964b75868501bf 1-29,31-38
+  s_989f5d7b4c1184::t_665cca3fe4cd42 30
+test/e2e/suite/index.ts
+  s_989f5d7b4c1184::t_5177fb8a7272ce 7-8
+src/editor/changesTree.ts
+  s_989f5d7b4c1184::t_6a0f4bf53ff1c3 15,26-28,31-32
+  s_989f5d7b4c1184::t_5177fb8a7272ce 5,7,11,20-25,29-30
+  s_08aaf486071807::t_d2a397454f5b9a 1-3,6,9,12-14,16-19,33,35-36,40,45-48,51-52
+  s_08aaf486071807::t_e9787cce651bf5 4,8,10,34,37-39,41-44,49-50
+test/unit/daemon.test.ts
+  s_989f5d7b4c1184::t_ea3ed2a34de882 1-8,10-11,13-22,25-37,44-45,52-53,56-57
+  s_989f5d7b4c1184::t_a0cadf81da631b 9,12
+  s_989f5d7b4c1184::t_665cca3fe4cd42 23-24,38-43,46-51,54-55
+test/unit/reviewEdit.test.ts
+  s_989f5d7b4c1184::t_665cca3fe4cd42 2,12-13,15-24,26,29-30,33,37-42,52-62,64
+  s_989f5d7b4c1184::t_ea3ed2a34de882 1,3-11,14,25,27-28,31-32,34-36,43-51,63,65-73
+test/e2e/suite/story.test.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 5,19
+  s_989f5d7b4c1184::t_a3e122f5e15351 4
+test/unit/debounce.test.ts
+  s_989f5d7b4c1184::t_df34e195a538ae 1-25
+src/editor/treeSurface.ts
+  s_989f5d7b4c1184::t_5177fb8a7272ce 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "85aedd24d727551a3d278d4cbd68276afc26ca8c",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    },
+    "s_989f5d7b4c1184": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acf8b5d8-25ea-4e94-929e-2b33064d2a1e",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
