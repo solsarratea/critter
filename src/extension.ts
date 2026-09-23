@@ -5,7 +5,6 @@ import { BASE_SCHEME, BaseContentProvider } from "./editor/baseDiff";
 import { STORY_SCHEME } from "./editor/storyDocument";
 import { Surfaces } from "./editor/surfaces";
 import { AgentTerminals } from "./editor/terminal";
-import { CritWorkspace } from "./workspace/critWorkspace";
 import { WorkspaceRegistry } from "./workspace/registry";
 
 export type { CritApi } from "./api";
@@ -15,17 +14,17 @@ export function activate(context: vscode.ExtensionContext): CritApi {
   const controller = vscode.comments.createCommentController("crit", "Crit");
   const agentTerminals = new AgentTerminals();
   const registry = new WorkspaceRegistry(output, controller, context.workspaceState);
-  const surfaces = new Surfaces((folder) => registry.get(folder)?.renderStory());
+  const surfaces = new Surfaces((folder) => registry.get(folder)?.story.render());
 
   registry.onDidCreate((ws) => {
     const changed = (): void => {
-      const active = registry.current(false);
-      if (!(active instanceof CritWorkspace)) surfaces.render(undefined);
-      else if (active === ws) surfaces.render(ws);
+      const active = registry.active();
+      if (active === undefined || active === ws) surfaces.render(active);
       surfaces.storyDocuments.refresh(ws.folder);
     };
     ws.onDidChangeState(changed);
-    ws.onDidChangeStory(changed);
+    ws.story.onDidChange(changed);
+    ws.onDidChangeChanges(changed);
     ws.onDidAuthorStory(() => void surfaces.showStoryPreview(ws));
   });
 

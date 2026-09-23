@@ -2,21 +2,10 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { critOnPath, extensionId, runCrit, waitFor } from "../../helpers/main";
-
-type CritApi = {
-  threads(): ReadonlyArray<{ id: string }>;
-  addressComments(commentId?: string): Promise<{ kind: string; commandLine?: string; ids?: string[] }>;
-};
+import { critOnPath, waitFor } from "../../helpers/main";
+import { api, clearComments, crit, workspace } from "../helpers";
 
 suite("Step 9: address comments with an agent", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder);
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-  const api = (): CritApi => vscode.extensions.getExtension(extensionId())?.exports as CritApi;
   const agentTerminals = (): vscode.Terminal[] => vscode.window.terminals.filter((t) => t.name === "crit agent");
   const config = () => vscode.workspace.getConfiguration("crit");
 
@@ -32,8 +21,7 @@ suite("Step 9: address comments with an agent", () => {
     for (const terminal of agentTerminals()) terminal.dispose();
   });
   teardown(async () => {
-    await crit("comment", "--clear");
-    await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
+    await clearComments();
   });
 
   test("with no unresolved comments nothing is run", async () => {
@@ -66,7 +54,9 @@ suite("Step 9: address comments with an agent", () => {
     await waitFor(() => api().threads().length === 1, 3000, "thread");
     const id = api().threads()[0]?.id ?? "";
     const outcome = await api().addressComments(id);
+    assert.equal(outcome.kind, "ok", JSON.stringify(outcome));
+    if (outcome.kind !== "ok") return;
     assert.deepEqual(outcome.ids, [id]);
-    assert.match(outcome.commandLine ?? "", /Address this crit review comment/);
+    assert.match(outcome.commandLine, /Address this crit review comment/);
   });
 });

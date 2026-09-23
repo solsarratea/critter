@@ -1,33 +1,10 @@
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as vscode from "vscode";
-import { critOnPath, extensionId, prepareStoryWorkspace, runCrit, waitFor } from "../../helpers/main";
-
-type CritApi = {
-  threads(): ReadonlyArray<{ id: string }>;
-  storySnapshot(): readonly string[];
-  resolvedStory():
-    | {
-        chapters: ReadonlyArray<{
-          id: string;
-          title: string;
-          hunks: ReadonlyArray<{ filePath: string; oldStart: number; newStart?: number }>;
-        }>;
-        support: ReadonlyArray<{ hunks: ReadonlyArray<unknown> }>;
-        placed: number;
-        stale: number;
-      }
-    | undefined;
-};
+import { critOnPath, prepareStoryWorkspace, waitFor } from "../../helpers/main";
+import { api, clearComments, crit, workspace } from "../helpers";
 
 suite("Step 13: parse the story and build the hunk index", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder);
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-  const api = (): CritApi => vscode.extensions.getExtension(extensionId())?.exports as CritApi;
   let scratch = "";
 
   suiteSetup(async function () {
@@ -39,8 +16,7 @@ suite("Step 13: parse the story and build the hunk index", () => {
   });
   suiteTeardown(async () => {
     await crit("stop").catch(() => "");
-    await crit("comment", "--clear");
-    await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
+    await clearComments();
     fs.rmSync(scratch, { recursive: true, force: true });
   });
 

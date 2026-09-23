@@ -10,10 +10,15 @@ VSCodium.
   text after edits ("moved") or say "drifted" when it is gone.
 - Adds comments from the gutter ("+", then **Add Comment**), replies with **Reply** and
   **Reply & Resolve**, all written through `crit comment` with your git identity.
+- Edits any comment or reply in place (pencil on the comment, then **Save**): a running
+  crit session takes the change over its API, otherwise the review file is rewritten
+  atomically with every other field kept.
 - Lists every comment in a "Crit" view, review-level and file-level ones included;
   clicking one opens the file at its lines.
-- Paints the whole branch diff against the review base in the gutter, and opens it side
-  by side with **Crit: Open Diff Against Review Base**.
+- Lists every file the branch changed against the review base in a "Changes" view, with
+  its hunk and open-comment counts; clicking a file opens the side-by-side diff, and
+  **Crit: Open Diff Against Review Base** does the same for the file you are in. The
+  whole branch diff is also painted in the gutter.
 - Hands comments to an agent: **Address comments with agent** in the status bar menu,
   or **Ask Agent** in a thread; replies come back into the threads.
 - Reads crit stories: a "Story" view with prologue, chapters and hunks, `Ctrl+Alt+]` /

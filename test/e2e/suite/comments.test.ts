@@ -2,7 +2,8 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { critOnPath, runCrit } from "../../helpers/main";
+import { critOnPath } from "../../helpers/main";
+import { crit, workspace } from "../helpers";
 
 type LoadCommentsOutcome =
   | {
@@ -19,13 +20,6 @@ type LoadCommentsOutcome =
   | { kind: "no-review" | "failed" | "missing-binary" | "no-folder" | "untrusted" };
 
 suite("Step 3: show comments in the gutter", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder);
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-
   suiteSetup(function () {
     if (!critOnPath()) this.skip();
     fs.writeFileSync(path.join(workspace(), "app.ts"), "const a = 1;\nconst b = 2;\nconst c = 3;\nconst d = 4;\n");

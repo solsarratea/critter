@@ -1,30 +1,11 @@
 import * as assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { critOnPath, extensionId, runCrit, waitFor } from "../../helpers/main";
-
-type CritApi = {
-  baseRef(uri: vscode.Uri): string | undefined;
-  originalUri(uri: vscode.Uri): vscode.Uri | undefined;
-  openDiff(uri: vscode.Uri): Promise<{ kind: string }>;
-  threads(): ReadonlyArray<{ id: string }>;
-};
+import { critOnPath, waitFor } from "../../helpers/main";
+import { api, clearComments, crit, git, workspace } from "../helpers";
 
 suite("Step 8: diff against the review base", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder);
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-  const api = (): CritApi => vscode.extensions.getExtension(extensionId())?.exports as CritApi;
-  const git = (...args: string[]): string =>
-    execFileSync("git", ["-c", "user.email=r@example.com", "-c", "user.name=Reviewer", ...args], {
-      cwd: workspace(),
-      encoding: "utf8",
-    });
   const tracked = (): vscode.Uri => vscode.Uri.file(path.join(workspace(), "base.ts"));
 
   suiteSetup(async function () {
@@ -40,8 +21,7 @@ suite("Step 8: diff against the review base", () => {
     await waitFor(() => api().baseRef(tracked()) !== undefined, 5000, "base ref detected from git");
   });
   suiteTeardown(async () => {
-    await crit("comment", "--clear");
-    await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
+    await clearComments();
   });
 
   test("without a review the base is detected from git (HEAD on the default branch)", () => {

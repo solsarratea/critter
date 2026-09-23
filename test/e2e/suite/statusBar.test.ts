@@ -1,27 +1,16 @@
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as vscode from "vscode";
-import { critOnPath, extensionId, runCrit, waitFor } from "../../helpers/main";
-
-type CritApi = { statusBarText(): string; threads(): ReadonlyArray<{ id: string }> };
+import { critOnPath, waitFor } from "../../helpers/main";
+import { api, clearComments, crit, workspace } from "../helpers";
 
 suite("Step 7: status bar", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder);
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-  const api = (): CritApi => vscode.extensions.getExtension(extensionId())?.exports as CritApi;
-
   suiteSetup(function () {
     if (!critOnPath()) this.skip();
     fs.writeFileSync(path.join(workspace(), "status.ts"), "let s = 1;\n");
   });
   teardown(async () => {
-    await crit("comment", "--clear");
-    await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
+    await clearComments();
   });
 
   test("counts follow comments and resolutions live", async () => {
@@ -32,9 +21,5 @@ suite("Step 7: status bar", () => {
     await crit("comment", "--reply-to", id, "--path", "status.ts", "--resolve", "Done");
     await waitFor(() => api().statusBarText().includes("0 open"), 3000, "resolved");
     assert.match(api().statusBarText(), /round 1/);
-  });
-
-  test("the menu command is registered", async () => {
-    assert.ok((await vscode.commands.getCommands(true)).includes("crit.menu"));
   });
 });

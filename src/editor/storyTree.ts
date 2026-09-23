@@ -1,29 +1,33 @@
 import * as vscode from "vscode";
 import type { ReviewFile } from "../crit/reviewFile";
 import { type ResolvedStory, type StoryNode, storyTreeModel } from "./storyTreeModel";
+import { TreeSurface } from "./treeSurface";
 
-export class StoryTree implements vscode.TreeDataProvider<StoryNode>, vscode.Disposable {
-  private readonly changed = new vscode.EventEmitter<StoryNode | undefined>();
-  readonly onDidChangeTreeData = this.changed.event;
+export class StoryTree extends TreeSurface<StoryNode> {
   private nodes: readonly StoryNode[] = [];
-  private folder: vscode.Uri | undefined;
-  private readonly view: vscode.TreeView<StoryNode>;
 
   constructor(private readonly revealCommand: string) {
-    this.view = vscode.window.createTreeView("crit.story", { treeDataProvider: this, showCollapseAll: true });
+    super("crit.story", { showCollapseAll: true });
   }
 
   update(
-    folder: vscode.Uri | undefined,
+    folder: vscode.Uri,
     resolved: ResolvedStory | undefined,
     review: ReviewFile | undefined,
-    readChapters: ReadonlySet<string> = new Set(),
+    readChapters: ReadonlySet<string>,
   ): void {
-    this.folder = folder;
     this.nodes = storyTreeModel(resolved, review, readChapters);
+    this.render(folder, resolved === undefined ? "" : `${resolved.chapters.length} chapters`);
+  }
+
+  clear(): void {
+    this.nodes = [];
+    this.render(undefined, "");
+  }
+
+  protected override render(folder: vscode.Uri | undefined, description: string): void {
     void vscode.commands.executeCommand("setContext", "crit.hasStory", this.nodes.length > 0);
-    this.view.description = resolved === undefined ? "" : `${resolved.chapters.length} chapters`;
-    this.changed.fire(undefined);
+    super.render(folder, description);
   }
 
   snapshot(): readonly string[] {
@@ -110,11 +114,6 @@ export class StoryTree implements vscode.TreeDataProvider<StoryNode>, vscode.Dis
   getChildren(node?: StoryNode): StoryNode[] {
     if (node === undefined) return [...this.nodes];
     return "children" in node ? [...node.children] : [];
-  }
-
-  dispose(): void {
-    this.view.dispose();
-    this.changed.dispose();
   }
 
   private hunkItem(node: Extract<StoryNode, { kind: "hunk" }>): vscode.TreeItem {

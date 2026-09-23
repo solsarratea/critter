@@ -126,8 +126,7 @@ export class ReviewStore {
     let next: ReviewFile | undefined;
     if (text !== undefined) {
       const parsed = parseReview(text);
-      if (!parsed.ok) return; // half-written: crit writes in two steps
-      if (!parsed.ok) return; // mid-write or corrupt; wait for the next event
+      if (!parsed.ok) return; // half-written (crit writes in two steps) or corrupt; wait for the next event
       next = parsed.value;
     }
     this.signature = signature;

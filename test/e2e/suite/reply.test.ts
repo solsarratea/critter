@@ -1,22 +1,10 @@
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as vscode from "vscode";
-import { critOnPath, extensionId, runCrit, waitFor } from "../../helpers/main";
-
-type CritApi = {
-  threads(): ReadonlyArray<{ id: string; resolved: boolean; items: number }>;
-  reply(commentId: string, body: string, resolve: boolean): Promise<{ kind: string }>;
-};
+import { critOnPath, waitFor } from "../../helpers/main";
+import { api, clearComments, crit, workspace } from "../helpers";
 
 suite("Step 6: reply and reply-and-resolve", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder);
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-  const api = (): CritApi => vscode.extensions.getExtension(extensionId())?.exports as CritApi;
   const listedAll = async (): Promise<Array<{ id: string; resolved?: boolean; replies?: Array<{ body: string }> }>> =>
     JSON.parse(await crit("comments", "--json", "--all"));
 
@@ -25,8 +13,7 @@ suite("Step 6: reply and reply-and-resolve", () => {
     fs.writeFileSync(path.join(workspace(), "reply.ts"), "let n = 0;\n");
   });
   teardown(async () => {
-    await crit("comment", "--clear");
-    await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
+    await clearComments();
   });
 
   test("a reply is written under the comment and shows in the thread", async () => {

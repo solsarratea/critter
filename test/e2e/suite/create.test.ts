@@ -2,21 +2,10 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { critOnPath, extensionId, runCrit, waitFor } from "../../helpers/main";
-
-type CritApi = {
-  threads(): ReadonlyArray<{ id: string; path: string; startLine: number; endLine: number }>;
-  addComment(uri: vscode.Uri, range: vscode.Range, body: string): Promise<{ kind: string }>;
-};
+import { critOnPath, waitFor } from "../../helpers/main";
+import { api, clearComments, crit, workspace } from "../helpers";
 
 suite("Step 5: add a comment from the editor", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder);
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-  const api = (): CritApi => vscode.extensions.getExtension(extensionId())?.exports as CritApi;
   const body = 'Use `const` here\nand drop the "var"';
 
   suiteSetup(function () {
@@ -25,8 +14,7 @@ suite("Step 5: add a comment from the editor", () => {
     fs.writeFileSync(path.join(workspace(), "src", "add.ts"), "var a = 1;\nvar b = 2;\nvar c = 3;\n");
   });
   teardown(async () => {
-    await crit("comment", "--clear");
-    await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
+    await clearComments();
   });
 
   test("a range comment is written through crit with the same lines and body", async () => {

@@ -29,11 +29,15 @@ export interface CritStatus {
 
 export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 
-export type CritFailure =
-  | { readonly kind: "missing-binary"; readonly critPath: string }
-  | { readonly kind: "failed"; readonly message: string };
+export type Failed = { readonly kind: "failed"; readonly message: string };
+
+export type CritFailure = { readonly kind: "missing-binary"; readonly critPath: string } | Failed;
 
 export type StatusOutcome = { readonly kind: "ok"; readonly status: CritStatus } | CritFailure;
+
+export function describeFailure(failure: CritFailure): string {
+  return failure.kind === "failed" ? failure.message : `crit binary not found at ${failure.critPath}`;
+}
 
 export type RunOutcome = { readonly kind: "ok"; readonly stdout: string } | CritFailure;
 

@@ -5,6 +5,41 @@ import { type ThreadModel, threadModel } from "./threadModel";
 
 export type AnchorState = "in-place" | "moved" | "drifted";
 
+export interface CritComment extends vscode.Comment {
+  readonly critId: string;
+  readonly parent: vscode.CommentThread;
+  readonly savedBody: string;
+}
+
+export function isCritComment(value: unknown): value is CritComment {
+  return typeof value === "object" && value !== null && "critId" in value && "parent" in value && "savedBody" in value;
+}
+
+export function showComment(comment: CritComment, mode: vscode.CommentMode, body?: string): void {
+  comment.mode = mode;
+  comment.body = new vscode.MarkdownString(body ?? comment.savedBody);
+  comment.parent.comments = [...comment.parent.comments]; // the host only re-renders on assignment
+}
+
+export async function commitEdit<T extends { readonly kind: string }>(
+  comment: CritComment,
+  apply: (body: string) => Promise<T>,
+): Promise<T | undefined> {
+  const body = editedBody(comment);
+  if (body === "" || body === comment.savedBody) {
+    showComment(comment, vscode.CommentMode.Preview);
+    return undefined;
+  }
+  showComment(comment, vscode.CommentMode.Preview, body);
+  const outcome = await apply(body);
+  if (outcome.kind !== "ok") showComment(comment, vscode.CommentMode.Preview);
+  return outcome;
+}
+
+function editedBody(comment: CritComment): string {
+  return (typeof comment.body === "string" ? comment.body : comment.body.value).trim();
+}
+
 export interface ThreadSummary {
   readonly id: string;
   readonly path: string;
@@ -121,7 +156,7 @@ export class CommentThreads implements vscode.Disposable {
 }
 
 function render(thread: vscode.CommentThread, model: ThreadModel, previous: ThreadModel | undefined): void {
-  thread.comments = model.items.map(toComment);
+  thread.comments = model.items.map((item) => toComment(item, thread));
   thread.label = model.label;
   thread.state = model.resolved ? vscode.CommentThreadState.Resolved : vscode.CommentThreadState.Unresolved;
   if (previous === undefined || previous.resolved !== model.resolved) {
@@ -131,12 +166,16 @@ function render(thread: vscode.CommentThread, model: ThreadModel, previous: Thre
   }
 }
 
-function toComment(item: ThreadModel["items"][number]): vscode.Comment {
+function toComment(item: ThreadModel["items"][number], parent: vscode.CommentThread): CritComment {
   const created = item.createdAt === undefined ? undefined : new Date(item.createdAt);
   return {
+    critId: item.id,
+    parent,
+    savedBody: item.body,
     body: new vscode.MarkdownString(item.body),
     mode: vscode.CommentMode.Preview,
     author: { name: item.author },
+    contextValue: "editable",
     ...(created !== undefined && !Number.isNaN(created.getTime()) ? { timestamp: created } : {}),
   };
 }

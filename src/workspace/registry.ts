@@ -27,6 +27,12 @@ export class WorkspaceRegistry implements vscode.Disposable {
     return this.workspaces.get(folder.toString());
   }
 
+  /** The workspace for `uri` (or the active editor) when it exists and is trusted; silent otherwise. */
+  active(uri?: vscode.Uri): CritWorkspace | undefined {
+    const ws = this.current(false, uri);
+    return ws instanceof CritWorkspace ? ws : undefined;
+  }
+
   current(notify: boolean, uri?: vscode.Uri): CritWorkspace | ContextFailure {
     const folder = targetFolder(uri);
     if (!folder) {

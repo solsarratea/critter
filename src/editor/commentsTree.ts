@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { openCount, type ReviewFile } from "../crit/reviewFile";
 import { type CommentNode, type CommentsTreeModel, commentsTreeModel, type FileNode } from "./commentsTreeModel";
+import { countBadge, TreeSurface } from "./treeSurface";
 
 type Node = { kind: "comment"; node: CommentNode } | { kind: "file"; node: FileNode };
 
@@ -8,26 +9,22 @@ const commentNode = (node: CommentNode): Node => ({ kind: "comment", node });
 const fileNode = (node: FileNode): Node => ({ kind: "file", node });
 
 /** "Review comments" view: review-level comments, then files with their comments. */
-export class CommentsTree implements vscode.TreeDataProvider<Node>, vscode.Disposable {
-  private readonly changed = new vscode.EventEmitter<Node | undefined>();
-  readonly onDidChangeTreeData = this.changed.event;
-  private model: CommentsTreeModel = { reviewLevel: [], files: [] };
-  private folder: vscode.Uri | undefined;
-  private readonly view: vscode.TreeView<Node>;
+export class CommentsTree extends TreeSurface<Node> {
+  private model: CommentsTreeModel = commentsTreeModel(undefined);
 
   constructor(private readonly revealCommand: string) {
-    this.view = vscode.window.createTreeView("crit.comments", { treeDataProvider: this, showCollapseAll: true });
+    super("crit.comments", { showCollapseAll: true });
   }
 
-  update(folder: vscode.Uri | undefined, review: ReviewFile | undefined): void {
-    this.folder = folder;
+  update(folder: vscode.Uri, review: ReviewFile | undefined): void {
     this.model = commentsTreeModel(review);
     const open = review === undefined ? 0 : openCount(review);
-    this.view.badge =
-      open > 0 ? { value: open, tooltip: `${open} open crit comment${open === 1 ? "" : "s"}` } : undefined;
-    if (folder === undefined) this.view.description = "";
-    else this.view.description = vscode.workspace.asRelativePath(folder, true);
-    this.changed.fire(undefined);
+    this.render(folder, vscode.workspace.asRelativePath(folder, true), countBadge(open, "open crit comment"));
+  }
+
+  clear(): void {
+    this.model = commentsTreeModel(undefined);
+    this.render(undefined, "");
   }
 
   /** Labels in tree order, for the extension API and tests. */
@@ -53,15 +50,9 @@ export class CommentsTree implements vscode.TreeDataProvider<Node>, vscode.Dispo
     return element.kind === "file" ? element.node.comments.map(commentNode) : [];
   }
 
-  dispose(): void {
-    this.view.dispose();
-    this.changed.dispose();
-  }
-
   private fileItem(file: FileNode): vscode.TreeItem {
     const item = new vscode.TreeItem(file.path, vscode.TreeItemCollapsibleState.Expanded);
     item.description = `${file.open} open / ${file.total}`;
-    item.contextValue = "file";
     if (this.folder !== undefined) {
       item.resourceUri = vscode.Uri.joinPath(this.folder, file.path);
       item.iconPath = vscode.ThemeIcon.File;
@@ -77,7 +68,6 @@ export class CommentsTree implements vscode.TreeDataProvider<Node>, vscode.Dispo
     item.iconPath = new vscode.ThemeIcon(
       comment.resolved ? "check" : comment.scope === "review" ? "comment-discussion" : "comment",
     );
-    item.contextValue = comment.resolved ? "resolved" : "unresolved";
     item.tooltip = `${comment.id}\n${comment.label}`;
     if (comment.path !== undefined && this.folder !== undefined) {
       item.command = {

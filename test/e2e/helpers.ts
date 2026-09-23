@@ -1,0 +1,28 @@
+import * as assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import * as vscode from "vscode";
+import type { CritApi } from "../../src/api";
+import { extensionId, runCrit, waitFor } from "../helpers/main";
+
+export type { CritApi };
+
+export function workspace(): string {
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(folder);
+  return folder.uri.fsPath;
+}
+
+export const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
+
+export const api = (): CritApi => vscode.extensions.getExtension(extensionId())?.exports as CritApi;
+
+export const git = (...args: string[]): string =>
+  execFileSync("git", ["-c", "user.email=r@example.com", "-c", "user.name=Reviewer", ...args], {
+    cwd: workspace(),
+    encoding: "utf8",
+  });
+
+export async function clearComments(): Promise<void> {
+  await crit("comment", "--clear");
+  await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
+}

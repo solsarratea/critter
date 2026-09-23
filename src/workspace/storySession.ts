@@ -27,10 +27,16 @@ type Resolution =
   | { readonly kind: "no-story" }
   | { readonly kind: "failed"; readonly message: string };
 
+/** What the editor surfaces may do with a story; loading and disposal stay with the workspace. */
+export type StoryView = Pick<
+  StorySession,
+  "resolved" | "onDidChange" | "readChapters" | "render" | "walk" | "setChapterRead"
+>;
+
 export class StorySession implements vscode.Disposable {
   private readonly emitter = new vscode.EventEmitter<ResolvedStory | undefined>();
   readonly onDidChange = this.emitter.event;
-  private resolved: ResolvedStory | undefined;
+  private current: ResolvedStory | undefined;
   private order: readonly WalkStop[] = [];
   private key = "";
   private walkIndex = -1;
@@ -42,8 +48,8 @@ export class StorySession implements vscode.Disposable {
     private readonly log: (text: string) => void,
   ) {}
 
-  get story(): ResolvedStory | undefined {
-    return this.resolved;
+  get resolved(): ResolvedStory | undefined {
+    return this.current;
   }
 
   currentStop(): WalkStop | undefined {
@@ -55,9 +61,9 @@ export class StorySession implements vscode.Disposable {
   }
 
   render(): string | undefined {
-    if (this.resolved === undefined) return undefined;
+    if (this.current === undefined) return undefined;
     const stop = this.currentStop();
-    return storyMarkdown(this.resolved, {
+    return storyMarkdown(this.current, {
       readChapters: this.readChapters(),
       ...(stop === undefined ? {} : { current: stop }),
       linkFor: (hunk) => `${vscode.Uri.joinPath(this.folder.uri, hunk.filePath).toString()}#L${hunk.newStart}`,
@@ -65,7 +71,7 @@ export class StorySession implements vscode.Disposable {
   }
 
   async walk(direction: 1 | -1): Promise<WalkOutcome> {
-    if (this.resolved === undefined) return { kind: "no-story" };
+    if (this.current === undefined) return { kind: "no-story" };
     const next = step(this.order, this.walkIndex, direction);
     if (next === this.walkIndex || next < 0) return { kind: "end" };
     this.walkIndex = next;
@@ -74,14 +80,14 @@ export class StorySession implements vscode.Disposable {
     if (stop.hunkIndex === stop.hunkCount - 1 && this.marks !== undefined && !this.marks.has(stop.chapterId)) {
       await this.marks.set(stop.chapterId, true);
     }
-    this.emitter.fire(this.resolved);
+    this.emitter.fire(this.current);
     return { kind: "ok", stop, breadcrumb: breadcrumb(stop), chapterRead: this.marks?.has(stop.chapterId) ?? false };
   }
 
   async setChapterRead(chapterId: string, read: boolean): Promise<void> {
     if (this.marks === undefined) return;
     await this.marks.set(chapterId, read);
-    this.emitter.fire(this.resolved);
+    this.emitter.fire(this.current);
   }
 
   async refresh(
@@ -95,15 +101,15 @@ export class StorySession implements vscode.Disposable {
     const outcome =
       review === undefined || review.story === undefined ? undefined : await this.resolve(review, fallbackBase);
     if (key !== this.key) return;
-    this.resolved = outcome?.kind === "ok" ? outcome : undefined;
-    this.order = this.resolved === undefined ? [] : walkOrder(this.resolved);
+    this.current = outcome?.kind === "ok" ? outcome : undefined;
+    this.order = this.current === undefined ? [] : walkOrder(this.current);
     this.walkIndex = -1;
     this.marks =
-      this.resolved === undefined || reviewFile === undefined
+      this.current === undefined || reviewFile === undefined
         ? undefined
-        : new ReadMarks(this.memento, reviewFile, storyFingerprint(this.resolved));
+        : new ReadMarks(this.memento, reviewFile, storyFingerprint(this.current));
     if (outcome?.kind === "failed") this.log(`crit story: ${outcome.message}`);
-    this.emitter.fire(this.resolved);
+    this.emitter.fire(this.current);
   }
 
   dispose(): void {

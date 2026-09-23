@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
 import { runStatus, type StatusOutcome } from "./crit/cli";
+import { debounceByKey } from "./crit/debounce";
+import { commitEdit, isCritComment, showComment } from "./editor/comments";
 import { chapterOf } from "./editor/storyTreeModel";
 import type { Surfaces } from "./editor/surfaces";
 import type { AgentTerminals } from "./editor/terminal";
@@ -39,8 +41,7 @@ export interface CommandDeps {
 export function registerCommands(context: vscode.ExtensionContext, deps: CommandDeps): Actions {
   const { output, registry, surfaces, agentTerminals } = deps;
   const refresh = (): void => {
-    const active = registry.current(false);
-    surfaces.render(active instanceof CritWorkspace ? active : undefined);
+    surfaces.render(registry.active());
   };
 
   const openDiff: Actions["openDiff"] = (uri) =>
@@ -71,7 +72,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
 
   const walkStory: Actions["walkStory"] = (direction) =>
     registry.withWorkspace(undefined, async (ws) => {
-      const outcome = await ws.walk(direction);
+      const outcome = await ws.story.walk(direction);
       if (outcome.kind === "ok") {
         await revealHunk(
           vscode.Uri.joinPath(ws.folder.uri, outcome.stop.hunk.filePath),
@@ -101,7 +102,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
 
   const openStory: Actions["openStory"] = (options = {}) =>
     registry.withWorkspace(undefined, async (ws) => {
-      if (ws.story !== undefined) {
+      if (ws.story.resolved !== undefined) {
         await surfaces.showStoryPreview(ws);
         return { kind: "ok" as const };
       }
@@ -135,25 +136,15 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     await picked?.run();
   };
 
+  const refreshChanges = (uri?: vscode.Uri): void => {
+    void registry.active(uri)?.refreshChanges();
+  };
+
   const reanchor = (document: vscode.TextDocument): void => {
     if (document.uri.scheme !== "file") return;
-    const ws = registry.current(false, document.uri);
-    if (ws instanceof CritWorkspace) ws.reanchor(document);
+    registry.active(document.uri)?.reanchor(document);
   };
-  const pendingReanchor = new Map<string, NodeJS.Timeout>();
-  const reanchorSoon = (document: vscode.TextDocument): void => {
-    if (document.uri.scheme !== "file") return;
-    const key = document.uri.toString();
-    const timer = pendingReanchor.get(key);
-    if (timer !== undefined) clearTimeout(timer);
-    pendingReanchor.set(
-      key,
-      setTimeout(() => {
-        pendingReanchor.delete(key);
-        reanchor(document);
-      }, 300),
-    );
-  };
+  const reanchorSoon = debounceByKey((document: vscode.TextDocument) => document.uri.toString(), 300, reanchor);
 
   context.subscriptions.push(
     vscode.commands.registerCommand("crit.menu", menu),
@@ -174,8 +165,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
       const range =
         first > 0 ? new vscode.Range(start, 0, end, document.lineAt(end).text.length) : new vscode.Range(0, 0, 0, 0);
       await vscode.window.showTextDocument(document, { selection: range, preserveFocus: false });
-      const ws = registry.current(false, uri);
-      if (ws instanceof CritWorkspace) ws.expandThread(id);
+      registry.active(uri)?.expandThread(id);
     }),
     vscode.commands.registerCommand("crit.addressComments", () => addressComments(undefined)),
     vscode.commands.registerCommand("crit.askAgent", (thread: vscode.CommentThread): Promise<unknown> => {
@@ -184,13 +174,17 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
       if (id === undefined) return Promise.resolve({ kind: "unknown-thread" as const });
       return addressComments(thread.uri, id);
     }),
-    vscode.commands.registerCommand("crit.openDiff", (): Promise<unknown> => {
-      const uri = vscode.window.activeTextEditor?.document.uri;
+    vscode.commands.registerCommand("crit.openDiff", (target?: unknown): Promise<unknown> => {
+      const uri = target instanceof vscode.Uri ? target : vscode.window.activeTextEditor?.document.uri;
       if (uri === undefined) {
-        void vscode.window.showInformationMessage("Crit: open a file to diff it.");
+        void vscode.commands.executeCommand("crit.changes.focus");
         return Promise.resolve({ kind: "no-file" as const });
       }
       return openDiff(uri);
+    }),
+    vscode.commands.registerCommand("crit.changes.refresh", () => refreshChanges()),
+    vscode.workspace.onDidSaveTextDocument((document) => {
+      if (document.uri.scheme === "file") refreshChanges(document.uri);
     }),
     vscode.commands.registerCommand("crit.createComment", (input: vscode.CommentReply): Promise<unknown> => {
       const { thread, text } = input;
@@ -210,6 +204,18 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
       (input: vscode.CommentReply): Promise<unknown> =>
         registry.withWorkspace(input.thread.uri, (ws) => ws.reply(input.thread, input.text, true)),
     ),
+    vscode.commands.registerCommand("crit.editComment", (comment: unknown): void => {
+      if (isCritComment(comment)) showComment(comment, vscode.CommentMode.Editing);
+    }),
+    vscode.commands.registerCommand("crit.cancelEditComment", (comment: unknown): void => {
+      if (isCritComment(comment)) showComment(comment, vscode.CommentMode.Preview);
+    }),
+    vscode.commands.registerCommand("crit.saveComment", (comment: unknown): Promise<unknown> => {
+      if (!isCritComment(comment)) return Promise.resolve({ kind: "unknown-comment" as const });
+      return commitEdit(comment, (body) =>
+        registry.withWorkspace(comment.parent.uri, (ws) => ws.editComment(comment.critId, body)),
+      );
+    }),
     registry.registerWorkspaceCommand("crit.loadComments", (ws) => ws.loadComments()),
     registry.registerWorkspaceCommand("crit.showStatus", async (ws): Promise<StatusOutcome> => {
       const outcome = await runStatus({ critPath: ws.critPath, cwd: ws.folder.uri.fsPath });
@@ -224,7 +230,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
       const chapter = chapterOf(node);
       if (chapter === undefined) return Promise.resolve(undefined);
       return registry.withWorkspace(undefined, async (ws) => {
-        await ws.setChapterRead(chapter.id, !chapter.read);
+        await ws.story.setChapterRead(chapter.id, !chapter.read);
         return { kind: "ok" as const };
       });
     }),
@@ -232,12 +238,8 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     vscode.workspace.onDidChangeWorkspaceFolders(refresh),
     vscode.workspace.onDidGrantWorkspaceTrust(refresh),
     vscode.workspace.onDidOpenTextDocument(reanchor),
-    vscode.workspace.onDidChangeTextDocument((event) => reanchorSoon(event.document)),
-    {
-      dispose: () => {
-        for (const timer of pendingReanchor.values()) clearTimeout(timer);
-      },
-    },
+    vscode.workspace.onDidChangeTextDocument((event) => reanchorSoon.call(event.document)),
+    reanchorSoon,
   );
 
   refresh();

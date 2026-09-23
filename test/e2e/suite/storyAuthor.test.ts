@@ -3,22 +3,10 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
-import { critOnPath, extensionId, ingestStory, runCrit, waitFor } from "../../helpers/main";
-
-type CritApi = {
-  threads(): ReadonlyArray<{ id: string }>;
-  storySnapshot(): readonly string[];
-  openStory(options?: { author?: boolean }): Promise<{ kind: string; commandLine?: string; storyPath?: string }>;
-};
+import { critOnPath, ingestStory, waitFor } from "../../helpers/main";
+import { api, clearComments, crit, workspace } from "../helpers";
 
 suite("Step 17: Open Story authors a story when there is none", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder);
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-  const api = (): CritApi => vscode.extensions.getExtension(extensionId())?.exports as CritApi;
   const agentTerminals = (): vscode.Terminal[] => vscode.window.terminals.filter((t) => t.name === "crit agent");
   const config = () => vscode.workspace.getConfiguration("crit");
   let scratch = "";
@@ -45,8 +33,7 @@ suite("Step 17: Open Story authors a story when there is none", () => {
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     for (const terminal of agentTerminals()) terminal.dispose();
     await crit("stop").catch(() => "");
-    await crit("comment", "--clear");
-    await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
+    await clearComments();
     if (scratch !== "") fs.rmSync(scratch, { recursive: true, force: true });
   });
 

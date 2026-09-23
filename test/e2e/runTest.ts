@@ -86,6 +86,7 @@ async function attempt(
   execFileSync("git", ["init", "-q"], { cwd: workspace });
   const resultsFile = path.join(scratch, "results.json");
   let launchError: unknown;
+  const watchdog = closeEditorAfterResults(resultsFile, scratch);
   try {
     await runTests({
       vscodeExecutablePath: editor,
@@ -105,6 +106,8 @@ async function attempt(
     });
   } catch (error: unknown) {
     launchError = error;
+  } finally {
+    watchdog.dispose();
   }
   const results = readResults(resultsFile, launchError === undefined);
   if (process.env["CRIT_TEST_KEEP"] === "1") {
@@ -113,6 +116,30 @@ async function attempt(
     fs.rmSync(scratch, { recursive: true, force: true });
   }
   return results;
+}
+
+// The editor sometimes hangs on shutdown after the host exited ("onWillShutdown is taking a
+// long time"), and runTests never returns. Once Mocha has written its verdict, wait a
+// grace period and close the editor ourselves; the results file is what we trust anyway.
+function closeEditorAfterResults(resultsFile: string, scratch: string): { dispose(): void } {
+  const graceMs = 15_000;
+  let closeAt: number | undefined;
+  const timer = setInterval(() => {
+    if (closeAt === undefined) {
+      if (fs.existsSync(resultsFile)) closeAt = Date.now() + graceMs;
+      return;
+    }
+    if (Date.now() < closeAt) return;
+    clearInterval(timer);
+    console.error("e2e: the editor did not close after the tests finished; closing it");
+    try {
+      if (process.platform === "win32") execFileSync("taskkill", ["/F", "/FI", `COMMANDLINE eq *${scratch}*`]);
+      else execFileSync("pkill", ["-f", scratch]);
+    } catch {
+      // nothing left to close
+    }
+  }, 1000);
+  return { dispose: () => clearInterval(timer) };
 }
 
 async function main(): Promise<void> {

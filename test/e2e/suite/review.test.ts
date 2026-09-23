@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import * as vscode from "vscode";
-import { critOnPath, runCrit } from "../../helpers/main";
+import { critOnPath } from "../../helpers/main";
+import { crit } from "../helpers";
 
 type DumpReviewOutcome =
   | {
@@ -14,13 +15,6 @@ type DumpReviewOutcome =
   | { kind: "failed" | "missing-binary" | "no-folder" | "untrusted" };
 
 suite("Step 2: parse the review file", () => {
-  const workspace = (): string => {
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    assert.ok(folder, "the e2e host opens a temp git repo as the workspace");
-    return folder.uri.fsPath;
-  };
-  const crit = (...args: string[]): Promise<string> => runCrit(workspace(), args);
-
   suiteSetup(function () {
     if (!critOnPath()) this.skip();
   });

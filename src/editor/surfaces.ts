@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { CritWorkspace } from "../workspace/critWorkspace";
+import { ChangesTree } from "./changesTree";
 import { CommentsTree } from "./commentsTree";
 import { CritStatusBar } from "./statusBar";
 import { StoryDocumentProvider } from "./storyDocument";
@@ -7,6 +8,7 @@ import { StoryTree } from "./storyTree";
 
 export class Surfaces implements vscode.Disposable {
   readonly statusBar = new CritStatusBar("crit.menu");
+  readonly changes = new ChangesTree("crit.openDiff");
   readonly tree = new CommentsTree("crit.revealComment");
   readonly storyTree = new StoryTree("crit.revealHunk");
   readonly storyDocuments: StoryDocumentProvider;
@@ -22,13 +24,15 @@ export class Surfaces implements vscode.Disposable {
   render(active: CritWorkspace | undefined): void {
     if (active === undefined) {
       this.statusBar.hide();
-      this.tree.update(undefined, undefined);
-      this.storyTree.update(undefined, undefined, undefined);
+      this.changes.clear();
+      this.tree.clear();
+      this.storyTree.clear();
       return;
     }
     this.statusBar.show(active.state(), active.folder.name);
+    this.changes.update(active.folder.uri, active.changes, active.review, active.baseRef);
     this.tree.update(active.folder.uri, active.review);
-    this.storyTree.update(active.folder.uri, active.story, active.review, active.readChapters());
+    this.storyTree.update(active.folder.uri, active.story.resolved, active.review, active.story.readChapters());
   }
 
   async showStoryPreview(ws: CritWorkspace): Promise<void> {
@@ -55,6 +59,7 @@ export class Surfaces implements vscode.Disposable {
 
   dispose(): void {
     this.statusBar.dispose();
+    this.changes.dispose();
     this.tree.dispose();
     this.storyTree.dispose();
     this.storyDocuments.dispose();
