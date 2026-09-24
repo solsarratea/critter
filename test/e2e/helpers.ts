@@ -22,6 +22,10 @@ export const git = (...args: string[]): string =>
     encoding: "utf8",
   });
 
+export const agentTerminals = (): vscode.Terminal[] => vscode.window.terminals.filter((t) => t.name === "crit agent");
+
+export const config = (): vscode.WorkspaceConfiguration => vscode.workspace.getConfiguration("crit");
+
 export async function clearComments(): Promise<void> {
   await crit("comment", "--clear");
   await waitFor(() => api().threads().length === 0, 3000, "threads cleared");

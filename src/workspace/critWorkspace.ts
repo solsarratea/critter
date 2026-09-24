@@ -19,7 +19,6 @@ import { critTimestamp, daemonEditRequest, editBody, locateComment } from "../cr
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
 import { rewriteReview } from "../crit/reviewWrite";
-import { shellQuote } from "../crit/shell";
 import { BaseQuickDiff, gitPath } from "../editor/baseDiff";
 import { breadcrumb, type MementoLike } from "../editor/storyWalk";
 import { ChangesTracker } from "./changesTracker";
@@ -27,7 +26,7 @@ import { StorySession, type StoryView } from "./storySession";
 
 export type { WalkOutcome } from "./storySession";
 
-import { CommentThreads, type ThreadSummary } from "../editor/comments";
+import { CommentThreads, type ThreadSummary, type ThreadsView } from "../editor/comments";
 import type { ReviewState } from "../editor/statusText";
 import type { ResolvedStory } from "../editor/storyTreeModel";
 
@@ -47,11 +46,11 @@ export type AddCommentOutcome =
   | CritFailure;
 
 export type AuthorStoryOutcome =
-  | { readonly kind: "ok"; readonly commandLine: string; readonly storyPath: string }
+  | { readonly kind: "ok"; readonly agentCommand: string; readonly prompt: string; readonly storyPath: string }
   | CritFailure;
 
 export type AddressOutcome =
-  | { readonly kind: "ok"; readonly commandLine: string; readonly ids: readonly string[] }
+  | { readonly kind: "ok"; readonly agentCommand: string; readonly prompt: string; readonly ids: readonly string[] }
   | { readonly kind: "no-comments" }
   | { readonly kind: "unknown-thread" }
   | WatchFailure;
@@ -85,7 +84,8 @@ function pendingComment(body: string): vscode.Comment {
 }
 
 export class CritWorkspace implements vscode.Disposable {
-  private readonly threads: CommentThreads;
+  readonly threads: ThreadsView;
+  private readonly allThreads: CommentThreads;
   private readonly quickDiff: BaseQuickDiff;
   private readonly pending = new Map<string, vscode.CommentThread>();
   private readonly stateEmitter = new vscode.EventEmitter<ReviewState>();
@@ -104,7 +104,8 @@ export class CritWorkspace implements vscode.Disposable {
     controller: vscode.CommentController,
     memento: MementoLike,
   ) {
-    this.threads = new CommentThreads(controller);
+    this.allThreads = new CommentThreads(controller);
+    this.threads = this.allThreads;
     this.quickDiff = new BaseQuickDiff(folder, (uri) => this.relativeTo(uri));
     this.session = new StorySession(folder, memento, (text) => this.log(text));
     this.story = this.session;
@@ -119,7 +120,7 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   private get agentCommand(): string {
-    return vscode.workspace.getConfiguration("crit", this.folder).get<string>("agentCommand", "").trim() || "claude -p";
+    return vscode.workspace.getConfiguration("crit", this.folder).get<string>("agentCommand", "").trim() || "claude";
   }
 
   get baseRef(): string | undefined {
@@ -160,23 +161,12 @@ export class CritWorkspace implements vscode.Disposable {
     return vscode.workspace.getConfiguration("crit", this.folder).get<string>("path", "crit");
   }
 
-  summaries(): readonly ThreadSummary[] {
-    return this.threads.summaries();
-  }
-
   get review(): ReviewFile | undefined {
     return this.watch?.store.review;
   }
 
   reanchor(document: vscode.TextDocument): void {
-    if (this.relativeTo(document.uri) !== undefined) this.threads.reanchor(document);
-  }
-
-  expandThread(id: string): boolean {
-    const thread = this.threads.threadOf(id);
-    if (thread === undefined) return false;
-    thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
-    return true;
+    if (this.relativeTo(document.uri) !== undefined) this.allThreads.reanchor(document);
   }
 
   state(): ReviewState {
@@ -235,15 +225,11 @@ export class CritWorkspace implements vscode.Disposable {
     const key = pendingKey(path, startLine, endLine);
     if (placeholder) this.showPlaceholder(key, placeholder, body);
 
-    const args = commentArgs({ body, path, startLine, endLine });
-    const run = await runCrit({ critPath: this.critPath, cwd: this.folder.uri.fsPath, args });
-    if (run.kind !== "ok") {
+    const failure = await this.runComment(commentArgs({ body, path, startLine, endLine }), "comment");
+    if (failure !== undefined) {
       this.clearPlaceholder(key);
-      this.log(`crit comment failed: ${describeFailure(run)}`);
-      return run;
+      return failure;
     }
-    const store = await this.ensureWatch();
-    if (!("kind" in store)) await store.refresh();
     return { kind: "ok", path, startLine, endLine };
   }
 
@@ -271,7 +257,8 @@ export class CritWorkspace implements vscode.Disposable {
     this.authoring = true;
     return {
       kind: "ok",
-      commandLine: `${this.agentCommand} ${shellQuote(prompt)}`,
+      agentCommand: this.agentCommand,
+      prompt,
       storyPath: nodePath.join(dir, "story.json"),
     };
   }
@@ -285,21 +272,17 @@ export class CritWorkspace implements vscode.Disposable {
       ...(onlyId === undefined ? {} : { onlyId }),
     });
     if (built.kind === "no-comments") return built;
-    return { kind: "ok", commandLine: `${this.agentCommand} ${shellQuote(built.prompt)}`, ids: built.ids };
-  }
-
-  commentIdOf(thread: vscode.CommentThread): string | undefined {
-    return this.threads.identify(thread)?.id;
+    return { kind: "ok", agentCommand: this.agentCommand, prompt: built.prompt, ids: built.ids };
   }
 
   reply(thread: vscode.CommentThread, body: string, resolve: boolean): Promise<ReplyOutcome> {
-    const target = this.threads.identify(thread);
+    const target = this.allThreads.identify(thread);
     if (target === undefined) return Promise.resolve({ kind: "unknown-thread" });
     return this.replyTo(target.id, target.path, body, resolve);
   }
 
   replyById(id: string, body: string, resolve: boolean): Promise<ReplyOutcome> {
-    const path = this.threads.pathOf(id);
+    const path = this.allThreads.pathOf(id);
     if (path === undefined) return Promise.resolve({ kind: "unknown-thread" });
     return this.replyTo(id, path, body, resolve);
   }
@@ -325,7 +308,7 @@ export class CritWorkspace implements vscode.Disposable {
 
   dispose(): void {
     this.stopWatch();
-    this.threads.dispose();
+    this.allThreads.dispose();
     this.quickDiff.dispose();
     this.stateEmitter.dispose();
     this.session.dispose();
@@ -334,19 +317,27 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   private async replyTo(id: string, path: string, body: string, resolve: boolean): Promise<ReplyOutcome> {
-    const thread = this.threads.threadOf(id);
+    const thread = this.allThreads.threadOf(id);
     const pending = pendingComment(body);
     if (thread) thread.comments = [...thread.comments, pending];
-    const args = commentArgs({ body, path, replyTo: id, resolve });
+    const failure = await this.runComment(commentArgs({ body, path, replyTo: id, resolve }), "reply");
+    if (failure !== undefined) {
+      if (thread) thread.comments = thread.comments.filter((c) => c !== pending);
+      return failure;
+    }
+    return { kind: "ok", id, resolve };
+  }
+
+  // runs `crit comment …` and refreshes the store; the refresh re-renders the thread with crit's copy
+  private async runComment(args: readonly string[], what: string): Promise<CritFailure | undefined> {
     const run = await runCrit({ critPath: this.critPath, cwd: this.folder.uri.fsPath, args });
     if (run.kind !== "ok") {
-      if (thread) thread.comments = thread.comments.filter((c) => c !== pending);
-      this.log(`crit reply failed: ${describeFailure(run)}`);
+      this.log(`crit ${what} failed: ${describeFailure(run)}`);
       return run;
     }
     const store = await this.ensureWatch();
-    if (!("kind" in store)) await store.refresh(); // the refresh re-renders the thread with crit's reply
-    return { kind: "ok", id, resolve };
+    if (!("kind" in store)) await store.refresh();
+    return undefined;
   }
 
   private relativeTo(uri: vscode.Uri): string | undefined {
@@ -403,8 +394,8 @@ export class CritWorkspace implements vscode.Disposable {
     const subscriptions = [
       store.onDidChange((change) => {
         this.applyBase(change.review?.baseRef);
-        this.threads.apply(this.folder.uri, change.diff);
-        this.threads.reanchorOpenDocuments();
+        this.allThreads.apply(this.folder.uri, change.diff);
+        this.allThreads.reanchorOpenDocuments();
         for (const added of change.diff.added) {
           if (added.path !== undefined) this.clearPlaceholder(pendingKey(added.path, added.startLine, added.endLine));
         }
@@ -427,7 +418,7 @@ export class CritWorkspace implements vscode.Disposable {
     this.watch?.store.dispose();
     this.watch = undefined;
     this.quickDiff.setBase(this.detectedBase);
-    this.threads.clear();
+    this.allThreads.clear();
     for (const key of [...this.pending.keys()]) this.clearPlaceholder(key);
   }
 

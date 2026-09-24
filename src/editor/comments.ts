@@ -50,6 +50,9 @@ export interface ThreadSummary {
   readonly anchorState: AnchorState;
 }
 
+/** What commands and the API may do with the threads; rendering stays with the workspace. */
+export type ThreadsView = Pick<CommentThreads, "summaries" | "identify" | "expand">;
+
 export class CommentThreads implements vscode.Disposable {
   private readonly threads = new Map<
     string,
@@ -98,6 +101,13 @@ export class CommentThreads implements vscode.Disposable {
 
   threadOf(id: string): vscode.CommentThread | undefined {
     return this.threads.get(id)?.thread;
+  }
+
+  expand(id: string): boolean {
+    const thread = this.threadOf(id);
+    if (thread === undefined) return false;
+    thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
+    return true;
   }
 
   pathOf(id: string): string | undefined {

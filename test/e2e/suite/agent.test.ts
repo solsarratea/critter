@@ -3,12 +3,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { critOnPath, waitFor } from "../../helpers/main";
-import { api, clearComments, crit, workspace } from "../helpers";
+import { agentTerminals, api, clearComments, config, crit, workspace } from "../helpers";
 
 suite("Step 9: address comments with an agent", () => {
-  const agentTerminals = (): vscode.Terminal[] => vscode.window.terminals.filter((t) => t.name === "crit agent");
-  const config = () => vscode.workspace.getConfiguration("crit");
-
   suiteSetup(async function () {
     if (!critOnPath()) this.skip();
     fs.writeFileSync(path.join(workspace(), "agent.ts"), "var z = 0;\n");
@@ -37,16 +34,15 @@ suite("Step 9: address comments with an agent", () => {
     const outcome = await api().addressComments();
     assert.equal(outcome.kind, "ok", JSON.stringify(outcome));
     assert.equal(outcome.ids?.length, 2);
-    assert.ok(outcome.commandLine?.startsWith("echo '"), "agent command first, prompt quoted");
-    assert.match(outcome.commandLine ?? "", /agent\.ts:1\): Use const/);
-    assert.match(
-      outcome.commandLine ?? "",
-      /--author '\\''Test Agent'\\''/,
-      "single quotes inside the prompt are escaped",
-    );
+    assert.equal(outcome.agentCommand, "echo");
+    assert.match(outcome.prompt ?? "", /agent\.ts:1\): Use const/);
+    assert.match(outcome.prompt ?? "", /--author 'Test Agent'/);
     await waitFor(() => agentTerminals().length === 1, 3000, "agent terminal");
+    const first = agentTerminals()[0];
     await api().addressComments();
-    await waitFor(() => agentTerminals().length === 2, 3000, "a second run gets its own terminal");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(agentTerminals().length, 1, "a second run continues in the same terminal");
+    assert.equal(agentTerminals()[0], first);
   });
 
   test("a single comment can be handed over by id", async () => {
@@ -57,6 +53,6 @@ suite("Step 9: address comments with an agent", () => {
     assert.equal(outcome.kind, "ok", JSON.stringify(outcome));
     if (outcome.kind !== "ok") return;
     assert.deepEqual(outcome.ids, [id]);
-    assert.match(outcome.commandLine, /Address this crit review comment/);
+    assert.match(outcome.prompt, /Address this crit review comment/);
   });
 });

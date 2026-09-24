@@ -158,8 +158,8 @@
         },
         "crit.agentCommand": {
           "type": "string",
-          "default": "claude -p",
-          "markdownDescription": "Agent CLI that receives the prompt as its last argument, run in an integrated terminal in the repo (e.g. `claude -p`, `codex exec`).",
+          "default": "claude",
+          "markdownDescription": "Interactive agent CLI started in an integrated terminal in the repo with the prompt as its last argument (e.g. `claude`, `codex`). Later hand-offs are pasted into the running session.",
           "scope": "resource"
         },
         "crit.agentName": {

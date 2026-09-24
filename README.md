@@ -20,7 +20,8 @@ VSCodium.
   **Crit: Open Diff Against Review Base** does the same for the file you are in. The
   whole branch diff is also painted in the gutter.
 - Hands comments to an agent: **Address comments with agent** in the status bar menu,
-  or **Ask Agent** in a thread; replies come back into the threads.
+  or **Ask Agent** in a thread. The first hand-off starts the agent in a terminal, the
+  next ones continue that session; replies come back into the threads.
 - Reads crit stories: a "Story" view with prologue, chapters and hunks, `Ctrl+Alt+]` /
   `Ctrl+Alt+[` to walk them, read marks per chapter, and **Crit: Open Story** for a
   markdown preview with a link from every hunk to its line. With no story yet, Open
@@ -41,7 +42,7 @@ VSCodium.
 |---|---|---|
 | `crit.path` | `crit` | Path to the crit executable. Workspace-level values are ignored in untrusted workspaces. |
 | `crit.baseBranch` | `""` | Branch the diff is measured against before a review exists. Empty detects `origin/HEAD`, `main`, `master`. |
-| `crit.agentCommand` | `claude -p` | Agent CLI run in the terminal with the prompt as its last argument. |
+| `crit.agentCommand` | `claude` | Interactive agent CLI started in the terminal with the prompt as its last argument; later hand-offs are pasted into the running session. |
 | `crit.agentName` | `Claude Code` | Author name the agent is told to use for its replies. |
 
 
@@ -76,6 +77,22 @@ Both are read by the editor, not by the build.
 - `tasks.json` defines that build task, `npm run build`, with the esbuild problem
   matcher so build errors appear in the Problems panel. Without it F5 would launch
   stale code.
+
+## Install a checkpoint
+
+When the source is at a point you want to use every day, package it and install the
+VSIX into your normal VSCodium profile. The installed copy is independent of the
+checkout, so you can keep changing the source without touching it.
+
+```sh
+npm run package                                        # typecheck, bundle, write build/crit-review-<version>.vsix
+codium --install-extension build/crit-review-0.1.0.vsix
+```
+
+Reload the window afterwards. For the next checkpoint bump `version` in `package.json`
+first: VSCodium does not replace an installed extension with one of the same version.
+Installing the new VSIX over the old one is the whole upgrade. `npm run test:smoke`
+does this same flow into a throwaway profile, so it passing means a checkpoint installs.
 
 ## Test
 

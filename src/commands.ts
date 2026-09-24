@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { runStatus, type StatusOutcome } from "./crit/cli";
+import { describeFailure, runStatus, type StatusOutcome } from "./crit/cli";
 import { debounceByKey } from "./crit/debounce";
 import { commitEdit, isCritComment, showComment } from "./editor/comments";
 import { chapterOf } from "./editor/storyTreeModel";
@@ -16,7 +16,7 @@ import { type ContextFailure, INSTALL_URL, type WorkspaceRegistry } from "./work
 export type OpenStoryOutcome =
   | { readonly kind: "ok" }
   | { readonly kind: "no-story" }
-  | { readonly kind: "authoring"; readonly commandLine: string; readonly storyPath: string }
+  | { readonly kind: "authoring"; readonly prompt: string; readonly storyPath: string }
   | Exclude<AuthorStoryOutcome, { kind: "ok" }>;
 
 export type OpenDiffOutcome =
@@ -61,7 +61,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
   const addressComments: Actions["addressComments"] = (uri, commentId) =>
     registry.withWorkspace(uri, async (ws) => {
       const outcome = await ws.addressCommand(commentId);
-      if (outcome.kind === "ok") agentTerminals.run(ws.folder, outcome.commandLine);
+      if (outcome.kind === "ok") agentTerminals.run(ws.folder, outcome.agentCommand, outcome.prompt);
       else if (outcome.kind === "no-comments")
         void vscode.window.showInformationMessage("Crit: no unresolved comments to address.");
       return outcome;
@@ -109,12 +109,12 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
       if (!(await confirmAuthoring(options))) return { kind: "no-story" as const };
       const outcome = await ws.authorStoryCommand();
       if (outcome.kind !== "ok") return outcome;
-      agentTerminals.run(ws.folder, outcome.commandLine);
+      agentTerminals.run(ws.folder, outcome.agentCommand, outcome.prompt);
       void vscode.window.setStatusBarMessage(
         "Crit: the agent is writing the story; the preview opens when it lands.",
         5000,
       );
-      return { kind: "authoring" as const, commandLine: outcome.commandLine, storyPath: outcome.storyPath };
+      return { kind: "authoring" as const, prompt: outcome.prompt, storyPath: outcome.storyPath };
     });
 
   const menu = async (): Promise<void> => {
@@ -165,12 +165,12 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
       const range =
         first > 0 ? new vscode.Range(start, 0, end, document.lineAt(end).text.length) : new vscode.Range(0, 0, 0, 0);
       await vscode.window.showTextDocument(document, { selection: range, preserveFocus: false });
-      registry.active(uri)?.expandThread(id);
+      registry.active(uri)?.threads.expand(id);
     }),
     vscode.commands.registerCommand("crit.addressComments", () => addressComments(undefined)),
     vscode.commands.registerCommand("crit.askAgent", (thread: vscode.CommentThread): Promise<unknown> => {
       const ws = registry.current(true, thread.uri);
-      const id = ws instanceof CritWorkspace ? ws.commentIdOf(thread) : undefined;
+      const id = ws instanceof CritWorkspace ? ws.threads.identify(thread)?.id : undefined;
       if (id === undefined) return Promise.resolve({ kind: "unknown-thread" as const });
       return addressComments(thread.uri, id);
     }),
@@ -219,7 +219,7 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
     registry.registerWorkspaceCommand("crit.loadComments", (ws) => ws.loadComments()),
     registry.registerWorkspaceCommand("crit.showStatus", async (ws): Promise<StatusOutcome> => {
       const outcome = await runStatus({ critPath: ws.critPath, cwd: ws.folder.uri.fsPath });
-      output.appendLine(formatStatus(ws.folder.name, ws.critPath, outcome));
+      output.appendLine(formatStatus(ws.folder.name, outcome));
       return outcome;
     }),
     registry.registerWorkspaceCommand("crit.dumpReview", (ws) => ws.dumpReview()),
@@ -246,13 +246,13 @@ export function registerCommands(context: vscode.ExtensionContext, deps: Command
   return { openDiff, addressComments, walkStory, openStory };
 }
 
-function formatStatus(folderName: string, critPath: string, outcome: StatusOutcome): string {
+function formatStatus(folderName: string, outcome: StatusOutcome): string {
   const head = `[${new Date().toISOString()}] crit status in ${folderName}`;
   switch (outcome.kind) {
     case "missing-binary":
-      return `${head}: crit binary not found at "${critPath}". Install crit (${INSTALL_URL}) or set crit.path.`;
+      return `${head}: ${describeFailure(outcome)}. Install crit (${INSTALL_URL}) or set crit.path.`;
     case "failed":
-      return `${head}: ${outcome.message}`;
+      return `${head}: ${describeFailure(outcome)}`;
     case "ok": {
       const s = outcome.status;
       const lines = [

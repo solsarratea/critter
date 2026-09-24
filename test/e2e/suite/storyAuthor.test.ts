@@ -4,11 +4,9 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { critOnPath, ingestStory, waitFor } from "../../helpers/main";
-import { api, clearComments, crit, workspace } from "../helpers";
+import { agentTerminals, api, clearComments, config, crit, workspace } from "../helpers";
 
 suite("Step 17: Open Story authors a story when there is none", () => {
-  const agentTerminals = (): vscode.Terminal[] => vscode.window.terminals.filter((t) => t.name === "crit agent");
-  const config = () => vscode.workspace.getConfiguration("crit");
   let scratch = "";
 
   suiteSetup(async function () {
@@ -40,8 +38,7 @@ suite("Step 17: Open Story authors a story when there is none", () => {
   test("without a story it prepares crit's guide and prep files and hands the agent an authoring prompt", async () => {
     const outcome = await api().openStory({ author: true });
     assert.equal(outcome.kind, "authoring", JSON.stringify(outcome));
-    assert.ok(outcome.commandLine?.startsWith("echo '"));
-    assert.match(outcome.commandLine ?? "", /crit story --story-file .* --no-open/);
+    assert.match(outcome.prompt ?? "", /crit story --story-file .* --no-open/);
     const dir = path.dirname(outcome.storyPath ?? "");
     assert.equal(
       dir,
@@ -50,11 +47,7 @@ suite("Step 17: Open Story authors a story when there is none", () => {
     );
     assert.ok(fs.existsSync(path.join(dir, "prep.txt")), "prep file written");
     assert.ok(fs.existsSync(path.join(dir, "guide.md")), "guide written");
-    assert.match(
-      outcome.commandLine ?? "",
-      /Read \.crit\/agent\/story\/guide\.md/,
-      "repo-relative paths in the prompt",
-    );
+    assert.match(outcome.prompt ?? "", /Read \.crit\/agent\/story\/guide\.md/, "repo-relative paths in the prompt");
     const untracked = execFileSync("git", ["ls-files", "--others", "--exclude-standard"], {
       cwd: workspace(),
       encoding: "utf8",

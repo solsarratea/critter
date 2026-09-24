@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import * as vscode from "vscode";
 import { critOnPath } from "../../helpers/main";
+import { config } from "../helpers";
 
 /** The command's public return contract, restated here so the test does not reach into src. */
 type ShowStatusOutcome =
@@ -11,8 +12,6 @@ type ShowStatusOutcome =
   | { kind: "untrusted" };
 
 suite("Step 1: find crit and report status", () => {
-  const config = () => vscode.workspace.getConfiguration("crit");
-
   teardown(async () => {
     // The e2e profile is throwaway, but keep tests independent of each other.
     await config().update("path", undefined, vscode.ConfigurationTarget.Global);

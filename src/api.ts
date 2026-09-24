@@ -36,7 +36,7 @@ export interface CritApi {
 export function createApi(registry: WorkspaceRegistry, surfaces: Surfaces, actions: Actions): CritApi {
   const workspace = (uri?: vscode.Uri): CritWorkspace | undefined => registry.active(uri);
   return {
-    threads: () => registry.all().flatMap((ws) => ws.summaries()),
+    threads: () => registry.all().flatMap((ws) => ws.threads.summaries()),
     addComment: (uri, range, body) => registry.withWorkspace(uri, (ws) => ws.addComment(uri, range, body)),
     reply: (commentId, body, resolve) =>
       registry.withWorkspace(undefined, (ws) => ws.replyById(commentId, body, resolve)),
