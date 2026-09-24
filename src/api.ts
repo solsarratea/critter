@@ -6,8 +6,9 @@ import type { Surfaces } from "./editor/surfaces";
 import type {
   AddCommentOutcome,
   AddressOutcome,
+  CommentChangeOutcome,
   CritWorkspace,
-  EditOutcome,
+  FinishOutcome,
   ReplyOutcome,
   WalkOutcome,
 } from "./workspace/critWorkspace";
@@ -17,7 +18,10 @@ export interface CritApi {
   threads(): readonly ThreadSummary[];
   addComment(uri: vscode.Uri, range: vscode.Range, body: string): Promise<AddCommentOutcome | ContextFailure>;
   reply(commentId: string, body: string, resolve: boolean): Promise<ReplyOutcome | ContextFailure>;
-  editComment(commentId: string, body: string): Promise<EditOutcome | ContextFailure>;
+  editComment(commentId: string, body: string): Promise<CommentChangeOutcome | ContextFailure>;
+  deleteComment(commentId: string): Promise<CommentChangeOutcome | ContextFailure>;
+  setResolved(commentId: string, resolved: boolean): Promise<CommentChangeOutcome | ContextFailure>;
+  finishReview(): Promise<FinishOutcome | ContextFailure>;
   statusBarText(): string;
   baseRef(uri: vscode.Uri): string | undefined;
   originalUri(uri: vscode.Uri): vscode.Uri | undefined;
@@ -37,10 +41,14 @@ export function createApi(registry: WorkspaceRegistry, surfaces: Surfaces, actio
   const workspace = (uri?: vscode.Uri): CritWorkspace | undefined => registry.active(uri);
   return {
     threads: () => registry.all().flatMap((ws) => ws.threads.summaries()),
-    addComment: (uri, range, body) => registry.withWorkspace(uri, (ws) => ws.addComment(uri, range, body)),
+    addComment: (uri, range, body) => registry.withWorkspace(uri, (ws) => ws.comments.add(uri, range, body)),
     reply: (commentId, body, resolve) =>
-      registry.withWorkspace(undefined, (ws) => ws.replyById(commentId, body, resolve)),
-    editComment: (commentId, body) => registry.withWorkspace(undefined, (ws) => ws.editComment(commentId, body)),
+      registry.withWorkspace(undefined, (ws) => ws.comments.replyById(commentId, body, resolve)),
+    editComment: (commentId, body) => registry.withWorkspace(undefined, (ws) => ws.comments.edit(commentId, body)),
+    deleteComment: (commentId) => registry.withWorkspace(undefined, (ws) => ws.comments.delete(commentId)),
+    setResolved: (commentId, resolved) =>
+      registry.withWorkspace(undefined, (ws) => ws.comments.setResolved(commentId, resolved)),
+    finishReview: actions.finishReview,
     statusBarText: () => surfaces.statusBar.text,
     baseRef: (uri) => workspace(uri)?.baseRef,
     originalUri: (uri) => workspace(uri)?.originalUri(uri),

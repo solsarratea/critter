@@ -3,32 +3,24 @@ import * as nodePath from "node:path";
 import * as vscode from "vscode";
 import { agentFileDir, agentFilePath } from "../crit/agentFiles";
 import { type AgentPrompt, agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
-import {
-  type CritFailure,
-  commentArgs,
-  describeFailure,
-  nodeExec,
-  relativePath,
-  runCrit,
-  runStatus,
-} from "../crit/cli";
+import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
 import { callDaemon } from "../crit/daemon";
 import { detectBase } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
-import { critTimestamp, daemonEditRequest, editBody, locateComment } from "../crit/reviewEdit";
+import { daemonFinishRequest, parseFinish } from "../crit/reviewEdit";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
-import { rewriteReview } from "../crit/reviewWrite";
 import { BaseQuickDiff, gitPath } from "../editor/baseDiff";
-import { breadcrumb, type MementoLike } from "../editor/storyWalk";
-import { ChangesTracker } from "./changesTracker";
-import { StorySession, type StoryView } from "./storySession";
-
-export type { WalkOutcome } from "./storySession";
-
 import { CommentThreads, type ThreadSummary, type ThreadsView } from "../editor/comments";
 import type { ReviewState } from "../editor/statusText";
 import type { ResolvedStory } from "../editor/storyTreeModel";
+import { breadcrumb, type MementoLike } from "../editor/storyWalk";
+import { ChangesTracker } from "./changesTracker";
+import { CommentWriter, type Loaded } from "./commentWriter";
+import { StorySession, type StoryView } from "./storySession";
+
+export type { AddCommentOutcome, CommentChangeOutcome, ReplyOutcome } from "./commentWriter";
+export type { WalkOutcome } from "./storySession";
 
 export type WatchFailure = CritFailure | { readonly kind: "no-review"; readonly reviewFile: string | null };
 
@@ -40,11 +32,6 @@ export type DumpReviewOutcome =
   | { readonly kind: "ok"; readonly reviewFile: string; readonly review: ReviewFile }
   | WatchFailure;
 
-export type AddCommentOutcome =
-  | { readonly kind: "ok"; readonly path: string; readonly startLine: number; readonly endLine: number }
-  | { readonly kind: "outside-workspace" }
-  | CritFailure;
-
 export type AuthorStoryOutcome =
   | { readonly kind: "ok"; readonly agentCommand: string; readonly prompt: string; readonly storyPath: string }
   | CritFailure;
@@ -55,46 +42,31 @@ export type AddressOutcome =
   | { readonly kind: "unknown-thread" }
   | WatchFailure;
 
-export type ReplyOutcome =
-  | { readonly kind: "ok"; readonly id: string; readonly resolve: boolean }
-  | { readonly kind: "unknown-thread" }
-  | CritFailure;
-
-export type EditOutcome =
-  | { readonly kind: "ok"; readonly id: string; readonly via: "daemon" | "file" }
-  | { readonly kind: "unknown-comment" }
+export type FinishOutcome =
+  | { readonly kind: "ok"; readonly approved: boolean }
+  | { readonly kind: "no-session" }
   | CritFailure;
 
 type Watch = { readonly store: ReviewStore; readonly subscriptions: readonly { dispose(): void }[] };
 
-type Loaded = { readonly store: ReviewStore; readonly review: ReviewFile };
-
-function pendingKey(path: string, startLine: number, endLine: number): string {
-  return `${path}:${startLine}-${endLine}`;
-}
-
-// shown while crit comment runs; the store's next render replaces it
-function pendingComment(body: string): vscode.Comment {
-  return {
-    body: new vscode.MarkdownString(body),
-    mode: vscode.CommentMode.Preview,
-    author: { name: "you" },
-    label: "sending",
-  };
-}
-
+/** One folder's crit state: the watched review, its gutter threads, story, changes and sessions. */
 export class CritWorkspace implements vscode.Disposable {
   readonly threads: ThreadsView;
+  readonly comments: CommentWriter;
+  readonly story: StoryView;
+  readonly onDidChangeChanges: vscode.Event<readonly Hunk[] | undefined>;
   private readonly allThreads: CommentThreads;
   private readonly quickDiff: BaseQuickDiff;
-  private readonly pending = new Map<string, vscode.CommentThread>();
   private readonly stateEmitter = new vscode.EventEmitter<ReviewState>();
   readonly onDidChangeState = this.stateEmitter.event;
   private readonly session: StorySession;
-  readonly story: StoryView;
   private readonly changeTracker: ChangesTracker;
-  readonly onDidChangeChanges: vscode.Event<readonly Hunk[] | undefined>;
+  private readonly authoredEmitter = new vscode.EventEmitter<ResolvedStory>();
+  readonly onDidAuthorStory = this.authoredEmitter.event;
+  private authoring = false;
+  private detectedBase: string | undefined;
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
+  private waitingSinceRound: number | undefined;
   private watch: Watch | undefined;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -111,12 +83,28 @@ export class CritWorkspace implements vscode.Disposable {
     this.story = this.session;
     this.changeTracker = new ChangesTracker(folder.uri.fsPath);
     this.onDidChangeChanges = this.changeTracker.onDidChange;
+    this.comments = new CommentWriter({
+      folder,
+      threads: this.allThreads,
+      critPath: () => this.critPath,
+      load: () => this.loadReview(),
+      session: (reviewFile) => this.liveSession(reviewFile),
+      refresh: async () => {
+        const store = await this.ensureWatch();
+        if (!("kind" in store)) await store.refresh();
+      },
+      log: (text) => this.log(text),
+    });
     this.session.onDidChange((story) => {
       if (story !== undefined && this.authoring) {
         this.authoring = false;
         this.authoredEmitter.fire(story);
       }
     });
+  }
+
+  get critPath(): string {
+    return vscode.workspace.getConfiguration("crit", this.folder).get<string>("path", "crit");
   }
 
   private get agentCommand(): string {
@@ -127,25 +115,12 @@ export class CritWorkspace implements vscode.Disposable {
     return this.quickDiff.baseRef;
   }
 
-  private detectedBase: string | undefined;
-
-  private async refreshDetectedBase(): Promise<void> {
-    const preferredBranch = vscode.workspace.getConfiguration("crit", this.folder).get<string>("baseBranch", "");
-    this.detectedBase = await detectBase({
-      exec: nodeExec,
-      gitPath: gitPath(),
-      cwd: this.folder.uri.fsPath,
-      preferredBranch,
-    });
-  }
-
-  private applyBase(reviewBase: string | undefined): void {
-    this.quickDiff.setBase(reviewBase !== undefined && reviewBase !== "" ? reviewBase : this.detectedBase);
-    void this.refreshChanges();
-  }
-
   get changes(): readonly Hunk[] | undefined {
     return this.changeTracker.current;
+  }
+
+  get review(): ReviewFile | undefined {
+    return this.watch?.store.review;
   }
 
   /** Recomputes the branch diff against the current base. */
@@ -155,14 +130,6 @@ export class CritWorkspace implements vscode.Disposable {
 
   originalUri(uri: vscode.Uri): vscode.Uri | undefined {
     return this.quickDiff.originalUri(uri);
-  }
-
-  get critPath(): string {
-    return vscode.workspace.getConfiguration("crit", this.folder).get<string>("path", "crit");
-  }
-
-  get review(): ReviewFile | undefined {
-    return this.watch?.store.review;
   }
 
   reanchor(document: vscode.TextDocument): void {
@@ -180,6 +147,7 @@ export class CritWorkspace implements vscode.Disposable {
       open,
       resolved: review.comments.length - open,
       ...(stop === undefined ? {} : { story: breadcrumb(stop) }),
+      ...(this.waitingSinceRound === review.reviewRound ? { waiting: true } : {}),
     };
   }
 
@@ -208,34 +176,6 @@ export class CritWorkspace implements vscode.Disposable {
     );
     return { kind: "ok", reviewFile: store.reviewFile, review };
   }
-
-  async addComment(
-    uri: vscode.Uri,
-    range: vscode.Range,
-    body: string,
-    placeholder?: vscode.CommentThread,
-  ): Promise<AddCommentOutcome> {
-    const path = this.relativeTo(uri);
-    if (path === undefined) {
-      placeholder?.dispose();
-      return { kind: "outside-workspace" };
-    }
-    const startLine = range.start.line + 1;
-    const endLine = Math.max(startLine, range.end.line + 1);
-    const key = pendingKey(path, startLine, endLine);
-    if (placeholder) this.showPlaceholder(key, placeholder, body);
-
-    const failure = await this.runComment(commentArgs({ body, path, startLine, endLine }), "comment");
-    if (failure !== undefined) {
-      this.clearPlaceholder(key);
-      return failure;
-    }
-    return { kind: "ok", path, startLine, endLine };
-  }
-
-  private readonly authoredEmitter = new vscode.EventEmitter<ResolvedStory>();
-  readonly onDidAuthorStory = this.authoredEmitter.event;
-  private authoring = false;
 
   async authorStoryCommand(): Promise<AuthorStoryOutcome> {
     const cwd = this.folder.uri.fsPath;
@@ -275,35 +215,23 @@ export class CritWorkspace implements vscode.Disposable {
     return { kind: "ok", agentCommand: this.agentCommand, prompt: built.prompt, ids: built.ids };
   }
 
-  reply(thread: vscode.CommentThread, body: string, resolve: boolean): Promise<ReplyOutcome> {
-    const target = this.allThreads.identify(thread);
-    if (target === undefined) return Promise.resolve({ kind: "unknown-thread" });
-    return this.replyTo(target.id, target.path, body, resolve);
-  }
-
-  replyById(id: string, body: string, resolve: boolean): Promise<ReplyOutcome> {
-    const path = this.allThreads.pathOf(id);
-    if (path === undefined) return Promise.resolve({ kind: "unknown-thread" });
-    return this.replyTo(id, path, body, resolve);
-  }
-
-  // no CLI for edits: a live session takes it over its API, else the file is rewritten (DESIGN.md §6)
-  async editComment(id: string, body: string): Promise<EditOutcome> {
+  /** Finishing is a session action: the daemon computes approval and unblocks the agent's `crit`. */
+  async finishReview(): Promise<FinishOutcome> {
     const loaded = await this.loadReview();
-    if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "unknown-comment" } : loaded;
-    const location = locateComment(loaded.review, id);
-    if (location === undefined) return { kind: "unknown-comment" };
-    const session = this.sessions.find((s) => s.reviewFile === loaded.store.reviewFile);
-    const outcome =
-      session === undefined
-        ? await rewriteReview(loaded.store.reviewFile, (text) => editBody(text, id, body, critTimestamp()))
-        : await callDaemon(session, daemonEditRequest(location, body));
-    if (outcome.kind === "failed") {
-      this.log(`crit edit ${id} failed: ${outcome.message}`);
-      return outcome;
+    if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "no-session" } : loaded;
+    const session = this.liveSession(loaded.store.reviewFile);
+    if (session === undefined) return { kind: "no-session" };
+    const answer = await callDaemon(session, daemonFinishRequest());
+    if (answer.kind === "failed") {
+      this.log(`crit finish failed: ${answer.message}`);
+      return answer;
     }
+    const approved = parseFinish(answer.body);
+    if (approved === undefined) return { kind: "failed", message: "crit finish answered without an approval" };
+    this.waitingSinceRound = approved ? undefined : loaded.review.reviewRound;
     await loaded.store.refresh();
-    return { kind: "ok", id, via: session === undefined ? "file" : "daemon" };
+    this.stateEmitter.fire(this.state());
+    return { kind: "ok", approved };
   }
 
   dispose(): void {
@@ -316,28 +244,8 @@ export class CritWorkspace implements vscode.Disposable {
     this.changeTracker.dispose();
   }
 
-  private async replyTo(id: string, path: string, body: string, resolve: boolean): Promise<ReplyOutcome> {
-    const thread = this.allThreads.threadOf(id);
-    const pending = pendingComment(body);
-    if (thread) thread.comments = [...thread.comments, pending];
-    const failure = await this.runComment(commentArgs({ body, path, replyTo: id, resolve }), "reply");
-    if (failure !== undefined) {
-      if (thread) thread.comments = thread.comments.filter((c) => c !== pending);
-      return failure;
-    }
-    return { kind: "ok", id, resolve };
-  }
-
-  // runs `crit comment …` and refreshes the store; the refresh re-renders the thread with crit's copy
-  private async runComment(args: readonly string[], what: string): Promise<CritFailure | undefined> {
-    const run = await runCrit({ critPath: this.critPath, cwd: this.folder.uri.fsPath, args });
-    if (run.kind !== "ok") {
-      this.log(`crit ${what} failed: ${describeFailure(run)}`);
-      return run;
-    }
-    const store = await this.ensureWatch();
-    if (!("kind" in store)) await store.refresh();
-    return undefined;
+  private liveSession(reviewFile: string): { readonly port: number } | undefined {
+    return this.sessions.find((s) => s.reviewFile === reviewFile);
   }
 
   private relativeTo(uri: vscode.Uri): string | undefined {
@@ -353,21 +261,19 @@ export class CritWorkspace implements vscode.Disposable {
     return { store, review };
   }
 
-  private showPlaceholder(key: string, thread: vscode.CommentThread, body: string): void {
-    thread.comments = [
-      {
-        body: new vscode.MarkdownString(body),
-        mode: vscode.CommentMode.Preview,
-        author: { name: "you" },
-        label: "sending",
-      },
-    ];
-    this.pending.set(key, thread);
+  private async refreshDetectedBase(): Promise<void> {
+    const preferredBranch = vscode.workspace.getConfiguration("crit", this.folder).get<string>("baseBranch", "");
+    this.detectedBase = await detectBase({
+      exec: nodeExec,
+      gitPath: gitPath(),
+      cwd: this.folder.uri.fsPath,
+      preferredBranch,
+    });
   }
 
-  private clearPlaceholder(key: string): void {
-    this.pending.get(key)?.dispose();
-    this.pending.delete(key);
+  private applyBase(reviewBase: string | undefined): void {
+    this.quickDiff.setBase(reviewBase !== undefined && reviewBase !== "" ? reviewBase : this.detectedBase);
+    void this.refreshChanges();
   }
 
   private async resolveWatch(): Promise<WatchFailure | ReviewStore> {
@@ -397,7 +303,7 @@ export class CritWorkspace implements vscode.Disposable {
         this.allThreads.apply(this.folder.uri, change.diff);
         this.allThreads.reanchorOpenDocuments();
         for (const added of change.diff.added) {
-          if (added.path !== undefined) this.clearPlaceholder(pendingKey(added.path, added.startLine, added.endLine));
+          if (added.path !== undefined) this.comments.settle(added.path, added.startLine, added.endLine);
         }
         this.stateEmitter.fire(this.state());
         void this.session.refresh(change.review, reviewFile, this.detectedBase);
@@ -419,7 +325,7 @@ export class CritWorkspace implements vscode.Disposable {
     this.watch = undefined;
     this.quickDiff.setBase(this.detectedBase);
     this.allThreads.clear();
-    for (const key of [...this.pending.keys()]) this.clearPlaceholder(key);
+    this.comments.clear();
   }
 
   private log(text: string): void {

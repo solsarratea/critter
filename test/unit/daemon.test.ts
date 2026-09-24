@@ -21,6 +21,7 @@ suite("callDaemon", () => {
           contentType: req.headers["content-type"],
         };
         if (req.url?.includes("c_missing")) res.writeHead(404).end("Comment not found\n");
+        else if (req.method === "DELETE") res.writeHead(204).end();
         else res.writeHead(200, { "content-type": "application/json" }).end('{"id":"c_1"}\n');
       });
     });
@@ -41,6 +42,10 @@ suite("callDaemon", () => {
       body: '{"body":"x"}',
       contentType: "application/json",
     });
+    const deleted = await callDaemon({ port }, { method: "DELETE", path: "/api/comment/c_1?path=a.ts", body: "" });
+    assert.deepEqual(deleted, { kind: "ok", body: "" });
+    assert.equal(seen.method, "DELETE");
+    assert.equal(seen.contentType, undefined, "no content type without a body");
   });
 
   test("reports a non-2xx answer and a refused connection as failures, never throws", async () => {

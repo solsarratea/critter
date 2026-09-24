@@ -169,6 +169,7 @@ function render(thread: vscode.CommentThread, model: ThreadModel, previous: Thre
   thread.comments = model.items.map((item) => toComment(item, thread));
   thread.label = model.label;
   thread.state = model.resolved ? vscode.CommentThreadState.Resolved : vscode.CommentThreadState.Unresolved;
+  thread.contextValue = model.resolved ? "resolved" : "unresolved";
   if (previous === undefined || previous.resolved !== model.resolved) {
     thread.collapsibleState = model.resolved
       ? vscode.CommentThreadCollapsibleState.Collapsed

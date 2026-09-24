@@ -72,6 +72,34 @@
         "icon": "$(edit)"
       },
       {
+        "command": "crit.deleteComment",
+        "title": "Delete Comment",
+        "category": "Crit",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "crit.resolve",
+        "title": "Resolve",
+        "category": "Crit",
+        "icon": "$(check)"
+      },
+      {
+        "command": "crit.unresolve",
+        "title": "Unresolve",
+        "category": "Crit",
+        "icon": "$(debug-restart)"
+      },
+      {
+        "command": "crit.finishReview",
+        "title": "Finish Review",
+        "category": "Crit"
+      },
+      {
+        "command": "crit.startReview",
+        "title": "Start Review",
+        "category": "Crit"
+      },
+      {
         "command": "crit.saveComment",
         "title": "Save",
         "category": "Crit"
@@ -197,6 +225,18 @@
           "when": "false"
         },
         {
+          "command": "crit.deleteComment",
+          "when": "false"
+        },
+        {
+          "command": "crit.resolve",
+          "when": "false"
+        },
+        {
+          "command": "crit.unresolve",
+          "when": "false"
+        },
+        {
           "command": "crit.cancelEditComment",
           "when": "false"
         },
@@ -233,7 +273,12 @@
       "comments/comment/title": [
         {
           "command": "crit.editComment",
-          "group": "inline",
+          "group": "inline@1",
+          "when": "commentController == crit && comment == editable"
+        },
+        {
+          "command": "crit.deleteComment",
+          "group": "inline@2",
           "when": "commentController == crit && comment == editable"
         }
       ],
@@ -251,8 +296,18 @@
       ],
       "comments/commentThread/title": [
         {
+          "command": "crit.resolve",
+          "group": "inline@1",
+          "when": "commentController == crit && commentThread == unresolved"
+        },
+        {
+          "command": "crit.unresolve",
+          "group": "inline@1",
+          "when": "commentController == crit && commentThread == resolved"
+        },
+        {
           "command": "crit.askAgent",
-          "group": "inline",
+          "group": "inline@2",
           "when": "commentController == crit && !commentThreadIsEmpty"
         }
       ],
@@ -341,9 +396,9 @@
     "package": "npm run typecheck && npm run build && node -e \"require('fs').mkdirSync('build',{recursive:true})\" && vsce package --no-dependencies --out build/",
     "vscode:prepublish": "npm run build",
     "test:unit": "npm run compile && mocha --ui tdd 'out/test/unit/**/*.test.js'",
-    "test:e2e": "npm run build && npm run compile && node out/test/e2e/runTest.js",
     "test:smoke": "npm run compile && node out/scripts/smoke.js",
-    "test": "npm run test:unit && npm run test:e2e && npm run test:smoke",
+    "check:editor": "npm run build && npm run compile && node out/test/e2e/runTest.js",
+    "test": "npm run test:unit && npm run test:smoke",
     "knip": "knip",
     "lint": "biome check . && npm run knip",
     "format": "biome format --write .",
@@ -355,7 +410,7 @@
     "@types/mocha": "10.0.10",
     "@types/node": "20.19.43",
     "@types/vscode": "1.90.0",
-    "@vscode/test-electron": "3.1.0",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "4.0.0",
     "esbuild": "0.28.2",
     "knip": "6.37.0",

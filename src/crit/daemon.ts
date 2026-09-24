@@ -15,7 +15,10 @@ export function callDaemon(endpoint: { readonly port: number }, request: DaemonR
         port: endpoint.port,
         path: request.path,
         method: request.method,
-        headers: { "content-type": "application/json", "content-length": Buffer.byteLength(request.body) },
+        headers: {
+          ...(request.body === "" ? {} : { "content-type": "application/json" }),
+          "content-length": Buffer.byteLength(request.body),
+        },
         timeout: TIMEOUT_MS,
       },
       (res) => {

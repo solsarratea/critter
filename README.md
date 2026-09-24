@@ -10,9 +10,14 @@ VSCodium.
   text after edits ("moved") or say "drifted" when it is gone.
 - Adds comments from the gutter ("+", then **Add Comment**), replies with **Reply** and
   **Reply & Resolve**, all written through `crit comment` with your git identity.
-- Edits any comment or reply in place (pencil on the comment, then **Save**): a running
-  crit session takes the change over its API, otherwise the review file is rewritten
-  atomically with every other field kept.
+- Edits or deletes any comment or reply in place (pencil or trash on the comment), and
+  resolves or reopens a thread from its title bar: a running crit session takes the
+  change over its API, otherwise the review file is rewritten atomically with every
+  other field kept.
+- Finishes the review from the status bar menu (**Finish review**) when a crit session
+  is running: crit computes approval and hands the comments to the waiting agent; the
+  status bar says "waiting for agent" until the next round lands. Without a session it
+  offers **Start review**, which runs `crit` in a terminal.
 - Lists every comment in a "Crit" view, review-level and file-level ones included;
   clicking one opens the file at its lines.
 - Lists every file the branch changed against the review base in a "Changes" view, with
@@ -96,19 +101,22 @@ does this same flow into a throwaway profile, so it passing means a checkpoint i
 
 ## Test
 
-All tests target VSCodium. The extension-host suite finds the editor through the
-`codium` command on PATH (enable it from VSCodium's command palette with "Shell
-Command: Install 'codium' command in PATH"). Set `CRIT_TEST_EDITOR` to the editor
-executable to override that.
+The test suite covers the editor-independent code in `src/crit/` and the pure view
+models in `src/editor/`; nothing in it opens an editor window.
 
 ```sh
-npm run test:unit    # parser and CLI wrapper, no editor needed
-npm run test:e2e     # extension-host tests inside VSCodium, throwaway profile
-                     # Mocha writes results.json plus a hook/test trace into the
-                     # profile; the runner trusts that file over the exit code and
-                     # retries once if the editor ends the run before Mocha finishes.
-                     # CRIT_TEST_KEEP=1 keeps the profile (with --log=trace) so its
-                     # logs can be read. Wrap in `timeout 480` on CI.
-npm run test:smoke   # scripts/smoke.ts: package the VSIX, install into a throwaway VSCodium profile
-npm test             # all three
+npm run test:unit    # parsers, CLI argv, review edits, daemon calls, view models
+npm run test:smoke   # scripts/smoke.ts: package the VSIX, install it into a throwaway VSCodium profile via the CLI
+npm test             # both
+```
+
+Behaviour that needs the editor (gutter threads, trees, terminals, commands) has an
+automated check for development, kept out of `npm test` because it opens a VSCodium
+window. It finds the editor through the `codium` command on PATH (enable it from
+VSCodium's command palette with "Shell Command: Install 'codium' command in PATH");
+`CRIT_TEST_EDITOR` overrides that.
+
+```sh
+npm run check:editor   # test/e2e: extension-host checks inside VSCodium, throwaway profile
+                       # CRIT_TEST_KEEP=1 keeps the profile (with --log=trace) for its logs
 ```

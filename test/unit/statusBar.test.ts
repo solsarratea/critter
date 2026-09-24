@@ -7,6 +7,10 @@ suite("statusText", () => {
       statusText({ kind: "review", round: 2, open: 3, resolved: 1 }),
       "$(comment-discussion) Crit · round 2 · 3 open",
     );
+    assert.equal(
+      statusText({ kind: "review", round: 2, open: 3, resolved: 1, waiting: true }),
+      "$(comment-discussion) Crit · round 2 · 3 open · waiting for agent",
+    );
   });
 
   test("names the other states", () => {
