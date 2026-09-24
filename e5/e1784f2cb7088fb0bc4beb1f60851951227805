@@ -1,0 +1,44 @@
+src/workspace/critWorkspace.ts
+  s_989f5d7b4c1184::t_992eeb0e59b586 29,49,53,87-88,107-108,169,228-229,231,260,275,279,285,311,320,323-332,335,339-340,397-398,421
+  s_989f5d7b4c1184::t_5b5c1135dd5a70 123,261
+src/editor/terminal.ts
+  s_989f5d7b4c1184::t_5b5c1135dd5a70 5-12,14,18-22,26-32,34,36,39,44
+  s_989f5d7b4c1184::t_992eeb0e59b586 2,4,25,38
+test/e2e/suite/agent.test.ts
+  s_989f5d7b4c1184::t_5b5c1135dd5a70 41,43-45
+  s_989f5d7b4c1184::t_992eeb0e59b586 6,37-39,56
+src/commands.ts
+  s_989f5d7b4c1184::t_992eeb0e59b586 2,19,64,112,117,168,173,222,249,253,255
+test/e2e/helpers.ts
+  s_989f5d7b4c1184::t_992eeb0e59b586 25-28
+README.md
+  s_989f5d7b4c1184::t_5b5c1135dd5a70 23-24,45
+  s_989f5d7b4c1184::t_4fe0bfcc88a284 81-96
+src/editor/comments.ts
+  s_989f5d7b4c1184::t_992eeb0e59b586 53-55,106-110
+  s_989f5d7b4c1184::t_1ad0cdca607244 111-112
+test/e2e/suite/storyAuthor.test.ts
+  s_989f5d7b4c1184::t_992eeb0e59b586 7,41,50
+test/e2e/suite/status.test.ts
+  s_989f5d7b4c1184::t_992eeb0e59b586 4
+package.json
+  s_989f5d7b4c1184::t_5b5c1135dd5a70 161-162
+src/api.ts
+  s_989f5d7b4c1184::t_992eeb0e59b586 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "e5e1784f2cb7088fb0bc4beb1f60851951227805",
+  "prompts": {},
+  "sessions": {
+    "s_989f5d7b4c1184": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acf8b5d8-25ea-4e94-929e-2b33064d2a1e",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
