@@ -1,0 +1,71 @@
+test/e2e/suite/edit.test.ts
+  s_989f5d7b4c1184::t_2fef0333fd756e 7-14,35,45-73
+  s_989f5d7b4c1184::t_0f6ba65dc649c3 74
+src/editor/statusText.ts
+  s_989f5d7b4c1184::t_ad098cf4d9ef8e 9-10,19,30
+src/editor/terminal.ts
+  s_989f5d7b4c1184::t_a32d9b0cd72792 11-18,41
+  s_989f5d7b4c1184::t_204baad0479496 31,38
+src/commands/index.ts
+  s_989f5d7b4c1184::t_70a86b38c69c69 1-30
+src/workspace/commentWriter.ts
+  s_989f5d7b4c1184::t_1c239374334846 1-208
+src/commands/story.ts
+  s_989f5d7b4c1184::t_70a86b38c69c69 1-94
+package.json
+  s_989f5d7b4c1184::t_6b54a8ec6556ab 413
+  s_989f5d7b4c1184::t_2fef0333fd756e 400
+  s_989f5d7b4c1184::t_f6de3390cd805a 401
+  s_989f5d7b4c1184::t_ad098cf4d9ef8e 74-101,227-238,276-281,298-307,310
+src/workspace/critWorkspace.ts
+  s_989f5d7b4c1184::t_1c239374334846 6,10,14-16,19,22,52,55-57,64-67,86-97,106-109,122-123,222,247-248,264-271,274-276,306,328
+  s_989f5d7b4c1184::t_ad098cf4d9ef8e 45-47,69,150,218-219,221,223-227,229-231,233-234
+  s_989f5d7b4c1184::t_932bb3745c9a12 124-125
+test/unit/daemon.test.ts
+  s_989f5d7b4c1184::t_1b928b472bd320 24,45-48
+test/unit/statusBar.test.ts
+  s_989f5d7b4c1184::t_f3ece00a9af0c9 10-13
+src/crit/daemon.ts
+  s_989f5d7b4c1184::t_ad098cf4d9ef8e 18-21
+test/unit/reviewEdit.test.ts
+  s_989f5d7b4c1184::t_1b928b472bd320 2-12,41-89
+src/commands/diff.ts
+  s_989f5d7b4c1184::t_70a86b38c69c69 1-51
+README.md
+  s_989f5d7b4c1184::t_2fef0333fd756e 104-105,111-121
+  s_989f5d7b4c1184::t_a0f92b1125abdc 13-20
+  s_989f5d7b4c1184::t_f6de3390cd805a 108-110
+src/commands/review.ts
+  s_989f5d7b4c1184::t_70a86b38c69c69 2-10,13-19,22,24-32,34-35,46-47,62-80
+src/api.ts
+  s_989f5d7b4c1184::t_ad098cf4d9ef8e 11,24,49,51
+  s_989f5d7b4c1184::t_70a86b38c69c69 44,46-48,50
+  s_989f5d7b4c1184::t_204baad0479496 9,21-23
+src/commands/deps.ts
+  s_989f5d7b4c1184::t_70a86b38c69c69 1-11
+src/editor/comments.ts
+  s_989f5d7b4c1184::t_ad098cf4d9ef8e 172
+src/crit/reviewEdit.ts
+  s_989f5d7b4c1184::t_ad098cf4d9ef8e 20,25-27,35-61,69-101,109-114,120-141
+src/commands/comments.ts
+  s_989f5d7b4c1184::t_70a86b38c69c69 1-104,108-116
+  s_989f5d7b4c1184::t_0d6b343a1f80e1 105-107
+package-lock.json
+  s_989f5d7b4c1184::t_2240700f2aecd4 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "76e01096c129cd5452c51745c139b4960a585521",
+  "prompts": {},
+  "sessions": {
+    "s_989f5d7b4c1184": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acf8b5d8-25ea-4e94-929e-2b33064d2a1e",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
