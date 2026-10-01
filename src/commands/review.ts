@@ -15,8 +15,9 @@ export function reviewCommands({ registry, output }: CommandDeps): {
   actions: ReviewActions;
   disposables: vscode.Disposable[];
 } {
+  // --no-open: the review happens in the editor, crit's browser UI stays closed
   const startReview = (ws: CritWorkspace): void => {
-    openTerminal("crit", ws.folder, shellQuote(ws.critPath));
+    openTerminal("crit", ws.folder, `${shellQuote(ws.critPath)} --no-open`);
   };
 
   const finishReview: ReviewActions["finishReview"] = () =>
