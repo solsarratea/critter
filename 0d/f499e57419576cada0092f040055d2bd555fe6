@@ -1,0 +1,24 @@
+src/commands/review.ts
+  s_50574ea4c8706c::t_cb95bb1f154ca4 18,20
+README.md
+  s_50574ea4c8706c::t_680a20679d7c46 9-23,25-31,58-75
+  s_50574ea4c8706c::t_794724c30a9f38 32-57
+  s_50574ea4c8706c::t_b602bad14bc46f 8
+  s_50574ea4c8706c::t_24dc7947da72bd 76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "0df499e57419576cada0092f040055d2bd555fe6",
+  "prompts": {},
+  "sessions": {
+    "s_50574ea4c8706c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "852b2bae-ab07-4181-b83c-fba0c7358c35",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
