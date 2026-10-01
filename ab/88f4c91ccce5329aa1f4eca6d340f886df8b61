@@ -1,0 +1,74 @@
+src/commands/story.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 2,19,24,59
+test/unit/storyTreeModel.test.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 4
+package.json
+  s_989f5d7b4c1184::t_01f73928810ee7 6,403-408,410,412-413
+  s_989f5d7b4c1184::t_18bdf9c17246ce 7,12
+  s_989f5d7b4c1184::t_9cbfe993c6beba 8-11
+src/ui/editorUi.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 1-68
+README.md
+  s_989f5d7b4c1184::t_01f73928810ee7 57-65,82,93,99,108-110,114,120
+src/editor/storyWalk.ts
+  s_989f5d7b4c1184::t_f03673458720cc 2
+src/workspace/commentWriter.ts
+  s_989f5d7b4c1184::t_01f73928810ee7 27,49,79-81
+test/unit/statusBar.test.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 2
+test/unit/commentsTreeModel.test.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 3
+src/workspace/critWorkspace.ts
+  s_989f5d7b4c1184::t_fbee3113b507ec 13,58,79-80,112,116,125,129,237,271,321
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 16-17
+  s_989f5d7b4c1184::t_01f73928810ee7 14,57,77
+src/ui/storyMarkdown.ts
+  s_989f5d7b4c1184::t_f03673458720cc 1-64
+test/unit/storyMarkdown.test.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 4-5
+src/extension.ts
+  s_989f5d7b4c1184::t_f03673458720cc 6-7
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 17,22-23,28,43,49,52-53
+src/workspace/storySession.ts
+  s_989f5d7b4c1184::t_f03673458720cc 17-18
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 30
+src/editor/baseDiff.ts
+  s_989f5d7b4c1184::t_fbee3113b507ec 4,6-7,52-55,57-58,60-61,77-81,84-106,117
+src/editor/commentRenderer.ts
+  s_989f5d7b4c1184::t_01f73928810ee7 1-198
+test/unit/storyWalk.test.ts
+  s_989f5d7b4c1184::t_f03673458720cc 4
+src/commands/index.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 16,18
+src/commands/deps.ts
+  s_989f5d7b4c1184::t_f03673458720cc 3
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 9
+src/api.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 4,40,52,57-58,63
+  s_989f5d7b4c1184::t_01f73928810ee7 3
+  s_989f5d7b4c1184::t_f03673458720cc 5
+scripts/smoke.ts
+  s_989f5d7b4c1184::t_01f73928810ee7 39
+src/commands/comments.ts
+  s_989f5d7b4c1184::t_01f73928810ee7 3
+test/unit/changesTreeModel.test.ts
+  s_989f5d7b4c1184::t_1d8fa82ce20d39 4
+pnpm-lock.yaml
+  s_989f5d7b4c1184::t_20ca1bba9635a4 1-2467
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "ab88f4c91ccce5329aa1f4eca6d340f886df8b61",
+  "prompts": {},
+  "sessions": {
+    "s_989f5d7b4c1184": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acf8b5d8-25ea-4e94-929e-2b33064d2a1e",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
