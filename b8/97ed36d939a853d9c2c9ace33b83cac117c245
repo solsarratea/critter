@@ -1,0 +1,52 @@
+LICENSE
+  s_2cf6e56091427a::t_b0b0b739a83945 3
+scripts/smoke.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 61
+src/editor/ui/statusText.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 15,17,19,26,28,30
+src/commands/story.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 36,39,50,67
+src/editor/terminal.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 39
+test/unit/statusBar.test.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 8,13-14
+src/extension.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 13-14
+src/commands/review.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 20,22
+src/workspace/registry.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 73,124,138
+src/commands/comments.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 22,30
+test/e2e/runTest.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 83
+README.md
+  s_2cf6e56091427a::t_bdc383f0502d32 1,10,22,45,56,66,100,108,126-127
+src/commands/diff.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 21
+test/e2e/suite/status.test.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 20
+package.json
+  s_2cf6e56091427a::t_b0b0b739a83945 2
+  s_2cf6e56091427a::t_bdc383f0502d32 3-4,45,50,55,60,66,72,78,84,90,96,102,107,112,117,122,127,133,138,143,148,153,159,165,170,335,346,352,359,420
+src/editor/baseDiff.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 67
+src/editor/ui/statusBar.ts
+  s_2cf6e56091427a::t_bdc383f0502d32 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "b897ed36d939a853d9c2c9ace33b83cac117c245",
+  "prompts": {},
+  "sessions": {
+    "s_2cf6e56091427a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69ee1209-f0b8-4319-b9ef-3f0d1543002f",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
