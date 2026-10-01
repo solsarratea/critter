@@ -54,15 +54,15 @@ VSCodium.
 ## Develop
 
 ```sh
-npm install
-npm run build        # esbuild CLI: bundle src/ to dist/extension.js (CommonJS, vscode external)
-npm run typecheck
-npm run knip         # unused files, exports and dependencies across the project
-npm run lint         # biome check (format + lint rules), then npm run knip
-npm run lint:fix     # apply biome's safe fixes and formatting, then knip
-npm run format       # formatting only
-npm run check        # typecheck + lint
-npm run package      # build/crit-review-<version>.vsix
+pnpm install
+pnpm run build        # esbuild CLI: bundle src/ to dist/extension.js (CommonJS, vscode external)
+pnpm run typecheck
+pnpm run knip         # unused files, exports and dependencies across the project
+pnpm run lint         # biome check (format + lint rules), then pnpm run knip
+pnpm run lint:fix     # apply biome's safe fixes and formatting, then knip
+pnpm run format       # formatting only
+pnpm run check        # typecheck + lint
+pnpm run package      # build/crit-review-<version>.vsix
 ```
 
 Formatting and lint conventions live in `biome.json`: two-space indent, 120 columns,
@@ -79,7 +79,7 @@ Both are read by the editor, not by the build.
 - `launch.json` defines what F5 does: start an Extension Development Host with this
   folder as the extension, map breakpoints in `src/` to `dist/` through source maps,
   and run the build task first.
-- `tasks.json` defines that build task, `npm run build`, with the esbuild problem
+- `tasks.json` defines that build task, `pnpm run build`, with the esbuild problem
   matcher so build errors appear in the Problems panel. Without it F5 would launch
   stale code.
 
@@ -90,13 +90,13 @@ VSIX into your normal VSCodium profile. The installed copy is independent of the
 checkout, so you can keep changing the source without touching it.
 
 ```sh
-npm run package                                        # typecheck, bundle, write build/crit-review-<version>.vsix
+pnpm run package                                        # typecheck, bundle, write build/crit-review-<version>.vsix
 codium --install-extension build/crit-review-0.1.0.vsix
 ```
 
 Reload the window afterwards. For the next checkpoint bump `version` in `package.json`
 first: VSCodium does not replace an installed extension with one of the same version.
-Installing the new VSIX over the old one is the whole upgrade. `npm run test:smoke`
+Installing the new VSIX over the old one is the whole upgrade. `pnpm run test:smoke`
 does this same flow into a throwaway profile, so it passing means a checkpoint installs.
 
 ## Test
@@ -105,18 +105,18 @@ The test suite covers the editor-independent code in `src/crit/` and the pure vi
 models in `src/editor/`; nothing in it opens an editor window.
 
 ```sh
-npm run test:unit    # parsers, CLI argv, review edits, daemon calls, view models
-npm run test:smoke   # scripts/smoke.ts: package the VSIX, install it into a throwaway VSCodium profile via the CLI
-npm test             # both
+pnpm run test:unit    # parsers, CLI argv, review edits, daemon calls, view models
+pnpm run test:smoke   # scripts/smoke.ts: package the VSIX, install it into a throwaway VSCodium profile via the CLI
+pnpm test            # both
 ```
 
 Behaviour that needs the editor (gutter threads, trees, terminals, commands) has an
-automated check for development, kept out of `npm test` because it opens a VSCodium
+automated check for development, kept out of `pnpm test` because it opens a VSCodium
 window. It finds the editor through the `codium` command on PATH (enable it from
 VSCodium's command palette with "Shell Command: Install 'codium' command in PATH");
 `CRIT_TEST_EDITOR` overrides that.
 
 ```sh
-npm run check:editor   # test/e2e: extension-host checks inside VSCodium, throwaway profile
+pnpm run check:editor   # test/e2e: extension-host checks inside VSCodium, throwaway profile
                        # CRIT_TEST_KEEP=1 keeps the profile (with --log=trace) for its logs
 ```

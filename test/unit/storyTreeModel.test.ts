@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { parseReview } from "../../src/crit/reviewFile";
 import { parseStory } from "../../src/crit/story";
-import { type ResolvedStory, storyTreeModel } from "../../src/editor/storyTreeModel";
+import { type ResolvedStory, storyTreeModel } from "../../src/ui/storyTreeModel";
 import { fixtureText } from "../helpers/main";
 
 function resolved(overrides: Partial<ResolvedStory> = {}): ResolvedStory {

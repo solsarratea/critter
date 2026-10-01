@@ -1,5 +1,5 @@
+import type { WalkStop } from "../editor/storyWalk";
 import type { ResolvedHunk, ResolvedStory } from "./storyTreeModel";
-import type { WalkStop } from "./storyWalk";
 
 export interface StoryMarkdownOptions {
   readonly readChapters: ReadonlySet<string>;

@@ -10,12 +10,11 @@ import type { Hunk } from "../crit/hunkIndex";
 import { daemonFinishRequest, parseFinish } from "../crit/reviewEdit";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
-import { BaseQuickDiff, gitPath } from "../editor/baseDiff";
-import { CommentThreads, type ThreadSummary, type ThreadsView } from "../editor/comments";
-import type { ReviewState } from "../editor/statusText";
-import type { ResolvedStory } from "../editor/storyTreeModel";
+import { BaseDiff, gitPath } from "../editor/baseDiff";
+import { CommentRenderer, type ThreadSummary, type ThreadsView } from "../editor/commentRenderer";
 import { breadcrumb, type MementoLike } from "../editor/storyWalk";
-import { ChangesTracker } from "./changesTracker";
+import type { ReviewState } from "../ui/statusText";
+import type { ResolvedStory } from "../ui/storyTreeModel";
 import { CommentWriter, type Loaded } from "./commentWriter";
 import { StorySession, type StoryView } from "./storySession";
 
@@ -55,12 +54,11 @@ export class CritWorkspace implements vscode.Disposable {
   readonly comments: CommentWriter;
   readonly story: StoryView;
   readonly onDidChangeChanges: vscode.Event<readonly Hunk[] | undefined>;
-  private readonly allThreads: CommentThreads;
-  private readonly quickDiff: BaseQuickDiff;
+  private readonly allThreads: CommentRenderer;
+  private readonly base: BaseDiff;
   private readonly stateEmitter = new vscode.EventEmitter<ReviewState>();
   readonly onDidChangeState = this.stateEmitter.event;
   private readonly session: StorySession;
-  private readonly changeTracker: ChangesTracker;
   private readonly authoredEmitter = new vscode.EventEmitter<ResolvedStory>();
   readonly onDidAuthorStory = this.authoredEmitter.event;
   private authoring = false;
@@ -76,13 +74,12 @@ export class CritWorkspace implements vscode.Disposable {
     controller: vscode.CommentController,
     memento: MementoLike,
   ) {
-    this.allThreads = new CommentThreads(controller);
+    this.allThreads = new CommentRenderer(controller);
     this.threads = this.allThreads;
-    this.quickDiff = new BaseQuickDiff(folder, (uri) => this.relativeTo(uri));
+    this.base = new BaseDiff(folder, (uri) => this.relativeTo(uri));
+    this.onDidChangeChanges = this.base.onDidChange;
     this.session = new StorySession(folder, memento, (text) => this.log(text));
     this.story = this.session;
-    this.changeTracker = new ChangesTracker(folder.uri.fsPath);
-    this.onDidChangeChanges = this.changeTracker.onDidChange;
     this.comments = new CommentWriter({
       folder,
       threads: this.allThreads,
@@ -112,11 +109,11 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   get baseRef(): string | undefined {
-    return this.quickDiff.baseRef;
+    return this.base.baseRef;
   }
 
   get changes(): readonly Hunk[] | undefined {
-    return this.changeTracker.current;
+    return this.base.hunks;
   }
 
   get review(): ReviewFile | undefined {
@@ -125,11 +122,11 @@ export class CritWorkspace implements vscode.Disposable {
 
   /** Recomputes the branch diff against the current base. */
   refreshChanges(): Promise<void> {
-    return this.changeTracker.refresh(this.quickDiff.baseRef);
+    return this.base.refresh();
   }
 
   originalUri(uri: vscode.Uri): vscode.Uri | undefined {
-    return this.quickDiff.originalUri(uri);
+    return this.base.originalUri(uri);
   }
 
   reanchor(document: vscode.TextDocument): void {
@@ -237,11 +234,10 @@ export class CritWorkspace implements vscode.Disposable {
   dispose(): void {
     this.stopWatch();
     this.allThreads.dispose();
-    this.quickDiff.dispose();
+    this.base.dispose();
     this.stateEmitter.dispose();
     this.session.dispose();
     this.authoredEmitter.dispose();
-    this.changeTracker.dispose();
   }
 
   private liveSession(reviewFile: string): { readonly port: number } | undefined {
@@ -272,8 +268,7 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   private applyBase(reviewBase: string | undefined): void {
-    this.quickDiff.setBase(reviewBase !== undefined && reviewBase !== "" ? reviewBase : this.detectedBase);
-    void this.refreshChanges();
+    this.base.setBase(reviewBase !== undefined && reviewBase !== "" ? reviewBase : this.detectedBase);
   }
 
   private async resolveWatch(): Promise<WatchFailure | ReviewStore> {
@@ -323,7 +318,7 @@ export class CritWorkspace implements vscode.Disposable {
     for (const subscription of this.watch?.subscriptions ?? []) subscription.dispose();
     this.watch?.store.dispose();
     this.watch = undefined;
-    this.quickDiff.setBase(this.detectedBase);
+    this.base.setBase(this.detectedBase);
     this.allThreads.clear();
     this.comments.clear();
   }

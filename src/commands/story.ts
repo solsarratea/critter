@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { chapterOf } from "../editor/storyTreeModel";
+import { chapterOf } from "../ui/storyTreeModel";
 import type { AuthorStoryOutcome, WalkOutcome } from "../workspace/critWorkspace";
 import type { ContextFailure } from "../workspace/registry";
 import type { CommandDeps } from "./deps";
@@ -16,12 +16,12 @@ export interface StoryActions {
 }
 
 /** Story reading and authoring: preview, hunk walker, read marks, agent hand-off. */
-export function storyCommands({ registry, surfaces, agentTerminals }: CommandDeps): {
+export function storyCommands({ registry, ui, agentTerminals }: CommandDeps): {
   actions: StoryActions;
   disposables: vscode.Disposable[];
 } {
   const revealHunk = (uri: vscode.Uri, newStart: number, newLength: number): Promise<void> =>
-    surfaces.revealAndFlash(uri, newStart, newLength);
+    ui.revealAndFlash(uri, newStart, newLength);
 
   const walkStory: StoryActions["walkStory"] = (direction) =>
     registry.withWorkspace(undefined, async (ws) => {
@@ -56,7 +56,7 @@ export function storyCommands({ registry, surfaces, agentTerminals }: CommandDep
   const openStory: StoryActions["openStory"] = (options = {}) =>
     registry.withWorkspace(undefined, async (ws) => {
       if (ws.story.resolved !== undefined) {
-        await surfaces.showStoryPreview(ws);
+        await ui.showStoryPreview(ws);
         return { kind: "ok" as const };
       }
       if (!(await confirmAuthoring(options))) return { kind: "no-story" as const };

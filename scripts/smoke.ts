@@ -36,7 +36,7 @@ function main(): void {
   const vsix = path.join(root, "build", `${pkg.name}-${pkg.version}.vsix`);
   const cli = process.env["CRIT_TEST_CLI"] ?? "codium";
 
-  run("npm", ["run", "package"]);
+  run("pnpm", ["run", "package"]);
   if (!fs.existsSync(vsix)) throw new Error(`VSIX not produced at ${vsix}`);
 
   const listing = run("unzip", ["-Z1", vsix]).trim().split("\n").sort();

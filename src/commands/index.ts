@@ -13,9 +13,9 @@ export type Actions = DiffActions & CommentActions & StoryActions & ReviewAction
 
 /** Registers every command and editor listener; the returned actions back the extension API. */
 export function registerCommands(context: vscode.ExtensionContext, deps: CommandDeps): Actions {
-  const { registry, surfaces } = deps;
+  const { registry, ui } = deps;
   const refresh = (): void => {
-    surfaces.render(registry.active());
+    ui.render(registry.active());
   };
   const areas = [diffCommands(deps), commentCommands(deps), storyCommands(deps), reviewCommands(deps)] as const;
   context.subscriptions.push(

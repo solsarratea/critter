@@ -1,7 +1,10 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as vscode from "vscode";
+import { nodeExec } from "../crit/cli";
 import { decodeBaseQuery, encodeBaseQuery, isMissingAtRef, showArgs } from "../crit/gitBase";
+import { diffHunks } from "../crit/gitRepo";
+import type { Hunk } from "../crit/hunkIndex";
 
 export const BASE_SCHEME = "crit-base";
 
@@ -46,10 +49,16 @@ export class BaseContentProvider implements vscode.TextDocumentContentProvider {
   }
 }
 
-/** Per-folder quick diff: the editor paints gutter markers against the review base. */
-export class BaseQuickDiff implements vscode.Disposable {
+/** The working tree against one base commit, per folder. Two views of the same diff: the
+ *  editor's gutter markers (quick diff, computed by VS Code from `originalUri`) and the hunk
+ *  list (computed here with `git diff`) that the Changes view lists. */
+export class BaseDiff implements vscode.Disposable {
   private readonly sourceControl: vscode.SourceControl;
+  private readonly emitter = new vscode.EventEmitter<readonly Hunk[] | undefined>();
+  readonly onDidChange = this.emitter.event;
   private ref: string | undefined;
+  private current: readonly Hunk[] | undefined;
+  private key = "";
 
   constructor(
     private readonly folder: vscode.WorkspaceFolder,
@@ -65,11 +74,36 @@ export class BaseQuickDiff implements vscode.Disposable {
     return this.ref;
   }
 
+  get hunks(): readonly Hunk[] | undefined {
+    return this.current;
+  }
+
+  /** Moves the base and recomputes the hunks; the gutter follows because the provider is re-set. */
   setBase(ref: string | undefined): void {
     const next = ref === "" ? undefined : ref;
-    if (next === this.ref) return;
-    this.ref = next;
-    this.install(); // re-setting the provider makes the editor recompute its diffs
+    if (next !== this.ref) {
+      this.ref = next;
+      this.install(); // re-setting the provider makes the editor recompute its diffs
+    }
+    void this.refresh();
+  }
+
+  /** Recomputes the hunks against the current base; only the latest run lands. */
+  async refresh(): Promise<void> {
+    const base = this.ref;
+    if (base === undefined) {
+      if (this.current !== undefined) {
+        this.current = undefined;
+        this.emitter.fire(undefined);
+      }
+      return;
+    }
+    const key = `${base}:${Date.now()}`;
+    this.key = key;
+    const hunks = await diffHunks({ exec: nodeExec, gitPath: gitPath(), cwd: this.folder.uri.fsPath, base });
+    if (key !== this.key) return; // a newer run is in flight
+    this.current = hunks;
+    this.emitter.fire(hunks);
   }
 
   originalUri(uri: vscode.Uri): vscode.Uri | undefined {
@@ -80,6 +114,7 @@ export class BaseQuickDiff implements vscode.Disposable {
 
   dispose(): void {
     this.sourceControl.dispose();
+    this.emitter.dispose();
   }
 
   private install(): void {

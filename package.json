@@ -3,6 +3,13 @@
   "displayName": "Crit Review",
   "description": "Crit review comments and stories inside VSCodium.",
   "version": "0.1.0",
+  "packageManager": "pnpm@10.33.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@vscode/vsce-sign"
+    ]
+  },
   "publisher": "solchi",
   "license": "MIT",
   "private": true,
@@ -393,17 +400,17 @@
     "watch": "esbuild src/extension.ts --bundle --platform=node --target=node20 --format=cjs --external:vscode --outfile=dist/extension.js --sourcemap --watch",
     "typecheck": "tsc --noEmit -p .",
     "compile": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && tsc -p .",
-    "package": "npm run typecheck && npm run build && node -e \"require('fs').mkdirSync('build',{recursive:true})\" && vsce package --no-dependencies --out build/",
-    "vscode:prepublish": "npm run build",
-    "test:unit": "npm run compile && mocha --ui tdd 'out/test/unit/**/*.test.js'",
-    "test:smoke": "npm run compile && node out/scripts/smoke.js",
-    "check:editor": "npm run build && npm run compile && node out/test/e2e/runTest.js",
-    "test": "npm run test:unit && npm run test:smoke",
+    "package": "pnpm run typecheck && pnpm run build && node -e \"require('fs').mkdirSync('build',{recursive:true})\" && vsce package --no-dependencies --out build/",
+    "vscode:prepublish": "pnpm run build",
+    "test:unit": "pnpm run compile && mocha --ui tdd 'out/test/unit/**/*.test.js'",
+    "test:smoke": "pnpm run compile && node out/scripts/smoke.js",
+    "check:editor": "pnpm run build && pnpm run compile && node out/test/e2e/runTest.js",
+    "test": "pnpm run test:unit && pnpm run test:smoke",
     "knip": "knip",
-    "lint": "biome check . && npm run knip",
+    "lint": "biome check . && pnpm run knip",
     "format": "biome format --write .",
-    "lint:fix": "biome check --write . && npm run knip",
-    "check": "npm run typecheck && npm run lint"
+    "lint:fix": "biome check --write . && pnpm run knip",
+    "check": "pnpm run typecheck && pnpm run lint"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.14",

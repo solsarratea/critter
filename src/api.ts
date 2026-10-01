@@ -1,8 +1,8 @@
 import type * as vscode from "vscode";
 import type { Actions, OpenDiffOutcome, OpenStoryOutcome } from "./commands";
-import type { ThreadSummary } from "./editor/comments";
-import type { ResolvedStory } from "./editor/storyTreeModel";
-import type { Surfaces } from "./editor/surfaces";
+import type { ThreadSummary } from "./editor/commentRenderer";
+import type { EditorUI } from "./ui/editorUi";
+import type { ResolvedStory } from "./ui/storyTreeModel";
 import type {
   AddCommentOutcome,
   AddressOutcome,
@@ -37,7 +37,7 @@ export interface CritApi {
   openStory(options?: { author?: boolean }): Promise<OpenStoryOutcome | ContextFailure>;
 }
 
-export function createApi(registry: WorkspaceRegistry, surfaces: Surfaces, actions: Actions): CritApi {
+export function createApi(registry: WorkspaceRegistry, ui: EditorUI, actions: Actions): CritApi {
   const workspace = (uri?: vscode.Uri): CritWorkspace | undefined => registry.active(uri);
   return {
     threads: () => registry.all().flatMap((ws) => ws.threads.summaries()),
@@ -49,18 +49,18 @@ export function createApi(registry: WorkspaceRegistry, surfaces: Surfaces, actio
     setResolved: (commentId, resolved) =>
       registry.withWorkspace(undefined, (ws) => ws.comments.setResolved(commentId, resolved)),
     finishReview: actions.finishReview,
-    statusBarText: () => surfaces.statusBar.text,
+    statusBarText: () => ui.statusBar.text,
     baseRef: (uri) => workspace(uri)?.baseRef,
     originalUri: (uri) => workspace(uri)?.originalUri(uri),
     openDiff: actions.openDiff,
     addressComments: (commentId) => actions.addressComments(undefined, commentId),
-    treeSnapshot: () => surfaces.tree.snapshot(),
-    changesSnapshot: () => surfaces.changes.snapshot(),
+    treeSnapshot: () => ui.tree.snapshot(),
+    changesSnapshot: () => ui.changes.snapshot(),
     refreshChanges: async () => {
       await workspace()?.refreshChanges();
     },
     resolvedStory: () => workspace()?.story.resolved,
-    storySnapshot: () => surfaces.storyTree.snapshot(),
+    storySnapshot: () => ui.storyTree.snapshot(),
     walkStory: actions.walkStory,
     storyMarkdown: () => workspace()?.story.render(),
     openStory: actions.openStory,

@@ -2,9 +2,9 @@ import * as vscode from "vscode";
 import { type CritApi, createApi } from "./api";
 import { registerCommands } from "./commands";
 import { BASE_SCHEME, BaseContentProvider } from "./editor/baseDiff";
-import { STORY_SCHEME } from "./editor/storyDocument";
-import { Surfaces } from "./editor/surfaces";
 import { AgentTerminals } from "./editor/terminal";
+import { EditorUI } from "./ui/editorUi";
+import { STORY_SCHEME } from "./ui/storyDocument";
 import { WorkspaceRegistry } from "./workspace/registry";
 
 export type { CritApi } from "./api";
@@ -14,18 +14,18 @@ export function activate(context: vscode.ExtensionContext): CritApi {
   const controller = vscode.comments.createCommentController("crit", "Crit");
   const agentTerminals = new AgentTerminals();
   const registry = new WorkspaceRegistry(output, controller, context.workspaceState);
-  const surfaces = new Surfaces((folder) => registry.get(folder)?.story.render());
+  const ui = new EditorUI((folder) => registry.get(folder)?.story.render());
 
   registry.onDidCreate((ws) => {
     const changed = (): void => {
       const active = registry.active();
-      if (active === undefined || active === ws) surfaces.render(active);
-      surfaces.storyDocuments.refresh(ws.folder);
+      if (active === undefined || active === ws) ui.render(active);
+      ui.storyDocuments.refresh(ws.folder);
     };
     ws.onDidChangeState(changed);
     ws.story.onDidChange(changed);
     ws.onDidChangeChanges(changed);
-    ws.onDidAuthorStory(() => void surfaces.showStoryPreview(ws));
+    ws.onDidAuthorStory(() => void ui.showStoryPreview(ws));
   });
 
   controller.commentingRangeProvider = {
@@ -40,15 +40,15 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     output,
     controller,
     agentTerminals,
-    surfaces,
+    ui,
     registry,
     vscode.workspace.registerTextDocumentContentProvider(
       BASE_SCHEME,
       new BaseContentProvider((t) => output.appendLine(t)),
     ),
-    vscode.workspace.registerTextDocumentContentProvider(STORY_SCHEME, surfaces.storyDocuments),
+    vscode.workspace.registerTextDocumentContentProvider(STORY_SCHEME, ui.storyDocuments),
   );
 
-  const actions = registerCommands(context, { output, registry, surfaces, agentTerminals });
-  return createApi(registry, surfaces, actions);
+  const actions = registerCommands(context, { output, registry, ui, agentTerminals });
+  return createApi(registry, ui, actions);
 }

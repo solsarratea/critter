@@ -1,11 +1,11 @@
 import type * as vscode from "vscode";
-import type { Surfaces } from "../editor/surfaces";
 import type { AgentTerminals } from "../editor/terminal";
+import type { EditorUI } from "../ui/editorUi";
 import type { WorkspaceRegistry } from "../workspace/registry";
 
 export interface CommandDeps {
   readonly output: vscode.OutputChannel;
   readonly registry: WorkspaceRegistry;
-  readonly surfaces: Surfaces;
+  readonly ui: EditorUI;
   readonly agentTerminals: AgentTerminals;
 }

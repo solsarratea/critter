@@ -50,10 +50,11 @@ export interface ThreadSummary {
   readonly anchorState: AnchorState;
 }
 
-/** What commands and the API may do with the threads; rendering stays with the workspace. */
-export type ThreadsView = Pick<CommentThreads, "summaries" | "identify" | "expand">;
+/** What commands and the API may do with the rendered threads; rendering stays with the workspace. */
+export type ThreadsView = Pick<CommentRenderer, "summaries" | "identify" | "expand">;
 
-export class CommentThreads implements vscode.Disposable {
+// crit → editor: turns the parsed review into gutter threads and never writes to crit.
+export class CommentRenderer implements vscode.Disposable {
   private readonly threads = new Map<
     string,
     { thread: vscode.CommentThread; model: ThreadModel; anchorState: AnchorState }

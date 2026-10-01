@@ -5,8 +5,6 @@ import { HunkIndex } from "../crit/hunkIndex";
 import type { ReviewFile } from "../crit/reviewFile";
 import { parseStory } from "../crit/story";
 import { gitPath } from "../editor/baseDiff";
-import { storyMarkdown } from "../editor/storyMarkdown";
-import type { ResolvedChapter, ResolvedHunk, ResolvedStory, ResolvedSupport } from "../editor/storyTreeModel";
 import {
   breadcrumb,
   type MementoLike,
@@ -16,6 +14,8 @@ import {
   type WalkStop,
   walkOrder,
 } from "../editor/storyWalk";
+import { storyMarkdown } from "../ui/storyMarkdown";
+import type { ResolvedChapter, ResolvedHunk, ResolvedStory, ResolvedSupport } from "../ui/storyTreeModel";
 
 export type WalkOutcome =
   | { readonly kind: "ok"; readonly stop: WalkStop; readonly breadcrumb: string; readonly chapterRead: boolean }
@@ -27,7 +27,7 @@ type Resolution =
   | { readonly kind: "no-story" }
   | { readonly kind: "failed"; readonly message: string };
 
-/** What the editor surfaces may do with a story; loading and disposal stay with the workspace. */
+/** What the editor ui may do with a story; loading and disposal stay with the workspace. */
 export type StoryView = Pick<
   StorySession,
   "resolved" | "onDidChange" | "readChapters" | "render" | "walk" | "setChapterRead"

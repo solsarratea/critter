@@ -24,7 +24,7 @@ import {
 import type { ReviewFile } from "../crit/reviewFile";
 import type { ReviewStore } from "../crit/reviewStore";
 import { rewriteReview } from "../crit/reviewWrite";
-import type { CommentThreads } from "../editor/comments";
+import type { CommentRenderer } from "../editor/commentRenderer";
 import type { WatchFailure } from "./critWorkspace";
 
 export type AddCommentOutcome =
@@ -46,7 +46,7 @@ export type Loaded = { readonly store: ReviewStore; readonly review: ReviewFile 
 
 export interface WriterDeps {
   readonly folder: vscode.WorkspaceFolder;
-  readonly threads: CommentThreads;
+  readonly threads: CommentRenderer;
   readonly critPath: () => string;
   readonly load: () => Promise<WatchFailure | Loaded>;
   /** The running crit session that owns `reviewFile`, if any; direct writes would race it. */
@@ -76,8 +76,9 @@ function pendingComment(body: string): vscode.Comment {
   };
 }
 
-/** Every write to a review: through `crit comment` where the CLI has the operation, else
- *  over a running session's API or an atomic rewrite of the file (DESIGN.md §6). */
+// editor → crit: turns editor input into review changes and never renders a thread.
+// Each write goes through `crit comment` where the CLI has the operation, else over a
+// running session's API or an atomic rewrite of the file (DESIGN.md §6).
 export class CommentWriter {
   private readonly pending = new Map<string, vscode.CommentThread>();
 

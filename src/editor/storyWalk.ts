@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ResolvedHunk, ResolvedStory } from "./storyTreeModel";
+import type { ResolvedHunk, ResolvedStory } from "../ui/storyTreeModel";
 
 export interface WalkStop {
   readonly chapterId: string;

@@ -6,7 +6,7 @@ import { CritStatusBar } from "./statusBar";
 import { StoryDocumentProvider } from "./storyDocument";
 import { StoryTree } from "./storyTree";
 
-export class Surfaces implements vscode.Disposable {
+export class EditorUI implements vscode.Disposable {
   readonly statusBar = new CritStatusBar("crit.menu");
   readonly changes = new ChangesTree("crit.openDiff");
   readonly tree = new CommentsTree("crit.revealComment");
