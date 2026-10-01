@@ -1,0 +1,84 @@
+src/crit/story.ts
+  s_50574ea4c8706c::t_b2092ea36ab70f 107-108
+  s_50574ea4c8706c::t_4957e953c8ed9b 1
+test/unit/storyMarkdown.test.ts
+  s_50574ea4c8706c::t_4957e953c8ed9b 77-107
+test/unit/gitBase.test.ts
+  s_50574ea4c8706c::t_13ca433fed4677 2,22-28
+  s_50574ea4c8706c::t_bb7a54c1915fcd 29
+test/unit/agentFiles.test.ts
+  s_50574ea4c8706c::t_543b6dd336cd7c 36-45
+  s_50574ea4c8706c::t_4957e953c8ed9b 6,46-66
+src/crit/gitRepo.ts
+  s_50574ea4c8706c::t_ca889e4c93fa7a 4,37,73
+src/crit/agentPrompt.ts
+  s_50574ea4c8706c::t_ca889e4c93fa7a 12-15,48-58
+src/editor/baseDiff.ts
+  s_50574ea4c8706c::t_ca889e4c93fa7a 5,27
+.vscodeignore
+  s_50574ea4c8706c::t_b2092ea36ab70f 19
+test/unit/reviewFile.test.ts
+  s_50574ea4c8706c::t_4957e953c8ed9b 84-95
+src/workspace/critWorkspace.ts
+  s_50574ea4c8706c::t_b2092ea36ab70f 4,192-197,200
+test/unit/story.test.ts
+  s_50574ea4c8706c::t_4957e953c8ed9b 39-48
+test/e2e/suite/agent.test.ts
+  s_50574ea4c8706c::t_543b6dd336cd7c 41-43
+src/editor/ui/storyMarkdown.ts
+  s_50574ea4c8706c::t_b2092ea36ab70f 12-13,15,18,27,32-33,37-38,49-50,66-99
+  s_50574ea4c8706c::t_4957e953c8ed9b 16-17
+package.json
+  s_50574ea4c8706c::t_13ca433fed4677 175,187,420
+  s_50574ea4c8706c::t_ca889e4c93fa7a 176,188
+test/unit/gitRepo.test.ts
+  s_50574ea4c8706c::t_13ca433fed4677 3,54-62,64-65
+  s_50574ea4c8706c::t_2aa32c9f4a50ba 63
+  s_50574ea4c8706c::t_ef685d85364ad7 66
+src/crit/gitBase.ts
+  s_50574ea4c8706c::t_ca889e4c93fa7a 7-10
+src/crit/agentFiles.ts
+  s_50574ea4c8706c::t_b2092ea36ab70f 11-13,15,20-32,42,45
+  s_50574ea4c8706c::t_ca889e4c93fa7a 33,35-41,43-44,46-48
+  s_50574ea4c8706c::t_772307d2a0289a 34
+README.md
+  s_50574ea4c8706c::t_13ca433fed4677 83,85
+src/editor/terminal.ts
+  s_50574ea4c8706c::t_ca889e4c93fa7a 2-3,47,52
+  s_2cf6e56091427a::t_295cf11a6d5fb7 19-20
+  s_50574ea4c8706c::t_b2092ea36ab70f 34-42
+test/unit/agentPrompt.test.ts
+  s_50574ea4c8706c::t_2aa32c9f4a50ba 53
+  s_50574ea4c8706c::t_13ca433fed4677 2,43-52,54-61
+  s_50574ea4c8706c::t_294e7b83718d36 62-63
+src/crit/cli.ts
+  s_2cf6e56091427a::t_6acd7722417371 90
+  s_50574ea4c8706c::t_b2092ea36ab70f 91-95
+src/crit/reviewFile.ts
+  s_50574ea4c8706c::t_4957e953c8ed9b 2
+  s_50574ea4c8706c::t_b2092ea36ab70f 71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "0754d067f4e092de158ed8b9a10f6ccc40d508c5",
+  "prompts": {},
+  "sessions": {
+    "s_2cf6e56091427a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69ee1209-f0b8-4319-b9ef-3f0d1543002f",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    },
+    "s_50574ea4c8706c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "852b2bae-ab07-4181-b83c-fba0c7358c35",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
