@@ -14,7 +14,7 @@ import {
   runStatus,
 } from "../crit/cli";
 import { callDaemon } from "../crit/daemon";
-import { detectBase } from "../crit/gitRepo";
+import { type DetectedBase, detectBase, headLogPath } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
 import { daemonFinishRequest, parseFinish } from "../crit/reviewEdit";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
@@ -59,6 +59,8 @@ export type FinishOutcome =
 // write its own, story-less state back over the review file.
 const QUIET_SESSION_RELEASE_MS = 5_000;
 
+const HEAD_MOVED_DEBOUNCE_MS = 300;
+
 type Watch = { readonly store: ReviewStore; readonly subscriptions: readonly { dispose(): void }[] };
 
 /** One folder's crit state: the watched review, its gutter threads, story, changes and sessions. */
@@ -77,7 +79,10 @@ export class CritWorkspace implements vscode.Disposable {
   private authoring = false;
   private quietSession: HeldSession | undefined;
   private quietRelease: ReturnType<typeof setTimeout> | undefined;
-  private detectedBase: string | undefined;
+  private detectedBase: DetectedBase | undefined;
+  private disposed = false;
+  private headWatch: vscode.Disposable | undefined;
+  private headMoved: ReturnType<typeof setTimeout> | undefined;
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
   private waitingSinceRound: number | undefined;
   private watch: Watch | undefined;
@@ -114,6 +119,7 @@ export class CritWorkspace implements vscode.Disposable {
         this.authoredEmitter.fire(story);
       }
     });
+    void this.watchHead();
   }
 
   get critPath(): string {
@@ -249,6 +255,9 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.disposed = true;
+    clearTimeout(this.headMoved);
+    this.headWatch?.dispose();
     this.releaseQuietSession();
     this.stopWatch();
     this.allThreads.dispose();
@@ -298,8 +307,28 @@ export class CritWorkspace implements vscode.Disposable {
     });
   }
 
+  // On the default branch the base is HEAD and follows each commit; the review file keeps
+  // the HEAD it was created at, which would leave committed changes listed.
   private applyBase(reviewBase: string | undefined): void {
-    this.base.setBase(reviewBase !== undefined && reviewBase !== "" ? reviewBase : this.detectedBase);
+    const detected = this.detectedBase;
+    const fromReview = reviewBase !== undefined && reviewBase !== "" && detected?.tracksHead !== true;
+    this.base.setBase(fromReview ? reviewBase : detected?.ref);
+  }
+
+  /** A commit, checkout or reset moves the base or the diff against it: detect again. */
+  private async watchHead(): Promise<void> {
+    const logPath = await headLogPath(nodeExec, gitPath(), this.folder.uri.fsPath);
+    if (logPath === undefined || this.disposed) return;
+    const watcher = vscode.workspace.createFileSystemWatcher(
+      new vscode.RelativePattern(vscode.Uri.file(nodePath.dirname(logPath)), nodePath.basename(logPath)),
+    );
+    const moved = (): void => {
+      clearTimeout(this.headMoved);
+      this.headMoved = setTimeout(() => void this.ensureWatch(), HEAD_MOVED_DEBOUNCE_MS);
+    };
+    watcher.onDidChange(moved);
+    watcher.onDidCreate(moved);
+    this.headWatch = watcher;
   }
 
   private async resolveWatch(): Promise<WatchFailure | ReviewStore> {
@@ -332,7 +361,7 @@ export class CritWorkspace implements vscode.Disposable {
           if (added.path !== undefined) this.comments.settle(added.path, added.startLine, added.endLine);
         }
         this.stateEmitter.fire(this.state());
-        void this.session.refresh(change.review, reviewFile, this.detectedBase);
+        void this.session.refresh(change.review, reviewFile, this.detectedBase?.ref);
       }),
       store.onError((error) => this.log(`crit: cannot read ${reviewFile}: ${error.message}`)),
     ];
@@ -341,7 +370,7 @@ export class CritWorkspace implements vscode.Disposable {
     this.applyBase(store.review?.baseRef);
     this.log(`crit: watching ${reviewFile}`);
     this.stateEmitter.fire(this.state());
-    void this.session.refresh(store.review, reviewFile, this.detectedBase);
+    void this.session.refresh(store.review, reviewFile, this.detectedBase?.ref);
     return store;
   }
 
@@ -349,7 +378,7 @@ export class CritWorkspace implements vscode.Disposable {
     for (const subscription of this.watch?.subscriptions ?? []) subscription.dispose();
     this.watch?.store.dispose();
     this.watch = undefined;
-    this.base.setBase(this.detectedBase);
+    this.base.setBase(this.detectedBase?.ref);
     this.allThreads.clear();
     this.comments.clear();
   }

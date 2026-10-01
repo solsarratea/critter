@@ -50,4 +50,10 @@ suite("Step 23: changes view", () => {
     const outcome = await api().openDiff(vscode.Uri.file(path.join(workspace(), "changes.txt")));
     assert.equal(outcome.kind, "ok");
   });
+
+  test("a commit clears the committed changes without running a command", async () => {
+    git("add", "-A");
+    git("commit", "-qm", "changes committed");
+    await waitFor(() => entry() === undefined, 8000, "committed file leaves the list");
+  });
 });

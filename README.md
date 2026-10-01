@@ -23,7 +23,10 @@ VSCodium.
 - Lists every file the branch changed against the review base in a "Changes" view, with
   its hunk and open-comment counts; clicking a file opens the side-by-side diff, and
   **Crit: Open Diff Against Review Base** does the same for the file you are in. The
-  whole branch diff is also painted in the gutter.
+  whole branch diff is also painted in the gutter. The list follows git: a commit,
+  checkout or reset refreshes it without a command. On the default branch the base is
+  HEAD, so committed files leave the list; on a feature branch the base is the merge
+  base, so the list keeps the whole branch diff.
 - Hands comments to an agent: **Address comments with agent** in the status bar menu,
   or **Ask Agent** in a thread. The first hand-off starts the agent in a terminal, the
   next ones continue that session; replies come back into the threads.
@@ -35,6 +38,21 @@ VSCodium.
 - A status bar item with the round, the open count and the story position; click it for
   the menu. **Crit: Show Status** and **Crit: Dump Review** print diagnostics to the
   Crit output channel. Restricted Mode folders are never touched until trusted.
+
+## Commit from the editor
+
+The extension does not commit; use VSCodium's built-in Git support.
+
+1. Open Source Control: `Ctrl+Shift+G` (the Control key on macOS too, not Cmd), the
+   branch icon in the activity bar, or **View: Show Source Control** from the command
+   palette (`Cmd+Shift+P`).
+2. Type the message in the Git box. The "Crit" entry in the same view has no input box;
+   it only feeds the gutter diff.
+3. Press `Cmd+Enter` (`Ctrl+Enter` on Linux and Windows). With nothing staged, VSCodium
+   offers to stage everything and commit.
+
+**Git: Commit** from the command palette does the same without opening the view. The
+Changes view updates by itself once the commit lands.
 
 ## Requirements
 
@@ -94,8 +112,10 @@ pnpm run package                                        # typecheck, bundle, wri
 codium --install-extension build/crit-review-0.1.0.vsix
 ```
 
-Reload the window afterwards. For the next checkpoint bump `version` in `package.json`
-first: VSCodium does not replace an installed extension with one of the same version.
+Reload the window afterwards (**Developer: Reload Window**): until then VSCodium keeps
+running the previous build, and fixes in the new one do not show. For the next
+checkpoint bump `version` in `package.json` first: VSCodium does not replace an
+installed extension with one of the same version unless you pass `--force`.
 Installing the new VSIX over the old one is the whole upgrade. `pnpm run test:smoke`
 does this same flow into a throwaway profile, so it passing means a checkpoint installs.
 

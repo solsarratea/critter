@@ -19,21 +19,34 @@ export interface DetectBaseOptions {
   readonly preferredBranch?: string;
 }
 
+/** `tracksHead`: the base is HEAD itself, so it moves with every commit. */
+export interface DetectedBase {
+  readonly ref: string;
+  readonly tracksHead: boolean;
+}
+
 // crit's choice: merge base with the default branch, HEAD when already on it
-export async function detectBase(options: DetectBaseOptions): Promise<string | undefined> {
+export async function detectBase(options: DetectBaseOptions): Promise<DetectedBase | undefined> {
   const { exec, gitPath, cwd } = options;
   const head = await git(exec, gitPath, cwd, ["rev-parse", "--verify", "HEAD"]);
   if (head === undefined || head === "") return undefined;
+  const atHead = { ref: head, tracksHead: true };
   const current = (await git(exec, gitPath, cwd, ["rev-parse", "--abbrev-ref", "HEAD"])) ?? "HEAD";
   const base =
     options.preferredBranch !== undefined && options.preferredBranch !== ""
       ? options.preferredBranch
       : await defaultBranch(exec, gitPath, cwd);
-  if (base === undefined) return head;
+  if (base === undefined) return atHead;
   const baseShort = base.replace(/^origin\//, "");
-  if (current === base || current === baseShort) return head;
+  if (current === base || current === baseShort) return atHead;
   const mergeBase = await git(exec, gitPath, cwd, ["merge-base", "HEAD", base]);
-  return mergeBase === undefined || mergeBase === "" ? head : mergeBase;
+  return mergeBase === undefined || mergeBase === "" ? atHead : { ref: mergeBase, tracksHead: false };
+}
+
+/** Absolute path of HEAD's reflog, which git appends to on every commit, checkout and reset. */
+export async function headLogPath(exec: Exec, gitPath: string, cwd: string): Promise<string | undefined> {
+  const relative = await git(exec, gitPath, cwd, ["rev-parse", "--git-path", "logs/HEAD"]);
+  return relative === undefined || relative === "" ? undefined : path.resolve(cwd, relative);
 }
 
 async function defaultBranch(exec: Exec, gitPath: string, cwd: string): Promise<string | undefined> {

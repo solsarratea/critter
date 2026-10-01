@@ -23,12 +23,12 @@ suite("detectBase", () => {
       [ORIGIN]: "origin/main",
       "merge-base HEAD origin/main": "mb1",
     });
-    assert.equal(await detectBase({ exec, gitPath: "git", cwd: "/r" }), "mb1");
+    assert.deepEqual(await detectBase({ exec, gitPath: "git", cwd: "/r" }), { ref: "mb1", tracksHead: false });
   });
 
   test("HEAD when already on the default branch, local main without a remote", async () => {
     const exec = fakeGit({ [HEAD]: "h1", [BRANCH]: "main", "rev-parse --verify -q refs/heads/main": "h1" });
-    assert.equal(await detectBase({ exec, gitPath: "git", cwd: "/r" }), "h1");
+    assert.deepEqual(await detectBase({ exec, gitPath: "git", cwd: "/r" }), { ref: "h1", tracksHead: true });
   });
 
   test("falls back to master, then to HEAD when no default branch exists", async () => {
@@ -38,14 +38,17 @@ suite("detectBase", () => {
       "rev-parse --verify -q refs/heads/master": "m",
       "merge-base HEAD master": "mb2",
     });
-    assert.equal(await detectBase({ exec: master, gitPath: "git", cwd: "/r" }), "mb2");
+    assert.deepEqual(await detectBase({ exec: master, gitPath: "git", cwd: "/r" }), { ref: "mb2", tracksHead: false });
     const none = fakeGit({ [HEAD]: "h1", [BRANCH]: "feat" });
-    assert.equal(await detectBase({ exec: none, gitPath: "git", cwd: "/r" }), "h1");
+    assert.deepEqual(await detectBase({ exec: none, gitPath: "git", cwd: "/r" }), { ref: "h1", tracksHead: true });
   });
 
   test("a preferred branch overrides detection; no commits means no base", async () => {
     const exec = fakeGit({ [HEAD]: "h1", [BRANCH]: "feat", [ORIGIN]: "origin/main", "merge-base HEAD develop": "mb3" });
-    assert.equal(await detectBase({ exec, gitPath: "git", cwd: "/r", preferredBranch: "develop" }), "mb3");
-    assert.equal(await detectBase({ exec: fakeGit({}), gitPath: "git", cwd: "/r" }), undefined);
+    assert.deepEqual(await detectBase({ exec, gitPath: "git", cwd: "/r", preferredBranch: "develop" }), {
+      ref: "mb3",
+      tracksHead: false,
+    });
+    assert.deepEqual(await detectBase({ exec: fakeGit({}), gitPath: "git", cwd: "/r" }), undefined);
   });
 });
