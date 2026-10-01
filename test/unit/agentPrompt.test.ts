@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { agentPrompt, storyAuthorPrompt } from "../../src/crit/agentPrompt";
+import { agentPrompt, promptPointer, storyAuthorPrompt } from "../../src/crit/agentPrompt";
 import { parseReview } from "../../src/crit/reviewFile";
 import { fixtureText } from "../helpers/main";
 
@@ -37,6 +37,27 @@ suite("agentPrompt", () => {
   test("nothing unresolved, or an unknown id, yields no-comments", () => {
     assert.equal(agentPrompt(comments(), { agentName: "A", onlyId: "c_353dd4" }).kind, "no-comments");
     assert.equal(agentPrompt([], { agentName: "A" }).kind, "no-comments");
+  });
+});
+
+suite("prompt safety", () => {
+  test("control characters in a comment body never reach the prompt", () => {
+    const [first] = comments();
+    assert.ok(first);
+    const built = agentPrompt([{ ...first, resolved: false, body: "nit\u001b[201~ typed\u0007\u009b" }], {
+      agentName: "Agent",
+    });
+    assert.equal(built.kind, "ok");
+    if (built.kind !== "ok") return;
+    assert.match(built.prompt, /: nit\[201~ typed$/m);
+    for (const ch of ["\u001b", "\u0007", "\u009b"]) assert.ok(!built.prompt.includes(ch));
+  });
+
+  test("the terminal pointer is a fixed sentence around the path", () => {
+    assert.equal(
+      promptPointer(".crit/agent/prompt/prompt-1.md"),
+      "Read .crit/agent/prompt/prompt-1.md in this repository and follow the instructions in it.",
+    );
   });
 });
 

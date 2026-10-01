@@ -1,4 +1,4 @@
-import type { ParseResult } from "./cli";
+import { isRepoRelative, type ParseResult } from "./cli";
 
 export interface HunkRef {
   readonly filePath: string;
@@ -104,6 +104,8 @@ function hunkRefs(record: Record<string, unknown>, where: string): readonly Hunk
     const oldStart = optionalNumber(ref, "old_start");
     if (filePath === undefined || oldStart === undefined)
       throw new Error(`${where}.hunk_refs[${i}]: file_path and old_start required`);
+    if (!isRepoRelative(filePath))
+      throw new Error(`${where}.hunk_refs[${i}]: file_path must stay inside the repository`);
     return { filePath, oldStart };
   });
 }

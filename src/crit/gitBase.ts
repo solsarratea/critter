@@ -4,6 +4,10 @@ export function showArgs(ref: string, relativePath: string): readonly string[] {
   return ["show", `${ref}:./${relativePath}`];
 }
 
+export function isSafeRef(ref: string): boolean {
+  return ref !== "" && !ref.startsWith("-");
+}
+
 export interface BaseQuery {
   /** Folder the path is relative to (fsPath). */
   readonly folder: string;

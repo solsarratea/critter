@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as vscode from "vscode";
 import { nodeExec } from "../crit/cli";
-import { decodeBaseQuery, encodeBaseQuery, isMissingAtRef, showArgs } from "../crit/gitBase";
+import { decodeBaseQuery, encodeBaseQuery, isMissingAtRef, isSafeRef, showArgs } from "../crit/gitBase";
 import { diffHunks } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
 
@@ -24,7 +24,7 @@ export class BaseContentProvider implements vscode.TextDocumentContentProvider {
   provideTextDocumentContent(uri: vscode.Uri): Promise<string | undefined> {
     const query = decodeBaseQuery(uri.query);
     const relativePath = uri.path.replace(/^\//, "");
-    if (query === undefined || relativePath === "") return Promise.resolve(undefined);
+    if (query === undefined || relativePath === "" || !isSafeRef(query.ref)) return Promise.resolve(undefined);
     // git runs repo-controlled config (core.fsmonitor, hooks): only in trusted, open folders.
     if (!vscode.workspace.isTrusted || !isWorkspaceFolder(query.folder)) return Promise.resolve(undefined);
     return new Promise((resolve) => {

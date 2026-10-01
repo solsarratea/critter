@@ -9,6 +9,10 @@ export type AgentPrompt =
   | { readonly kind: "ok"; readonly prompt: string; readonly ids: readonly string[] }
   | { readonly kind: "no-comments" };
 
+export function promptPointer(promptPath: string): string {
+  return `Read ${promptPath} in this repository and follow the instructions in it.`;
+}
+
 export function agentPrompt(comments: readonly ReviewComment[], options: AgentPromptOptions): AgentPrompt {
   const open = comments.filter((c) => !c.resolved && (options.onlyId === undefined || c.id === options.onlyId));
   if (open.length === 0) return { kind: "no-comments" };
@@ -41,7 +45,17 @@ function describe(c: ReviewComment): string {
         : `${c.path ?? ""}:${lineRangeLabel(c.startLine, c.endLine)}`;
   const replies =
     c.replies.length > 0 ? ` [${c.replies.length} earlier repl${c.replies.length === 1 ? "y" : "ies"}]` : "";
-  return `- ${c.id} (${where})${replies}: ${c.body.replace(/\s*\n\s*/g, " ")}`;
+  return `- ${c.id} (${where})${replies}: ${printable(c.body).replace(/\s*\n\s*/g, " ")}`;
+}
+
+/** Drops control characters (escape sequences included); keeps tab and newline. */
+function printable(text: string): string {
+  return Array.from(text)
+    .filter((ch) => {
+      const code = ch.codePointAt(0) ?? 0;
+      return ch === "\n" || ch === "\t" || (code >= 0x20 && code !== 0x7f && !(code >= 0x80 && code <= 0x9f));
+    })
+    .join("");
 }
 
 export interface StoryAuthorPaths {

@@ -80,9 +80,9 @@ Changes view updates by itself once the commit lands.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `crit.path` | `crit` | Path to the crit executable. Workspace-level values are ignored in untrusted workspaces. |
+| `crit.path` | `crit` | Path to the crit executable. User or machine settings only: a repository cannot set it. |
 | `crit.baseBranch` | `""` | Branch the diff is measured against before a review exists. Empty detects `origin/HEAD`, `main`, `master`. |
-| `crit.agentCommand` | `claude` | Interactive agent CLI started in the terminal with the prompt as its last argument; later hand-offs are pasted into the running session. |
+| `crit.agentCommand` | `claude` | Interactive agent CLI started in the terminal. The prompt is written to `.crit/agent/prompt/` and the agent is told to read it: as its last argument on the first hand-off, pasted into the running session afterwards. User or machine settings only: a repository cannot set it. |
 | `crit.agentName` | `Claude Code` | Author name the agent is told to use for its replies. |
 
 

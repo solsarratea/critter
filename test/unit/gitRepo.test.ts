@@ -1,6 +1,6 @@
 import * as assert from "node:assert/strict";
 import type { Exec } from "../../src/crit/cli";
-import { detectBase } from "../../src/crit/gitRepo";
+import { detectBase, diffHunks } from "../../src/crit/gitRepo";
 
 /** Fake git: maps a joined argument string to stdout, anything else fails. */
 function fakeGit(answers: Record<string, string>): Exec {
@@ -50,5 +50,18 @@ suite("detectBase", () => {
       tracksHead: false,
     });
     assert.deepEqual(await detectBase({ exec: fakeGit({}), gitPath: "git", cwd: "/r" }), undefined);
+  });
+
+  test("an option-like base or preferred branch never reaches git", async () => {
+    const calls: string[] = [];
+    const exec: Exec = async (_file, args) => {
+      calls.push(args.join(" "));
+      return { code: 0, stdout: "h1\n", stderr: "" };
+    };
+    assert.equal(await diffHunks({ exec, gitPath: "git", cwd: "/r", base: "--output=/tmp/x" }), undefined);
+    assert.equal(await diffHunks({ exec, gitPath: "git", cwd: "/r", base: "h1", head: "-x" }), undefined);
+    assert.equal(calls.length, 0);
+    await detectBase({ exec, gitPath: "git", cwd: "/r", preferredBranch: "--output=/tmp/x" });
+    assert.ok(!calls.some((c) => c.includes("--output")), calls.join(" | "));
   });
 });

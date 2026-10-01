@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as nodePath from "node:path";
 import * as vscode from "vscode";
-import { agentFileDir, agentFilePath } from "../crit/agentFiles";
+import { agentFileDir, agentFilePath, writeAgentFile } from "../crit/agentFiles";
 import { type AgentPrompt, agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
 import {
   type CritFailure,
@@ -189,10 +189,15 @@ export class CritWorkspace implements vscode.Disposable {
 
   async authorStoryCommand(): Promise<AuthorStoryOutcome> {
     const cwd = this.folder.uri.fsPath;
-    const dir = agentFileDir(cwd, "story", ["guide.md", "prep.txt", "story.json"]);
+    let dir: string;
+    try {
+      dir = agentFileDir(cwd, "story", ["guide.md", "prep.txt", "story.json"]);
+    } catch (error: unknown) {
+      return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+    }
     const guide = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--guide"] });
     if (guide.kind !== "ok") return guide;
-    fs.writeFileSync(nodePath.join(dir, "guide.md"), guide.stdout);
+    writeAgentFile(dir, "guide.md", guide.stdout);
     const prepPath = agentFilePath("story", "prep.txt");
     const prep = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--prep", prepPath] });
     if (prep.kind !== "ok") return prep;

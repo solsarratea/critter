@@ -1,5 +1,5 @@
 // Shape: crit 0.20.1 internal/session/session.go
-import type { ParseResult } from "./cli";
+import { isRepoRelative, type ParseResult } from "./cli";
 
 type CommentScope = "line" | "file" | "review";
 
@@ -68,6 +68,7 @@ export function parseReview(text: string): ParseResult<ReviewFile> {
       if (!isRecord(files)) throw new Error("files: expected an object");
       for (const [path, file] of Object.entries(files)) {
         if (!isRecord(file)) throw new Error(`files[${path}]: expected an object`);
+        if (!isRepoRelative(path)) continue; // never open or annotate a file outside the folder
         const status = file.status;
         if (typeof status === "string" && status !== "") fileStatus.set(path, status);
         for (const entry of optionalArray(file, "comments")) {

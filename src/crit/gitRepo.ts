@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Exec } from "./cli";
+import { isSafeRef } from "./gitBase";
 import { type Hunk, parseUnifiedDiff, untrackedHunk } from "./hunkIndex";
 
 async function git(exec: Exec, gitPath: string, cwd: string, args: readonly string[]): Promise<string | undefined> {
@@ -33,7 +34,7 @@ export async function detectBase(options: DetectBaseOptions): Promise<DetectedBa
   const atHead = { ref: head, tracksHead: true };
   const current = (await git(exec, gitPath, cwd, ["rev-parse", "--abbrev-ref", "HEAD"])) ?? "HEAD";
   const base =
-    options.preferredBranch !== undefined && options.preferredBranch !== ""
+    options.preferredBranch !== undefined && isSafeRef(options.preferredBranch)
       ? options.preferredBranch
       : await defaultBranch(exec, gitPath, cwd);
   if (base === undefined) return atHead;
@@ -69,6 +70,7 @@ export interface DiffHunksOptions {
 
 export async function diffHunks(options: DiffHunksOptions): Promise<Hunk[] | undefined> {
   const { exec, gitPath, cwd, base, head } = options;
+  if (!isSafeRef(base) || (head !== undefined && !isSafeRef(head))) return undefined;
   const range = head === undefined ? [base] : [`${base}..${head}`];
   const diff = await git(exec, gitPath, cwd, [
     "diff",

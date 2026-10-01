@@ -38,6 +38,9 @@ suite("Step 9: address comments with an agent", () => {
     assert.match(outcome.prompt ?? "", /agent\.ts:1\): Use const/);
     assert.match(outcome.prompt ?? "", /--author 'Test Agent'/);
     await waitFor(() => agentTerminals().length === 1, 3000, "agent terminal");
+    const promptDir = path.join(workspace(), ".crit", "agent", "prompt");
+    const written = fs.readdirSync(promptDir).map((f) => fs.readFileSync(path.join(promptDir, f), "utf8"));
+    assert.ok(written.includes(outcome.prompt ?? ""), "the prompt reaches the agent through a file, not the terminal");
     const first = agentTerminals()[0];
     await api().addressComments();
     await new Promise((resolve) => setTimeout(resolve, 300));

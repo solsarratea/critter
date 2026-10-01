@@ -172,8 +172,8 @@
         "crit.path": {
           "type": "string",
           "default": "crit",
-          "markdownDescription": "Path to the `crit` executable. Defaults to `crit` on PATH.",
-          "scope": "machine-overridable"
+          "markdownDescription": "Path to the `crit` executable. Defaults to `crit` on PATH. User or machine settings only.",
+          "scope": "machine"
         },
         "crit.baseBranch": {
           "type": "string",
@@ -184,8 +184,8 @@
         "crit.agentCommand": {
           "type": "string",
           "default": "claude",
-          "markdownDescription": "Interactive agent CLI started in an integrated terminal in the repo with the prompt as its last argument (e.g. `claude`, `codex`). Later hand-offs are pasted into the running session.",
-          "scope": "resource"
+          "markdownDescription": "Interactive agent CLI started in an integrated terminal in the repo (e.g. `claude`, `codex`). The prompt is written to `.crit/agent/prompt/` and the agent is told to read it, as its last argument on the first hand-off and pasted into the running session afterwards. User or machine settings only.",
+          "scope": "machine"
         },
         "crit.agentName": {
           "type": "string",
@@ -417,11 +417,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Crit is not run in untrusted workspaces, and workspace-level crit.path and crit.agentCommand are ignored.",
-      "restrictedConfigurations": [
-        "crit.path",
-        "crit.agentCommand"
-      ]
+      "description": "Crit is not run in untrusted workspaces."
     }
   }
 }

@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { decodeBaseQuery, encodeBaseQuery, isMissingAtRef, showArgs } from "../../src/crit/gitBase";
+import { decodeBaseQuery, encodeBaseQuery, isMissingAtRef, isSafeRef, showArgs } from "../../src/crit/gitBase";
 
 suite("gitBase", () => {
   test("show arguments are relative to the cwd", () => {
@@ -18,5 +18,13 @@ suite("gitBase", () => {
     assert.ok(isMissingAtRef("fatal: path 'new.ts' exists on disk, but not in 'abc123'"));
     assert.ok(isMissingAtRef("fatal: path 'gone.ts' does not exist in 'abc123'"));
     assert.ok(!isMissingAtRef("fatal: not a git repository"));
+  });
+
+  test("a ref that git would read as an option is refused", () => {
+    assert.equal(isSafeRef("abc123"), true);
+    assert.equal(isSafeRef("origin/main"), true);
+    assert.equal(isSafeRef("--output=/tmp/x"), false);
+    assert.equal(isSafeRef("-U0"), false);
+    assert.equal(isSafeRef(""), false);
   });
 });

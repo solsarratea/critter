@@ -87,6 +87,12 @@ export function relativePath(folder: string, file: string): string | undefined {
   return rel.split(path.sep).join("/");
 }
 
+/** True for a relative path with no `..` segment, so it cannot leave the folder. */
+export function isRepoRelative(file: string): boolean {
+  if (file === "" || file.startsWith("/") || file.startsWith("\\") || /^[A-Za-z]:/.test(file)) return false;
+  return !file.split(/[\\/]/).includes("..");
+}
+
 export interface ExecResult {
   readonly code: number;
   readonly stdout: string;

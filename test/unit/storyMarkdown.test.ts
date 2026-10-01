@@ -74,4 +74,35 @@ suite("storyMarkdown", () => {
       /## 2\. Redis sessions\n\nSessions live in Redis\.\n\n```mermaid\nflowchart LR\n {2}app --> redis\n```/,
     );
   });
+
+  test("story text cannot inject HTML, links or a fence break into the preview", () => {
+    const base = resolved();
+    const [first, ...rest] = base.chapters;
+    assert.ok(first);
+    const hostile: ResolvedStory = {
+      ...base,
+      chapters: [
+        {
+          ...first,
+          title: "T](command:evil) <b>",
+          summary: 'See [here](command:evil) and <a href="command:evil">x</a>, but keep `Map<string>` and **bold**.',
+          diagram: "graph\n```\n[x](command:evil)",
+          hunks: [{ filePath: "a)](command:evil).ts", oldStart: 1, newStart: 1, newLength: 1 }],
+        },
+        ...rest,
+      ],
+    };
+    const md = storyMarkdown(hostile, {
+      readChapters: new Set(),
+      linkFor: (h) => `file:///repo/${h.filePath}#L${h.newStart}`,
+    });
+    assert.ok(
+      !/\]\(command:/.test(md.replace(/````mermaid[\s\S]*?````/g, "")),
+      "no live command link outside the diagram",
+    );
+    assert.ok(!/(^|[^\\])<[ab]/m.test(md), "no raw HTML tag");
+    assert.match(md, /`Map<string>` and \*\*bold\*\*/, "code spans and emphasis survive");
+    assert.match(md, /````mermaid\ngraph\n```\n/, "the fence outgrows the backticks inside the diagram");
+    assert.match(md, /\(file:\/\/\/repo\/a%29\]%28command:evil%29\.ts#L1\)/, "the link target cannot close early");
+  });
 });

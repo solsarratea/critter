@@ -36,4 +36,14 @@ suite("parseStory", () => {
     assert.equal(bad.ok, false);
     if (!bad.ok) assert.match(bad.reason, /old_start required/);
   });
+
+  test("a hunk path that leaves the repository rejects the story", () => {
+    for (const filePath of ["../outside.ts", "/etc/passwd", "a/../../b", "C:\\x", "..\\x"]) {
+      const result = parseStory({
+        prologue: { title: "t", overview: "o", key_changes: ["k"], risks: ["r"] },
+        chapters: [{ id: "c", title: "t", summary: "s", hunk_refs: [{ file_path: filePath, old_start: 1 }] }],
+      });
+      assert.equal(result.ok, false, filePath);
+    }
+  });
 });

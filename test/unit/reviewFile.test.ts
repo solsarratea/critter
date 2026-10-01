@@ -81,4 +81,16 @@ suite("formatComments", () => {
     assert.ok(result.ok);
     assert.equal(formatComments(result.value), fixtureText("review-comments-all.txt"));
   });
+
+  test("comments on a path outside the repository are dropped", () => {
+    const comment = { id: "c_1", start_line: 1, end_line: 1, body: "x" };
+    const parsed = parseReview(
+      JSON.stringify({ files: { "../../etc/hosts": { comments: [comment] }, "src/a.ts": { comments: [comment] } } }),
+    );
+    assert.ok(parsed.ok);
+    assert.deepEqual(
+      parsed.value.comments.map((c) => c.path),
+      ["src/a.ts"],
+    );
+  });
 });
