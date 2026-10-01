@@ -43,7 +43,7 @@ suite("Edit a comment from the editor", () => {
     await waitFor(() => api().threads()[0]?.items === 2, 3000, "thread re-rendered");
   });
 
-  test("resolve, un-resolve and delete land in crit; finish needs a session", async () => {
+  test("resolve, un-resolve and delete land in crit", async () => {
     await crit("comment", "--author", "Reviewer", "edit.ts:1", "Drop n");
     await waitFor(() => api().threads().length === 1, 3000, "thread");
     const id = api().threads()[0]?.id ?? "";
@@ -69,7 +69,5 @@ suite("Edit a comment from the editor", () => {
     assert.equal((await api().deleteComment(id)).kind, "ok");
     assert.deepEqual(await listedAll(), []);
     await waitFor(() => api().threads().length === 0, 3000, "thread disposed");
-
-    assert.equal((await api().finishReview()).kind, "no-session", "no daemon in the e2e profile");
   });
 });

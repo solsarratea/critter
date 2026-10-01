@@ -1,51 +1,15 @@
 import * as vscode from "vscode";
 import { describeFailure, runStatus, type StatusOutcome } from "../crit/cli";
-import { shellQuote } from "../crit/shell";
-import { openTerminal } from "../editor/terminal";
-import type { CritWorkspace, FinishOutcome } from "../workspace/critWorkspace";
-import { type ContextFailure, INSTALL_URL } from "../workspace/registry";
+import { INSTALL_URL } from "../workspace/registry";
 import type { CommandDeps } from "./deps";
 
-export interface ReviewActions {
-  finishReview(): Promise<FinishOutcome | ContextFailure>;
-}
-
-/** The review as a whole: start and finish a session, status, dump, the status bar menu. */
-export function reviewCommands({ registry, output }: CommandDeps): {
-  actions: ReviewActions;
-  disposables: vscode.Disposable[];
-} {
-  // --no-open: the review happens in the editor, crit's browser UI stays closed
-  const startReview = (ws: CritWorkspace): void => {
-    openTerminal("crit", ws.folder, `${shellQuote(ws.critPath)} --no-open`);
-  };
-
-  const finishReview: ReviewActions["finishReview"] = () =>
-    registry.withWorkspace(undefined, async (ws) => {
-      const outcome = await ws.finishReview();
-      if (outcome.kind === "no-session") {
-        const start = "Start review";
-        void vscode.window
-          .showInformationMessage("Crit: finishing a review needs a running crit session in this folder.", start)
-          .then((choice) => {
-            if (choice === start) startReview(ws);
-          });
-      } else if (outcome.kind === "ok") {
-        void vscode.window.setStatusBarMessage(
-          outcome.approved ? "Crit: review approved." : "Crit: review finished; the agent has the comments.",
-          5000,
-        );
-      }
-      return outcome;
-    });
-
+/** The review as a whole: status, dump, the status bar menu. */
+export function reviewCommands({ registry, output }: CommandDeps): { disposables: vscode.Disposable[] } {
   const menu = async (): Promise<void> => {
     const run = (command: string) => (): Thenable<unknown> => vscode.commands.executeCommand(command);
     const picked = await vscode.window.showQuickPick(
       [
         { label: "$(hubot) Address comments with agent", run: run("crit.addressComments") },
-        { label: "$(check-all) Finish review", run: run("crit.finishReview") },
-        { label: "$(play) Start review", run: run("crit.startReview") },
         { label: "$(diff) Open diff against review base", run: run("crit.openDiff") },
         { label: "$(refresh) Refresh comments", run: run("crit.loadComments") },
         { label: "$(info) Show status", run: run("crit.showStatus") },
@@ -61,16 +25,8 @@ export function reviewCommands({ registry, output }: CommandDeps): {
   };
 
   return {
-    actions: { finishReview },
     disposables: [
       vscode.commands.registerCommand("crit.menu", menu),
-      vscode.commands.registerCommand("crit.finishReview", () => finishReview()),
-      vscode.commands.registerCommand("crit.startReview", () =>
-        registry.withWorkspace(undefined, async (ws) => {
-          startReview(ws);
-          return { kind: "ok" as const };
-        }),
-      ),
       registry.registerWorkspaceCommand("crit.loadComments", (ws) => ws.loadComments()),
       registry.registerWorkspaceCommand("crit.showStatus", async (ws): Promise<StatusOutcome> => {
         const outcome = await runStatus({ critPath: ws.critPath, cwd: ws.folder.uri.fsPath });

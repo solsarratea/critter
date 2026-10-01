@@ -9,7 +9,7 @@ const PASTE_END = "\x1b[201~";
 /** One "crit agent" terminal per folder. The first hand-off starts the agent with the
  *  prompt as its argument; later ones are pasted into the running session. */
 /** Opens a fresh integrated terminal in `folder`, shows it, and runs `line`. */
-export function openTerminal(name: string, folder: vscode.WorkspaceFolder, line: string): vscode.Terminal {
+function openTerminal(name: string, folder: vscode.WorkspaceFolder, line: string): vscode.Terminal {
   const terminal = vscode.window.createTerminal({ name, cwd: folder.uri });
   terminal.show(true);
   terminal.sendText(line, true);

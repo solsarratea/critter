@@ -47,20 +47,6 @@ export function daemonResolveRequest(location: CommentLocation, resolved: boolea
   return { method: "PUT", path: commentRoute(location, "/resolve"), body: JSON.stringify({ resolved }) };
 }
 
-export function daemonFinishRequest(): DaemonRequest {
-  return { method: "POST", path: "/api/finish", body: "{}" };
-}
-
-/** `approved` from the finish answer; undefined when the answer is not one. */
-export function parseFinish(body: string): boolean | undefined {
-  try {
-    const raw: unknown = JSON.parse(body);
-    return isRecord(raw) && typeof raw["approved"] === "boolean" ? raw["approved"] : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 export function critTimestamp(date: Date = new Date()): string {
   return date.toISOString().replace(/\.\d{3}Z$/, "Z");
 }

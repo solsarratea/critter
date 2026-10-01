@@ -2,12 +2,10 @@ import * as assert from "node:assert/strict";
 import {
   daemonDeleteRequest,
   daemonEditRequest,
-  daemonFinishRequest,
   daemonResolveRequest,
   deleteComment,
   editBody,
   locateComment,
-  parseFinish,
   setResolved,
 } from "../../src/crit/reviewEdit";
 import { parseReview } from "../../src/crit/reviewFile";
@@ -48,10 +46,6 @@ suite("reviewEdit", () => {
       path: "/api/comment/c_0a0704/resolve?path=src%2Fauth.ts",
       body: '{"resolved":false}',
     });
-    assert.deepEqual(daemonFinishRequest(), { method: "POST", path: "/api/finish", body: "{}" });
-    assert.equal(parseFinish('{"status":"finished","approved":true}'), true);
-    assert.equal(parseFinish("not json"), undefined);
-    assert.equal(parseFinish('{"status":"finished"}'), undefined);
   });
 
   test("deletes a comment with its replies, or one reply, and nothing else", () => {

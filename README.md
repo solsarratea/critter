@@ -24,28 +24,19 @@ VSCodium.
 
 ### Agent
 
-There are two ways to get comments to the agent:
-
-**1. Session loop: through crit sesion**
-
-1. Start a session: **Start review** in the status bar menu runs `crit --no-open` in a
-   "crit" terminal, or the agent runs `crit --no-open` itself and waits.
-2. Comment in the gutter.
-3. Run **Finish review** from the status bar menu. crit computes approval and hands the
-   open comments, with the command for the next round, to whoever is waiting on `crit`;
-   the status bar says "waiting for agent" until the next round lands.
-4. The agent makes the changes, replies, and runs the next-round command. Repeat until
-   you finish with nothing open, which crit counts as approved.
-
-**2. Direct hand-off (no crit session)**
+Comments go to the agent by direct hand-off.
 
 1. Comment in the gutter.
-2. Run **Address comments with agent** (every open comment) or **Ask Agent** on one
-   thread. The prompt goes to the "crit agent" terminal.
+2. Run **Address comments with agent** (every open comment) from the status bar menu,
+   or **Ask Agent** on one thread. The first hand-off starts the agent in a "crit agent"
+   terminal; later ones are pasted into that running session.
 3. The agent makes the changes and replies through `crit comment`; the replies appear
    in the threads.
 4. Resolve the threads yourself, and hand off again if more is needed.
 
+The extension does not start or finish crit review sessions. For crit's own round and
+approval loop, run `crit` in a terminal;
+comments made there still show in the gutter.
 
 ### Story mode
 

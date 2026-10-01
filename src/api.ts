@@ -8,7 +8,6 @@ import type {
   AddressOutcome,
   CommentChangeOutcome,
   CritWorkspace,
-  FinishOutcome,
   ReplyOutcome,
   WalkOutcome,
 } from "./workspace/critWorkspace";
@@ -21,7 +20,6 @@ export interface CritApi {
   editComment(commentId: string, body: string): Promise<CommentChangeOutcome | ContextFailure>;
   deleteComment(commentId: string): Promise<CommentChangeOutcome | ContextFailure>;
   setResolved(commentId: string, resolved: boolean): Promise<CommentChangeOutcome | ContextFailure>;
-  finishReview(): Promise<FinishOutcome | ContextFailure>;
   statusBarText(): string;
   baseRef(uri: vscode.Uri): string | undefined;
   originalUri(uri: vscode.Uri): vscode.Uri | undefined;
@@ -48,7 +46,6 @@ export function createApi(registry: WorkspaceRegistry, ui: EditorUI, actions: Ac
     deleteComment: (commentId) => registry.withWorkspace(undefined, (ws) => ws.comments.delete(commentId)),
     setResolved: (commentId, resolved) =>
       registry.withWorkspace(undefined, (ws) => ws.comments.setResolved(commentId, resolved)),
-    finishReview: actions.finishReview,
     statusBarText: () => ui.statusBar.text,
     baseRef: (uri) => workspace(uri)?.baseRef,
     originalUri: (uri) => workspace(uri)?.originalUri(uri),

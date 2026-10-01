@@ -13,10 +13,8 @@ import {
   runCrit,
   runStatus,
 } from "../crit/cli";
-import { callDaemon } from "../crit/daemon";
 import { type DetectedBase, detectBase, headLogPath } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
-import { daemonFinishRequest, parseFinish } from "../crit/reviewEdit";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
 import { BaseDiff, gitPath } from "../editor/baseDiff";
@@ -50,11 +48,6 @@ export type AddressOutcome =
   | { readonly kind: "unknown-thread" }
   | WatchFailure;
 
-export type FinishOutcome =
-  | { readonly kind: "ok"; readonly approved: boolean }
-  | { readonly kind: "no-session" }
-  | CritFailure;
-
 // The daemon needs a moment to take the ingested story in; stopped earlier it would
 // write its own, story-less state back over the review file.
 const QUIET_SESSION_RELEASE_MS = 5_000;
@@ -84,7 +77,6 @@ export class CritWorkspace implements vscode.Disposable {
   private headWatch: vscode.Disposable | undefined;
   private headMoved: ReturnType<typeof setTimeout> | undefined;
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
-  private waitingSinceRound: number | undefined;
   private watch: Watch | undefined;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -166,7 +158,6 @@ export class CritWorkspace implements vscode.Disposable {
       open,
       resolved: review.comments.length - open,
       ...(stop === undefined ? {} : { story: breadcrumb(stop) }),
-      ...(this.waitingSinceRound === review.reviewRound ? { waiting: true } : {}),
     };
   }
 
@@ -233,25 +224,6 @@ export class CritWorkspace implements vscode.Disposable {
     });
     if (built.kind === "no-comments") return built;
     return { kind: "ok", agentCommand: this.agentCommand, prompt: built.prompt, ids: built.ids };
-  }
-
-  /** Finishing is a session action: the daemon computes approval and unblocks the agent's `crit`. */
-  async finishReview(): Promise<FinishOutcome> {
-    const loaded = await this.loadReview();
-    if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "no-session" } : loaded;
-    const session = this.liveSession(loaded.store.reviewFile);
-    if (session === undefined) return { kind: "no-session" };
-    const answer = await callDaemon(session, daemonFinishRequest());
-    if (answer.kind === "failed") {
-      this.log(`crit finish failed: ${answer.message}`);
-      return answer;
-    }
-    const approved = parseFinish(answer.body);
-    if (approved === undefined) return { kind: "failed", message: "crit finish answered without an approval" };
-    this.waitingSinceRound = approved ? undefined : loaded.review.reviewRound;
-    await loaded.store.refresh();
-    this.stateEmitter.fire(this.state());
-    return { kind: "ok", approved };
   }
 
   dispose(): void {

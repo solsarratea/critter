@@ -97,16 +97,6 @@
         "icon": "$(debug-restart)"
       },
       {
-        "command": "crit.finishReview",
-        "title": "Finish Review",
-        "category": "Crit"
-      },
-      {
-        "command": "crit.startReview",
-        "title": "Start Review",
-        "category": "Crit"
-      },
-      {
         "command": "crit.saveComment",
         "title": "Save",
         "category": "Crit"
