@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { openCount, type ReviewFile } from "../crit/reviewFile";
+import { openCount, type ReviewFile } from "../../crit/reviewFile";
 import { type CommentNode, type CommentsTreeModel, commentsTreeModel, type FileNode } from "./commentsTreeModel";
 import { countBadge, TreeSurface } from "./treeSurface";
 

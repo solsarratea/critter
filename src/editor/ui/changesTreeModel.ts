@@ -1,5 +1,5 @@
-import type { Hunk } from "../crit/hunkIndex";
-import type { ReviewFile } from "../crit/reviewFile";
+import type { Hunk } from "../../crit/hunkIndex";
+import type { ReviewFile } from "../../crit/reviewFile";
 
 export interface ChangedFile {
   readonly path: string;

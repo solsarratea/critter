@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { statusText, statusTooltip } from "../../src/ui/statusText";
+import { statusText, statusTooltip } from "../../src/editor/ui/statusText";
 
 suite("statusText", () => {
   test("shows round and open count for a review", () => {

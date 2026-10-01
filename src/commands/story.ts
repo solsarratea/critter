@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { chapterOf } from "../ui/storyTreeModel";
+import { chapterOf } from "../editor/ui/storyTreeModel";
 import type { AuthorStoryOutcome, WalkOutcome } from "../workspace/critWorkspace";
 import type { ContextFailure } from "../workspace/registry";
 import type { CommandDeps } from "./deps";

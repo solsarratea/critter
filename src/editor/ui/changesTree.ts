@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
-import type { Hunk } from "../crit/hunkIndex";
-import type { ReviewFile } from "../crit/reviewFile";
+import type { Hunk } from "../../crit/hunkIndex";
+import type { ReviewFile } from "../../crit/reviewFile";
 import { type ChangedFile, changesTreeModel, describeChange } from "./changesTreeModel";
 import { countBadge, TreeSurface } from "./treeSurface";
 

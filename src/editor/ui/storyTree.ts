@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { ReviewFile } from "../crit/reviewFile";
+import type { ReviewFile } from "../../crit/reviewFile";
 import { type ResolvedStory, type StoryNode, storyTreeModel } from "./storyTreeModel";
 import { TreeSurface } from "./treeSurface";
 

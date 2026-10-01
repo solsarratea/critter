@@ -14,8 +14,8 @@ import {
   type WalkStop,
   walkOrder,
 } from "../editor/storyWalk";
-import { storyMarkdown } from "../ui/storyMarkdown";
-import type { ResolvedChapter, ResolvedHunk, ResolvedStory, ResolvedSupport } from "../ui/storyTreeModel";
+import { storyMarkdown } from "../editor/ui/storyMarkdown";
+import type { ResolvedChapter, ResolvedHunk, ResolvedStory, ResolvedSupport } from "../editor/ui/storyTreeModel";
 
 export type WalkOutcome =
   | { readonly kind: "ok"; readonly stop: WalkStop; readonly breadcrumb: string; readonly chapterRead: boolean }

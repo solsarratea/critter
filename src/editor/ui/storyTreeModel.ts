@@ -1,5 +1,5 @@
-import type { ReviewFile } from "../crit/reviewFile";
-import type { Story } from "../crit/story";
+import type { ReviewFile } from "../../crit/reviewFile";
+import type { Story } from "../../crit/story";
 
 export interface ResolvedHunk {
   readonly filePath: string;

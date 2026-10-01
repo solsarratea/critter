@@ -1,4 +1,4 @@
-import type { WalkStop } from "../editor/storyWalk";
+import type { WalkStop } from "../storyWalk";
 import type { ResolvedHunk, ResolvedStory } from "./storyTreeModel";
 
 export interface StoryMarkdownOptions {

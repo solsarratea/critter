@@ -1,4 +1,4 @@
-import { lineRangeLabel, type ReviewComment, type ReviewFile } from "../crit/reviewFile";
+import { lineRangeLabel, type ReviewComment, type ReviewFile } from "../../crit/reviewFile";
 
 export interface CommentNode {
   readonly id: string;

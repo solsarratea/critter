@@ -1,6 +1,6 @@
 import * as assert from "node:assert/strict";
 import { parseReview } from "../../src/crit/reviewFile";
-import { commentsTreeModel } from "../../src/ui/commentsTreeModel";
+import { commentsTreeModel } from "../../src/editor/ui/commentsTreeModel";
 import { fixtureText } from "../helpers/main";
 
 suite("commentsTreeModel", () => {

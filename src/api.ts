@@ -1,8 +1,8 @@
 import type * as vscode from "vscode";
 import type { Actions, OpenDiffOutcome, OpenStoryOutcome } from "./commands";
 import type { ThreadSummary } from "./editor/commentRenderer";
-import type { EditorUI } from "./ui/editorUi";
-import type { ResolvedStory } from "./ui/storyTreeModel";
+import type { EditorUI } from "./editor/ui/editorUi";
+import type { ResolvedStory } from "./editor/ui/storyTreeModel";
 import type {
   AddCommentOutcome,
   AddressOutcome,

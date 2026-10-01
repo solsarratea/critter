@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { CritWorkspace } from "../workspace/critWorkspace";
+import type { CritWorkspace } from "../../workspace/critWorkspace";
 import { ChangesTree } from "./changesTree";
 import { CommentsTree } from "./commentsTree";
 import { CritStatusBar } from "./statusBar";

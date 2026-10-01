@@ -1,8 +1,8 @@
 import * as assert from "node:assert/strict";
 import { parseStory } from "../../src/crit/story";
 import { walkOrder } from "../../src/editor/storyWalk";
-import { storyMarkdown } from "../../src/ui/storyMarkdown";
-import type { ResolvedStory } from "../../src/ui/storyTreeModel";
+import { storyMarkdown } from "../../src/editor/ui/storyMarkdown";
+import type { ResolvedStory } from "../../src/editor/ui/storyTreeModel";
 import { fixtureText } from "../helpers/main";
 
 function resolved(): ResolvedStory {

@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { parseStory } from "../../src/crit/story";
 import { breadcrumb, type MementoLike, ReadMarks, step, storyFingerprint, walkOrder } from "../../src/editor/storyWalk";
-import type { ResolvedStory } from "../../src/ui/storyTreeModel";
+import type { ResolvedStory } from "../../src/editor/ui/storyTreeModel";
 import { fixtureText } from "../helpers/main";
 
 function resolved(): ResolvedStory {

@@ -165,6 +165,48 @@ export async function runStatus(options: {
   return parsed.ok ? { kind: "ok", status: parsed.value } : { kind: "failed", message: parsed.reason };
 }
 
+export interface HeldSession {
+  readonly exited: boolean;
+  stop(): void;
+}
+
+const DAEMON_READY_POLL_MS = 250;
+const DAEMON_READY_TIMEOUT_MS = 5_000;
+
+/** Holds a `crit --no-open` session so a later `crit story --story-file` finds a daemon
+ *  that never opens a browser: crit ignores the ingest's own `--no-open` when it has to
+ *  start the daemon itself. Stopping the session stops its daemon. Undefined when a
+ *  daemon already runs here or none came up. */
+export async function holdQuietSession(options: {
+  readonly critPath: string;
+  readonly cwd: string;
+}): Promise<HeldSession | undefined> {
+  const daemonRunning = async (): Promise<boolean> => {
+    const status = await runStatus(options);
+    return status.kind === "ok" && status.status.daemon.running;
+  };
+  if (await daemonRunning()) return undefined;
+  let exited = false;
+  const child = execFile(options.critPath, ["--no-open", "--quiet"], { cwd: options.cwd, windowsHide: true }, () => {
+    exited = true;
+  });
+  const held: HeldSession = {
+    get exited() {
+      return exited;
+    },
+    stop: () => {
+      child.kill();
+    },
+  };
+  const deadline = Date.now() + DAEMON_READY_TIMEOUT_MS;
+  while (!exited && Date.now() < deadline) {
+    if (await daemonRunning()) return held;
+    await new Promise((resolve) => setTimeout(resolve, DAEMON_READY_POLL_MS));
+  }
+  held.stop();
+  return undefined;
+}
+
 export function parseStatus(text: string): ParseResult<CritStatus> {
   let raw: unknown;
   try {

@@ -3,7 +3,16 @@ import * as nodePath from "node:path";
 import * as vscode from "vscode";
 import { agentFileDir, agentFilePath } from "../crit/agentFiles";
 import { type AgentPrompt, agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
-import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
+import {
+  type CritFailure,
+  describeFailure,
+  type HeldSession,
+  holdQuietSession,
+  nodeExec,
+  relativePath,
+  runCrit,
+  runStatus,
+} from "../crit/cli";
 import { callDaemon } from "../crit/daemon";
 import { detectBase } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
@@ -13,8 +22,8 @@ import { ReviewStore } from "../crit/reviewStore";
 import { BaseDiff, gitPath } from "../editor/baseDiff";
 import { CommentRenderer, type ThreadSummary, type ThreadsView } from "../editor/commentRenderer";
 import { breadcrumb, type MementoLike } from "../editor/storyWalk";
-import type { ReviewState } from "../ui/statusText";
-import type { ResolvedStory } from "../ui/storyTreeModel";
+import type { ReviewState } from "../editor/ui/statusText";
+import type { ResolvedStory } from "../editor/ui/storyTreeModel";
 import { CommentWriter, type Loaded } from "./commentWriter";
 import { StorySession, type StoryView } from "./storySession";
 
@@ -46,6 +55,10 @@ export type FinishOutcome =
   | { readonly kind: "no-session" }
   | CritFailure;
 
+// The daemon needs a moment to take the ingested story in; stopped earlier it would
+// write its own, story-less state back over the review file.
+const QUIET_SESSION_RELEASE_MS = 5_000;
+
 type Watch = { readonly store: ReviewStore; readonly subscriptions: readonly { dispose(): void }[] };
 
 /** One folder's crit state: the watched review, its gutter threads, story, changes and sessions. */
@@ -62,6 +75,8 @@ export class CritWorkspace implements vscode.Disposable {
   private readonly authoredEmitter = new vscode.EventEmitter<ResolvedStory>();
   readonly onDidAuthorStory = this.authoredEmitter.event;
   private authoring = false;
+  private quietSession: HeldSession | undefined;
+  private quietRelease: ReturnType<typeof setTimeout> | undefined;
   private detectedBase: string | undefined;
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
   private waitingSinceRound: number | undefined;
@@ -95,6 +110,7 @@ export class CritWorkspace implements vscode.Disposable {
     this.session.onDidChange((story) => {
       if (story !== undefined && this.authoring) {
         this.authoring = false;
+        this.quietRelease = setTimeout(() => this.releaseQuietSession(), QUIET_SESSION_RELEASE_MS);
         this.authoredEmitter.fire(story);
       }
     });
@@ -191,6 +207,7 @@ export class CritWorkspace implements vscode.Disposable {
       prepPath,
       storyPath: agentFilePath("story", "story.json"),
     });
+    await this.holdQuietSession();
     this.authoring = true;
     return {
       kind: "ok",
@@ -232,12 +249,26 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.releaseQuietSession();
     this.stopWatch();
     this.allThreads.dispose();
     this.base.dispose();
     this.stateEmitter.dispose();
     this.session.dispose();
     this.authoredEmitter.dispose();
+  }
+
+  /** Keeps the agent's story ingest from opening crit's browser UI. */
+  private async holdQuietSession(): Promise<void> {
+    clearTimeout(this.quietRelease);
+    if (this.quietSession !== undefined && !this.quietSession.exited) return;
+    this.quietSession = await holdQuietSession({ critPath: this.critPath, cwd: this.folder.uri.fsPath });
+  }
+
+  private releaseQuietSession(): void {
+    clearTimeout(this.quietRelease);
+    this.quietSession?.stop();
+    this.quietSession = undefined;
   }
 
   private liveSession(reviewFile: string): { readonly port: number } | undefined {

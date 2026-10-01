@@ -3,8 +3,8 @@ import { type CritApi, createApi } from "./api";
 import { registerCommands } from "./commands";
 import { BASE_SCHEME, BaseContentProvider } from "./editor/baseDiff";
 import { AgentTerminals } from "./editor/terminal";
-import { EditorUI } from "./ui/editorUi";
-import { STORY_SCHEME } from "./ui/storyDocument";
+import { EditorUI } from "./editor/ui/editorUi";
+import { STORY_SCHEME } from "./editor/ui/storyDocument";
 import { WorkspaceRegistry } from "./workspace/registry";
 
 export type { CritApi } from "./api";
