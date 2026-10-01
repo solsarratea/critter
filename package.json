@@ -1,7 +1,7 @@
 {
-  "name": "crit-review",
-  "displayName": "Crit Review",
-  "description": "Crit review comments and stories inside VSCodium.",
+  "name": "critter",
+  "displayName": "Critter",
+  "description": "crit review comments and stories inside VSCodium.",
   "version": "0.1.0",
   "packageManager": "pnpm@10.33.0",
   "pnpm": {
@@ -42,132 +42,132 @@
       {
         "command": "crit.showStatus",
         "title": "Show Status",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.dumpReview",
         "title": "Dump Review",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.loadComments",
         "title": "Load Comments",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.createComment",
         "title": "Add Comment",
-        "category": "Crit",
+        "category": "Critter",
         "enablement": "!commentIsEmpty"
       },
       {
         "command": "crit.reply",
         "title": "Reply",
-        "category": "Crit",
+        "category": "Critter",
         "enablement": "!commentIsEmpty"
       },
       {
         "command": "crit.replyResolve",
         "title": "Reply & Resolve",
-        "category": "Crit",
+        "category": "Critter",
         "enablement": "!commentIsEmpty"
       },
       {
         "command": "crit.editComment",
         "title": "Edit Comment",
-        "category": "Crit",
+        "category": "Critter",
         "icon": "$(edit)"
       },
       {
         "command": "crit.deleteComment",
         "title": "Delete Comment",
-        "category": "Crit",
+        "category": "Critter",
         "icon": "$(trash)"
       },
       {
         "command": "crit.resolve",
         "title": "Resolve",
-        "category": "Crit",
+        "category": "Critter",
         "icon": "$(check)"
       },
       {
         "command": "crit.unresolve",
         "title": "Unresolve",
-        "category": "Crit",
+        "category": "Critter",
         "icon": "$(debug-restart)"
       },
       {
         "command": "crit.saveComment",
         "title": "Save",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.cancelEditComment",
         "title": "Cancel",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.menu",
         "title": "Menu",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.openDiff",
         "title": "Open Diff Against Review Base",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.addressComments",
         "title": "Address Comments with Agent",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.askAgent",
         "title": "Ask Agent",
-        "category": "Crit",
+        "category": "Critter",
         "icon": "$(hubot)"
       },
       {
         "command": "crit.revealComment",
         "title": "Reveal Comment",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.revealHunk",
         "title": "Reveal Story Hunk",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.story.nextHunk",
         "title": "Next Story Hunk",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.story.prevHunk",
         "title": "Previous Story Hunk",
-        "category": "Crit"
+        "category": "Critter"
       },
       {
         "command": "crit.story.toggleChapterRead",
         "title": "Toggle Chapter Read",
-        "category": "Crit",
+        "category": "Critter",
         "icon": "$(check)"
       },
       {
         "command": "crit.openStory",
         "title": "Open Story",
-        "category": "Crit",
+        "category": "Critter",
         "icon": "$(book)"
       },
       {
         "command": "crit.changes.refresh",
         "title": "Refresh Changes",
-        "category": "Crit",
+        "category": "Critter",
         "icon": "$(refresh)"
       }
     ],
     "configuration": {
-      "title": "Crit",
+      "title": "Critter",
       "properties": {
         "crit.path": {
           "type": "string",
@@ -332,7 +332,7 @@
       "activitybar": [
         {
           "id": "crit",
-          "title": "Crit",
+          "title": "Critter",
           "icon": "media/speech-bubble.svg"
         }
       ]
@@ -343,20 +343,20 @@
           "id": "crit.changes",
           "name": "Changes",
           "icon": "media/speech-bubble.svg",
-          "contextualTitle": "Crit changes"
+          "contextualTitle": "Critter changes"
         },
         {
           "id": "crit.story",
           "name": "Story",
           "icon": "media/speech-bubble.svg",
-          "contextualTitle": "Crit story",
+          "contextualTitle": "Critter story",
           "when": "crit.hasStory"
         },
         {
           "id": "crit.comments",
           "name": "Review comments",
           "icon": "media/speech-bubble.svg",
-          "contextualTitle": "Crit"
+          "contextualTitle": "Critter"
         }
       ]
     },
@@ -417,7 +417,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "Crit is not run in untrusted workspaces."
+      "description": "crit is not run in untrusted workspaces."
     }
   }
 }

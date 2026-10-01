@@ -17,9 +17,9 @@ export function reviewCommands({ registry, output }: CommandDeps): { disposables
         { label: "$(book) Open story", run: run("crit.openStory") },
         { label: "$(arrow-right) Next story hunk", run: run("crit.story.nextHunk") },
         { label: "$(arrow-left) Previous story hunk", run: run("crit.story.prevHunk") },
-        { label: "$(output) Open Crit output", run: (): void => output.show(true) },
+        { label: "$(output) Open Critter output", run: (): void => output.show(true) },
       ],
-      { placeHolder: "Crit" },
+      { placeHolder: "Critter" },
     );
     await picked?.run();
   };

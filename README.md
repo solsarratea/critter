@@ -1,4 +1,4 @@
-# Crit For VSCodium
+# Critter: crit for VSCodium
 
 Based on [crit](https://github.com/tomasz-tomczyk/crit). Review agent's changes inside 
 VSCodium.
@@ -7,7 +7,7 @@ VSCodium.
 
 ### Start from diff and changes:
 
-- **Crit: Open Diff Against Review Base** opens the side-by-side diff of the file you
+- **Critter: Open Diff Against Review Base** opens the side-by-side diff of the file you
   are in against the review base. The whole branch diff is also painted in the gutter.
 - A "Changes" view lists every file the branch changed against that base, with its hunk
   and open-comment counts; clicking a file opens its diff.
@@ -19,7 +19,7 @@ VSCodium.
 
 - Add a comment from the gutter ("+", then **Add Comment**); answer with **Reply** or
   **Reply & Resolve**.
-- A "Crit" view lists every comment, review-level and file-level ones included;
+- A "Critter" view lists every comment, review-level and file-level ones included;
   clicking one opens the file at its lines.
 
 ### Agent
@@ -42,7 +42,7 @@ comments made there still show in the gutter.
 
 - A "Story" view shows the crit story: prologue, chapters and hunks, with read marks
   per chapter. `Ctrl+Alt+]` / `Ctrl+Alt+[` walk the hunks in reading order.
-- **Crit: Open Story** opens a markdown preview with a link from every hunk to its
+- **Critter: Open Story** opens a markdown preview with a link from every hunk to its
 line.
 - With no story yet, Open Story offers to have the agent write one from the current
   diff. The story opens in the editor when it lands; crit's browser UI is not opened.
@@ -53,7 +53,7 @@ line.
 
 - A status bar item shows the round, the open count and the story position; click it
   for the menu.
-- **Crit: Show Status** and **Crit: Dump Review** print diagnostics to the Crit output
+- **Critter: Show Status** and **Critter: Dump Review** print diagnostics to the Critter output
   channel.
 - Restricted Mode folders are never touched until trusted.
 
@@ -63,7 +63,7 @@ Use VSCodium's built-in Git support.
 1. Open Source Control: `Ctrl+Shift+G` (the Control key on macOS too, not Cmd), the
    branch icon in the activity bar, or **View: Show Source Control** from the command
    palette (`Cmd+Shift+P`).
-2. Type the message in the Git box. The "Crit" entry in the same view has no input box;
+2. Type the message in the Git box. The "Critter" entry in the same view has no input box;
    it only feeds the gutter diff.
 3. Press `Cmd+Enter` (`Ctrl+Enter` on Linux and Windows). With nothing staged, VSCodium
    offers to stage everything and commit.
@@ -97,7 +97,7 @@ pnpm run lint         # biome check (format + lint rules), then pnpm run knip
 pnpm run lint:fix     # apply biome's safe fixes and formatting, then knip
 pnpm run format       # formatting only
 pnpm run check        # typecheck + lint
-pnpm run package      # build/crit-review-<version>.vsix
+pnpm run package      # build/critter-<version>.vsix
 ```
 
 Formatting and lint conventions live in `biome.json`: two-space indent, 120 columns,
@@ -105,7 +105,7 @@ double quotes, trailing commas, semicolons, organised imports, no unused variabl
 imports, `const` by default, no non-null assertions.
 
 Press F5 in VSCodium to launch an Extension Development Host with the extension loaded
-from source. Then open a git repository in that window and run `Crit: Show Status`.
+from source. Then open a git repository in that window and run `Critter: Show Status`.
 
 ### Editor files in `.vscode/`
 
@@ -123,8 +123,8 @@ Both are read by the editor, not by the build.
 For testing it locally:
 
 ```sh
-pnpm run package                                        # typecheck, bundle, write build/crit-review-<version>.vsix
-codium --install-extension build/crit-review-0.1.0.vsix
+pnpm run package                                        # typecheck, bundle, write build/critter-<version>.vsix
+codium --install-extension build/critter-0.1.0.vsix
 ```
 
 

@@ -5,13 +5,13 @@ suite("statusText", () => {
   test("shows round and open count for a review", () => {
     assert.equal(
       statusText({ kind: "review", round: 2, open: 3, resolved: 1 }),
-      "$(comment-discussion) Crit · round 2 · 3 open",
+      "$(comment-discussion) Critter · round 2 · 3 open",
     );
   });
 
   test("names the other states", () => {
-    assert.equal(statusText({ kind: "no-review" }), "$(comment-discussion) Crit · no review");
-    assert.equal(statusText({ kind: "unavailable", reason: "x" }), "$(comment-discussion) Crit · unavailable");
+    assert.equal(statusText({ kind: "no-review" }), "$(comment-discussion) Critter · no review");
+    assert.equal(statusText({ kind: "unavailable", reason: "x" }), "$(comment-discussion) Critter · unavailable");
   });
 
   test("the tooltip carries the resolved count and the reason", () => {

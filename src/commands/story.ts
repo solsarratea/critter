@@ -33,10 +33,10 @@ export function storyCommands({ registry, ui, agentTerminals }: CommandDeps): {
           outcome.stop.hunk.newLength ?? 1,
         );
       } else if (outcome.kind === "no-story") {
-        void vscode.window.showInformationMessage("Crit: this branch has no story yet.");
+        void vscode.window.showInformationMessage("Critter: this branch has no story yet.");
       } else {
         void vscode.window.setStatusBarMessage(
-          direction === 1 ? "Crit: end of the story" : "Crit: start of the story",
+          direction === 1 ? "Critter: end of the story" : "Critter: start of the story",
           2000,
         );
       }
@@ -47,7 +47,7 @@ export function storyCommands({ registry, ui, agentTerminals }: CommandDeps): {
     if (options.author === true) return true;
     const author = "Author with agent";
     const choice = await vscode.window.showInformationMessage(
-      "Crit: this branch has no story yet. Have the agent write one from the current diff?",
+      "Critter: this branch has no story yet. Have the agent write one from the current diff?",
       author,
     );
     return choice === author;
@@ -64,7 +64,7 @@ export function storyCommands({ registry, ui, agentTerminals }: CommandDeps): {
       if (outcome.kind !== "ok") return outcome;
       agentTerminals.run(ws.folder, outcome.agentCommand, outcome.prompt);
       void vscode.window.setStatusBarMessage(
-        "Crit: the agent is writing the story; the preview opens when it lands.",
+        "Critter: the agent is writing the story; the preview opens when it lands.",
         5000,
       );
       return { kind: "authoring" as const, prompt: outcome.prompt, storyPath: outcome.storyPath };

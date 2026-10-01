@@ -18,7 +18,7 @@ export function diffCommands({ registry }: CommandDeps): { actions: DiffActions;
       const original = ws.originalUri(uri);
       if (original === undefined) {
         void vscode.window.showInformationMessage(
-          "Crit: no base commit for this file (not a git repository with commits, or outside the folder).",
+          "Critter: no base commit for this file (not a git repository with commits, or outside the folder).",
         );
         return { kind: "no-base" };
       }

@@ -19,7 +19,7 @@ export function commentCommands({ registry, agentTerminals }: CommandDeps): {
       const outcome = await ws.addressCommand(commentId);
       if (outcome.kind === "ok") agentTerminals.run(ws.folder, outcome.agentCommand, outcome.prompt);
       else if (outcome.kind === "no-comments")
-        void vscode.window.showInformationMessage("Crit: no unresolved comments to address.");
+        void vscode.window.showInformationMessage("Critter: no unresolved comments to address.");
       return outcome;
     });
 
@@ -27,7 +27,7 @@ export function commentCommands({ registry, agentTerminals }: CommandDeps): {
     const isRoot = comment.parent.comments[0] === comment;
     const remove = "Delete";
     const choice = await vscode.window.showWarningMessage(
-      isRoot ? "Crit: delete this comment and its replies?" : "Crit: delete this reply?",
+      isRoot ? "Critter: delete this comment and its replies?" : "Critter: delete this reply?",
       { modal: true },
       remove,
     );

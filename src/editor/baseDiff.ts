@@ -64,7 +64,7 @@ export class BaseDiff implements vscode.Disposable {
     private readonly folder: vscode.WorkspaceFolder,
     private readonly relativeTo: (uri: vscode.Uri) => string | undefined,
   ) {
-    this.sourceControl = vscode.scm.createSourceControl(sourceControlId(folder), "Crit", folder.uri);
+    this.sourceControl = vscode.scm.createSourceControl(sourceControlId(folder), "Critter", folder.uri);
     this.sourceControl.inputBox.visible = false;
     this.sourceControl.count = 0;
     this.install();

@@ -10,8 +10,8 @@ import { WorkspaceRegistry } from "./workspace/registry";
 export type { CritApi } from "./api";
 
 export function activate(context: vscode.ExtensionContext): CritApi {
-  const output = vscode.window.createOutputChannel("Crit");
-  const controller = vscode.comments.createCommentController("crit", "Crit");
+  const output = vscode.window.createOutputChannel("Critter");
+  const controller = vscode.comments.createCommentController("crit", "Critter");
   const agentTerminals = new AgentTerminals();
   const registry = new WorkspaceRegistry(output, controller, context.workspaceState);
   const ui = new EditorUI((folder) => registry.get(folder)?.story.render());

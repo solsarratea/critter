@@ -36,7 +36,7 @@ export class AgentTerminals implements vscode.Disposable {
       pointer = promptPointer(writeAgentPrompt(folder.uri.fsPath, prompt));
     } catch (error: unknown) {
       void vscode.window.showErrorMessage(
-        `Crit: cannot hand the prompt to the agent: ${error instanceof Error ? error.message : String(error)}`,
+        `Critter: cannot hand the prompt to the agent: ${error instanceof Error ? error.message : String(error)}`,
       );
       return;
     }

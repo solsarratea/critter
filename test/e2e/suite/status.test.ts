@@ -17,7 +17,7 @@ suite("Step 1: find crit and report status", () => {
     await config().update("path", undefined, vscode.ConfigurationTarget.Global);
   });
 
-  test("Crit: Show Status reports the temp repo (no review yet) when crit is installed", async function () {
+  test("Critter: Show Status reports the temp repo (no review yet) when crit is installed", async function () {
     if (!critOnPath()) {
       this.skip(); // reported as skipped, never as passed
     }

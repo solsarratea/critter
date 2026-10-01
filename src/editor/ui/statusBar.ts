@@ -6,7 +6,7 @@ export class CritStatusBar implements vscode.Disposable {
 
   constructor(command: string) {
     this.item = vscode.window.createStatusBarItem("crit.status", vscode.StatusBarAlignment.Left, 50);
-    this.item.name = "Crit";
+    this.item.name = "Critter";
     this.item.command = command;
   }
 

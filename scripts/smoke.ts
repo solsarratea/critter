@@ -58,7 +58,7 @@ function main(): void {
   }
   console.log(`vsix ok: ${listing.length} entries, ${(fs.statSync(vsix).size / 1024).toFixed(1)} KiB`);
 
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "crit-review-smoke-"));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "critter-smoke-"));
   const profile = [
     "--user-data-dir",
     path.join(scratch, "user-data"),

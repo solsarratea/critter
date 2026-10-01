@@ -70,7 +70,7 @@ export class WorkspaceRegistry implements vscode.Disposable {
     const outcome = await fn(ws);
     this.noteMissingBinary(outcome);
     if (outcome.kind === "failed" && "message" in outcome) {
-      void vscode.window.showErrorMessage(`Crit: ${String(outcome.message)}`);
+      void vscode.window.showErrorMessage(`Critter: ${String(outcome.message)}`);
     }
     return outcome;
   }
@@ -121,7 +121,7 @@ async function notifyMissingBinary(critPath: string): Promise<void> {
   const openSettings = "Set crit.path";
   const install = "Install crit";
   const choice = await vscode.window.showWarningMessage(
-    `Crit: the crit binary was not found at "${critPath}".`,
+    `Critter: the crit binary was not found at "${critPath}".`,
     openSettings,
     install,
   );
@@ -135,7 +135,7 @@ async function notifyMissingBinary(critPath: string): Promise<void> {
 async function notifyUntrusted(folderName: string): Promise<void> {
   const manage = "Manage Workspace Trust";
   const choice = await vscode.window.showWarningMessage(
-    `Crit: "${folderName}" is open in Restricted Mode. Trust the folder to let Crit run the crit binary in it.`,
+    `Critter: "${folderName}" is open in Restricted Mode. Trust the folder to let Critter run the crit binary in it.`,
     manage,
   );
   if (choice === manage) {

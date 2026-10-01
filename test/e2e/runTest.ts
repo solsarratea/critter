@@ -80,7 +80,7 @@ async function attempt(
   extensionDevelopmentPath: string,
   extensionTestsPath: string,
 ): Promise<Results | undefined> {
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "crit-review-e2e-"));
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "critter-e2e-"));
   const workspace = path.join(scratch, "workspace");
   fs.mkdirSync(workspace);
   execFileSync("git", ["init", "-q"], { cwd: workspace });
