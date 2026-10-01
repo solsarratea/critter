@@ -1,0 +1,54 @@
+src/commands/review.ts
+  s_50574ea4c8706c::t_cb95bb1f154ca4 18,20
+README.md
+  s_989f5d7b4c1184::t_5b5c1135dd5a70 68
+  s_50574ea4c8706c::t_89829e3302d502 50,54,56
+  s_50574ea4c8706c::t_24dc7947da72bd 49
+  s_2cf6e56091427a::t_8351271374889f 3,9-11,15-16,24,26-27,32-33,38-40,44-45,51-53,55
+  s_50574ea4c8706c::t_794724c30a9f38 21,25,28-31,34-37
+  s_08aaf486071807::t_9704e9fb633121 67
+  s_50574ea4c8706c::t_680a20679d7c46 8,12-14,17-20,41-43,46-48
+  s_08aaf486071807::t_14afee2856c3dd 69
+  s_08aaf486071807::t_1d6e5a958d85ac 57-66,70
+  s_50574ea4c8706c::t_3c6d9c6ec9cbc8 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "b3781dd04462b9e993ec3b39cf79f27609bc8125",
+  "prompts": {},
+  "sessions": {
+    "s_08aaf486071807": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57a9dffe-7d51-4e3b-8c30-e29b0383c2ec",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    },
+    "s_2cf6e56091427a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69ee1209-f0b8-4319-b9ef-3f0d1543002f",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": null
+    },
+    "s_50574ea4c8706c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "852b2bae-ab07-4181-b83c-fba0c7358c35",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    },
+    "s_989f5d7b4c1184": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "acf8b5d8-25ea-4e94-929e-2b33064d2a1e",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
