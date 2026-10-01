@@ -1,0 +1,71 @@
+test/unit/storyWalk.test.ts
+  s_50574ea4c8706c::t_92c379af1062e9 4
+src/workspace/storySession.ts
+  s_50574ea4c8706c::t_92c379af1062e9 17-18
+src/crit/cli.ts
+  s_50574ea4c8706c::t_ba2091ad3b255a 168-209
+src/editor/ui/storyMarkdown.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-64
+src/editor/ui/changesTree.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-52
+src/editor/ui/storyTree.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-146
+src/editor/ui/editorUi.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-68
+src/editor/ui/changesTreeModel.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-32
+src/editor/ui/storyTreeModel.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-107
+src/api.ts
+  s_50574ea4c8706c::t_92c379af1062e9 4-5
+test/unit/changesTreeModel.test.ts
+  s_50574ea4c8706c::t_92c379af1062e9 4
+src/commands/deps.ts
+  s_50574ea4c8706c::t_92c379af1062e9 3
+src/editor/ui/statusBar.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-30
+src/editor/storyWalk.ts
+  s_50574ea4c8706c::t_92c379af1062e9 2
+test/unit/storyMarkdown.test.ts
+  s_50574ea4c8706c::t_92c379af1062e9 4-5
+src/editor/ui/statusText.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-34
+test/unit/commentsTreeModel.test.ts
+  s_50574ea4c8706c::t_92c379af1062e9 3
+src/editor/ui/commentsTree.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-81
+src/extension.ts
+  s_50574ea4c8706c::t_92c379af1062e9 6-7
+src/commands/story.ts
+  s_50574ea4c8706c::t_92c379af1062e9 2
+test/unit/statusBar.test.ts
+  s_50574ea4c8706c::t_92c379af1062e9 2
+src/editor/ui/treeSurface.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-31
+src/workspace/critWorkspace.ts
+  s_50574ea4c8706c::t_92c379af1062e9 25-26
+  s_50574ea4c8706c::t_ba2091ad3b255a 6-15,58-61,78-79,113,210,252,261-272
+  s_50574ea4c8706c::t_720d0fa3d16588 273
+test/unit/storyTreeModel.test.ts
+  s_50574ea4c8706c::t_92c379af1062e9 4
+src/editor/ui/storyDocument.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-27
+src/editor/ui/commentsTreeModel.ts
+  s_50574ea4c8706c::t_92c379af1062e9 1-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "c404efcafa38cb2eacfbee47e7a15a347bd4c946",
+  "prompts": {},
+  "sessions": {
+    "s_50574ea4c8706c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "852b2bae-ab07-4181-b83c-fba0c7358c35",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
