@@ -1,0 +1,27 @@
+src/crit/gitRepo.ts
+  s_50574ea4c8706c::t_a4630e25e12e56 22-27,29,33,39,41,43-49
+test/unit/gitRepo.test.ts
+  s_50574ea4c8706c::t_a4630e25e12e56 26,31,41,43,48-52
+test/e2e/suite/changes.test.ts
+  s_50574ea4c8706c::t_0f5b31d10debe9 53-58
+README.md
+  s_50574ea4c8706c::t_89829e3302d502 26-29,42-56,115-118
+src/workspace/critWorkspace.ts
+  s_50574ea4c8706c::t_a4630e25e12e56 17,62-63,82-85,122,258-260,310-311,313-331,364,373,381
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "64ae315ce4e779b3d3fc5e0feb7714a4f8cfad76",
+  "prompts": {},
+  "sessions": {
+    "s_50574ea4c8706c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "852b2bae-ab07-4181-b83c-fba0c7358c35",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
