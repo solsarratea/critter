@@ -10,6 +10,7 @@
       "@vscode/vsce-sign"
     ]
   },
+  "icon": "media/critter.png",
   "publisher": "solchi",
   "license": "MIT",
   "private": true,
