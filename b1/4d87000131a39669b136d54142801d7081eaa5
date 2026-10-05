@@ -1,0 +1,27 @@
+package.json
+  s_d23c85ee760c51::t_c0350b3078f285 13
+README.md
+  s_d23c85ee760c51::t_8d0d7ee3e73fa0 12,14-28,30-35,37-51,57,61-65,68,70,72-73,75,79-80,84-85
+  s_d23c85ee760c51::t_198c6123c5c362 3-5
+  s_d23c85ee760c51::t_b8f92584a4008d 6
+scripts/smoke.ts
+  s_d23c85ee760c51::t_c0350b3078f285 48
+.vscodeignore
+  s_d23c85ee760c51::t_c0350b3078f285 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "b14d87000131a39669b136d54142801d7081eaa5",
+  "prompts": {},
+  "sessions": {
+    "s_d23c85ee760c51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6f8197bb-1439-4815-a703-cfa51cf688fa",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
