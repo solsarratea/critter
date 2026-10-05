@@ -1,4 +1,4 @@
-import type { ReviewComment } from "../crit/reviewFile";
+import type { ReviewComment } from "../../crit/reviewFile";
 
 /** 0-indexed. */
 export interface LineSpan {

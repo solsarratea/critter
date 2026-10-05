@@ -1,15 +1,21 @@
-import type { WalkStop } from "../storyWalk";
-import type { ResolvedHunk, ResolvedStory } from "./storyTreeModel";
+import { isPlaced, type PlacedHunk, type ResolvedStory } from "./resolvedStory";
+import type { WalkStop } from "./storyWalk";
 
 export interface StoryMarkdownOptions {
   readonly readChapters: ReadonlySet<string>;
   readonly current?: WalkStop;
-  readonly linkFor: (hunk: ResolvedHunk & { newStart: number }) => string;
+  readonly linkFor: (hunk: PlacedHunk) => string;
+  readonly chapterLink?: (chapterId: string) => string;
 }
 
 export function storyMarkdown(resolved: ResolvedStory, options: StoryMarkdownOptions): string {
   const { story, chapters } = resolved;
-  const out: string[] = [`# ${inline(story.prologue.title) || "Story"}`, "", prose(story.prologue.overview), ""];
+  const out: string[] = [`# ${inline(story.prologue.title) || "Story"}`, ""];
+  if (resolved.freshness !== undefined) {
+    const { written, outdated } = resolved.freshness;
+    out.push(`*${inline(written)}${outdated === undefined ? "" : ` · **out of date**: ${inline(outdated)}`}*`, "");
+  }
+  out.push(prose(story.prologue.overview), "");
   if (story.prologue.motivation !== undefined) out.push(prose(story.prologue.motivation), "");
   if (story.prologue.keyChanges.length > 0)
     out.push("## Key changes", "", ...story.prologue.keyChanges.map((c) => `- ${prose(c)}`), "");
@@ -31,23 +37,17 @@ export function storyMarkdown(resolved: ResolvedStory, options: StoryMarkdownOpt
   chapters.forEach((chapter, i) => {
     out.push(`## ${i + 1}. ${inline(chapter.title)}`, "", prose(chapter.summary), "");
     if (chapter.diagram !== undefined) out.push(...fenced(chapter.diagram), "");
-    for (const hunk of chapter.hunks) {
-      out.push(
-        hunk.newStart === undefined
-          ? `- ${inline(hunk.filePath)} (stale)`
-          : `- [${inline(hunk.filePath)}:${hunk.newStart}](${target(options.linkFor({ ...hunk, newStart: hunk.newStart }))})${hunk.status === undefined ? "" : ` · ${hunk.status}`}`,
-      );
-    }
-    out.push("");
+    if (options.chapterLink !== undefined)
+      out.push(`[Show in Story view](${target(options.chapterLink(chapter.id))})`, "");
   });
   const supportHunks = resolved.support.flatMap((g) => g.hunks.map((h) => ({ reason: g.reason, hunk: h })));
   if (supportHunks.length > 0) {
     out.push("## Supporting changes", "");
     for (const { reason, hunk } of supportHunks) {
       out.push(
-        hunk.newStart === undefined
-          ? `- ${inline(hunk.filePath)} (stale) — ${prose(reason)}`
-          : `- [${inline(hunk.filePath)}:${hunk.newStart}](${target(options.linkFor({ ...hunk, newStart: hunk.newStart }))}) — ${prose(reason)}`,
+        isPlaced(hunk)
+          ? `- [${inline(hunk.filePath)}:${hunk.newStart}](${target(options.linkFor(hunk))}) — ${prose(reason)}`
+          : `- ${inline(hunk.filePath)} (stale) — ${prose(reason)}`,
       );
     }
     out.push("");

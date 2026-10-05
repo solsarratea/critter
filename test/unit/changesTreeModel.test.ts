@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { parseUnifiedDiff, untrackedHunk } from "../../src/crit/hunkIndex";
 import { parseReview } from "../../src/crit/reviewFile";
-import { changesTreeModel, describeChange } from "../../src/editor/ui/changesTreeModel";
+import { changesTreeModel, describeChange } from "../../src/editor/changes/changesTreeModel";
 
 const DIFF = `diff --git a/src/b.ts b/src/b.ts
 --- a/src/b.ts

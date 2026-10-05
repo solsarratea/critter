@@ -24,7 +24,7 @@ import {
 import type { ReviewFile } from "../crit/reviewFile";
 import type { ReviewStore } from "../crit/reviewStore";
 import { rewriteReview } from "../crit/reviewWrite";
-import type { CommentRenderer } from "../editor/commentRenderer";
+import type { CommentRenderer } from "../editor/comments/commentRenderer";
 import type { WatchFailure } from "./critWorkspace";
 
 export type AddCommentOutcome =

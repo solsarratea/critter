@@ -1,38 +1,9 @@
 import type { ReviewFile } from "../../crit/reviewFile";
-import type { Story } from "../../crit/story";
-
-export interface ResolvedHunk {
-  readonly filePath: string;
-  readonly oldStart: number;
-  /** undefined when the diff moved on since the story. */
-  readonly newStart?: number;
-  readonly newLength?: number;
-  readonly status?: string;
-}
-
-export interface ResolvedChapter {
-  readonly id: string;
-  readonly title: string;
-  readonly summary: string;
-  readonly diagram?: string;
-  readonly hunks: readonly ResolvedHunk[];
-}
-
-export interface ResolvedSupport {
-  readonly reason: string;
-  readonly hunks: readonly ResolvedHunk[];
-}
-
-export interface ResolvedStory {
-  readonly story: Story;
-  readonly chapters: readonly ResolvedChapter[];
-  readonly support: readonly ResolvedSupport[];
-  readonly placed: number;
-  readonly stale: number;
-}
+import type { ResolvedChapter, ResolvedHunk, ResolvedStory } from "./resolvedStory";
 
 export type StoryNode =
   | { readonly kind: "coverage"; readonly label: string }
+  | { readonly kind: "origin"; readonly written: string; readonly outdated?: string }
   | { readonly kind: "prologue"; readonly title: string; readonly children: readonly StoryNode[] }
   | { readonly kind: "text"; readonly label: string; readonly detail?: string }
   | {
@@ -54,8 +25,11 @@ export function storyTreeModel(
   if (resolved === undefined) return [];
   const { story } = resolved;
   const nodes: StoryNode[] = [];
+  if (resolved.freshness !== undefined) nodes.push({ kind: "origin", ...resolved.freshness });
   const coverage = story.coverage;
-  if (coverage !== undefined && (!coverage.ok || coverage.autoRepaired)) {
+  const repaired = resolved.support.some((group) => group.reason === "auto-repaired");
+  const incomplete = repaired || resolved.unplaced > 0;
+  if (coverage !== undefined && (!coverage.ok || coverage.autoRepaired) && incomplete) {
     nodes.push({
       kind: "coverage",
       label: `${coverage.placed}/${coverage.indexed} hunks placed${coverage.autoRepaired ? ", auto-repaired into support" : ""}${coverage.missing.length > 0 ? `, ${coverage.missing.length} missing` : ""}`,

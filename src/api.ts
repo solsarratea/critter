@@ -1,14 +1,15 @@
 import type * as vscode from "vscode";
 import type { Actions, OpenDiffOutcome, OpenStoryOutcome } from "./commands";
-import type { ThreadSummary } from "./editor/commentRenderer";
-import type { EditorUI } from "./editor/ui/editorUi";
-import type { ResolvedStory } from "./editor/ui/storyTreeModel";
+import type { ThreadSummary } from "./editor/comments/commentRenderer";
+import type { EditorUI } from "./editor/editorUi";
+import type { ResolvedStory } from "./editor/story/resolvedStory";
 import type {
   AddCommentOutcome,
   AddressOutcome,
   CommentChangeOutcome,
   CritWorkspace,
   ReplyOutcome,
+  WalkDirection,
   WalkOutcome,
 } from "./workspace/critWorkspace";
 import type { ContextFailure, WorkspaceRegistry } from "./workspace/registry";
@@ -30,9 +31,10 @@ export interface CritApi {
   refreshChanges(): Promise<void>;
   resolvedStory(): ResolvedStory | undefined;
   storySnapshot(): readonly string[];
-  walkStory(direction: 1 | -1): Promise<WalkOutcome | ContextFailure>;
+  walkStory(direction: WalkDirection): Promise<WalkOutcome | ContextFailure>;
   storyMarkdown(): string | undefined;
   openStory(options?: { author?: boolean }): Promise<OpenStoryOutcome | ContextFailure>;
+  updateStory(options?: { confirm?: boolean }): Promise<OpenStoryOutcome | ContextFailure>;
 }
 
 export function createApi(registry: WorkspaceRegistry, ui: EditorUI, actions: Actions): CritApi {
@@ -61,5 +63,6 @@ export function createApi(registry: WorkspaceRegistry, ui: EditorUI, actions: Ac
     walkStory: actions.walkStory,
     storyMarkdown: () => workspace()?.story.render(),
     openStory: actions.openStory,
+    updateStory: actions.updateStory,
   };
 }

@@ -1,10 +1,10 @@
 import * as vscode from "vscode";
-import type { CritWorkspace } from "../../workspace/critWorkspace";
-import { ChangesTree } from "./changesTree";
-import { CommentsTree } from "./commentsTree";
+import type { CritWorkspace } from "../workspace/critWorkspace";
+import { ChangesTree } from "./changes/changesTree";
+import { CommentsTree } from "./comments/commentsTree";
 import { CritStatusBar } from "./statusBar";
-import { StoryDocumentProvider } from "./storyDocument";
-import { StoryTree } from "./storyTree";
+import { StoryDocumentProvider } from "./story/storyDocument";
+import { StoryTree } from "./story/storyTree";
 
 export class EditorUI implements vscode.Disposable {
   readonly statusBar = new CritStatusBar("crit.menu");
@@ -23,7 +23,9 @@ export class EditorUI implements vscode.Disposable {
 
   render(active: CritWorkspace | undefined): void {
     if (active === undefined) {
-      this.statusBar.hide();
+      const folder = vscode.workspace.workspaceFolders?.[0];
+      if (folder !== undefined && !vscode.workspace.isTrusted) this.statusBar.show({ kind: "restricted" }, folder.name);
+      else this.statusBar.hide();
       this.changes.clear();
       this.tree.clear();
       this.storyTree.clear();
@@ -32,7 +34,13 @@ export class EditorUI implements vscode.Disposable {
     this.statusBar.show(active.state(), active.folder.name);
     this.changes.update(active.folder.uri, active.changes, active.review, active.baseRef);
     this.tree.update(active.folder.uri, active.review);
-    this.storyTree.update(active.folder.uri, active.story.resolved, active.review, active.story.readChapters());
+    this.storyTree.update(
+      active.folder.uri,
+      active.story.resolved,
+      active.review,
+      active.story.readChapters(),
+      active.story.currentStop(),
+    );
   }
 
   async showStoryPreview(ws: CritWorkspace): Promise<void> {
@@ -42,16 +50,25 @@ export class EditorUI implements vscode.Disposable {
     await vscode.commands.executeCommand("markdown.showPreviewToSide", uri);
   }
 
-  async revealAndFlash(uri: vscode.Uri, line: number, length: number): Promise<void> {
+  async revealAndFlash(uri: vscode.Uri, line: number, length: number, original?: vscode.Uri): Promise<void> {
     const document = await vscode.workspace.openTextDocument(uri);
     const last = Math.max(0, document.lineCount - 1);
     const start = Math.min(last, Math.max(0, line - 1));
     const end = Math.min(last, start + Math.max(1, length) - 1);
     const range = new vscode.Range(start, 0, end, document.lineAt(end).text.length);
-    const editor = await vscode.window.showTextDocument(document, {
+    const options: vscode.TextDocumentShowOptions = {
       selection: new vscode.Range(range.start, range.start),
       preserveFocus: false,
-    });
+    };
+    let editor: vscode.TextEditor | undefined;
+    if (original === undefined) {
+      editor = await vscode.window.showTextDocument(document, options);
+    } else {
+      const name = vscode.workspace.asRelativePath(uri, false);
+      await vscode.commands.executeCommand("vscode.diff", original, uri, `${name} (crit base ↔ working tree)`, options);
+      editor = vscode.window.visibleTextEditors.find((e) => e.document.uri.toString() === uri.toString());
+    }
+    if (editor === undefined) return;
     editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
     editor.setDecorations(this.flash, [range]);
     setTimeout(() => editor.setDecorations(this.flash, []), 1200);

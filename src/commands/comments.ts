@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { debounceByKey } from "../crit/debounce";
-import { type CritComment, commitEdit, isCritComment, showComment } from "../editor/commentRenderer";
+import { type CritComment, commitEdit, isCritComment, showComment } from "../editor/comments/commentRenderer";
 import { type AddressOutcome, CritWorkspace } from "../workspace/critWorkspace";
 import type { ContextFailure } from "../workspace/registry";
 import type { CommandDeps } from "./deps";

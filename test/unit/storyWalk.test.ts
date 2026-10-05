@@ -1,14 +1,22 @@
 import * as assert from "node:assert/strict";
 import { parseStory } from "../../src/crit/story";
-import { breadcrumb, type MementoLike, ReadMarks, step, storyFingerprint, walkOrder } from "../../src/editor/storyWalk";
-import type { ResolvedStory } from "../../src/editor/ui/storyTreeModel";
+import type { ResolvedStory } from "../../src/editor/story/resolvedStory";
+import type { MementoLike } from "../../src/editor/story/storyMemento";
+import {
+  breadcrumb,
+  chapterStep,
+  indexOfHunk,
+  ReadMarks,
+  step,
+  storyFingerprint,
+  WalkPosition,
+  walkOrder,
+} from "../../src/editor/story/storyWalk";
 import { fixtureText } from "../helpers/main";
+import { resolvedStory } from "../helpers/story";
 
 function resolved(): ResolvedStory {
-  const parsed = parseStory(JSON.parse(fixtureText("story.json")));
-  assert.ok(parsed.ok);
-  return {
-    story: parsed.value,
+  return resolvedStory({
     chapters: [
       {
         id: "ch1",
@@ -30,9 +38,7 @@ function resolved(): ResolvedStory {
       },
     ],
     support: [],
-    placed: 3,
-    stale: 1,
-  };
+  });
 }
 
 suite("walkOrder and step", () => {
@@ -90,5 +96,44 @@ suite("ReadMarks", () => {
     const parsed = parseStory({ ...JSON.parse(fixtureText("story.json")), chapters: [] });
     assert.ok(parsed.ok);
     assert.notEqual(storyFingerprint({ ...base, story: parsed.value }), storyFingerprint(base));
+  });
+});
+
+suite("chapterStep and indexOfHunk", () => {
+  test("steps to the first hunk of the next or previous chapter", () => {
+    const order = walkOrder(resolved());
+    assert.equal(chapterStep(order, -1, 1), 0);
+    assert.equal(chapterStep(order, 0, 1), 2);
+    assert.equal(chapterStep(order, 1, 1), 2);
+    assert.equal(chapterStep(order, 2, 1), -1, "no chapter after the last");
+    assert.equal(chapterStep(order, 2, -1), 0);
+    assert.equal(chapterStep(order, 1, -1), 0, "back from the second hunk goes to the chapter start");
+    assert.equal(chapterStep(order, -1, -1), 2, "from nowhere, backwards lands on the last chapter's start");
+  });
+
+  test("finds a hunk by chapter, file and old start", () => {
+    const order = walkOrder(resolved());
+    assert.equal(indexOfHunk(order, { chapterId: "ch1", filePath: "a", oldStart: 9 }), 1);
+    assert.equal(indexOfHunk(order, { chapterId: "ch2", filePath: "a", oldStart: 9 }), -1);
+  });
+});
+
+suite("WalkPosition", () => {
+  test("remembers the stop per review and story, and ignores junk", async () => {
+    const store = new Map<string, unknown>();
+    const memento: MementoLike = {
+      get: <T>(key: string) => store.get(key) as T | undefined,
+      update: async (key, value) => {
+        store.set(key, value);
+      },
+    };
+    const order = walkOrder(resolved());
+    const position = new WalkPosition(memento, "review.json", "fp");
+    assert.equal(position.get(), undefined);
+    await position.set(order[2]);
+    assert.deepEqual(position.get(), { chapterId: "ch2", filePath: "c", oldStart: 3 });
+    assert.equal(new WalkPosition(memento, "review.json", "other").get(), undefined);
+    store.set("crit.story.position:review.json:fp", { chapterId: 1 });
+    assert.equal(position.get(), undefined);
   });
 });

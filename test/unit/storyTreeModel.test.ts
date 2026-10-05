@@ -1,41 +1,13 @@
 import * as assert from "node:assert/strict";
 import { parseReview } from "../../src/crit/reviewFile";
 import { parseStory } from "../../src/crit/story";
-import { type ResolvedStory, storyTreeModel } from "../../src/editor/ui/storyTreeModel";
+import { storyTreeModel } from "../../src/editor/story/storyTreeModel";
 import { fixtureText } from "../helpers/main";
-
-function resolved(overrides: Partial<ResolvedStory> = {}): ResolvedStory {
-  const parsed = parseStory(JSON.parse(fixtureText("story.json")));
-  assert.ok(parsed.ok);
-  return {
-    story: parsed.value,
-    chapters: [
-      {
-        id: "ch1",
-        title: "Client validation",
-        summary: "s",
-        hunks: [
-          { filePath: "src/form.ts", oldStart: 1, newStart: 1, newLength: 6, status: "modified" },
-          { filePath: "src/form.ts", oldStart: 40, newStart: 41, newLength: 7, status: "modified" },
-        ],
-      },
-      { id: "ch2", title: "Redis sessions", summary: "s", hunks: [{ filePath: "src/session.ts", oldStart: 0 }] },
-    ],
-    support: [
-      {
-        reason: "Lockfile churn.",
-        hunks: [{ filePath: "package-lock.json", oldStart: 12, newStart: 12, newLength: 3, status: "modified" }],
-      },
-    ],
-    placed: 3,
-    stale: 1,
-    ...overrides,
-  };
-}
+import { resolvedStory } from "../helpers/story";
 
 suite("storyTreeModel", () => {
   test("prologue, chapters in order and a collapsed support group", () => {
-    const nodes = storyTreeModel(resolved(), undefined);
+    const nodes = storyTreeModel(resolvedStory(), undefined);
     assert.deepEqual(
       nodes.map((n) => n.kind),
       ["prologue", "chapter", "chapter", "support"],
@@ -59,13 +31,28 @@ suite("storyTreeModel", () => {
       coverage: { ok: false, indexed: 5, placed: 3, missing: ["(x, 0)"], auto_repaired: true },
     });
     assert.ok(parsed.ok);
-    const nodes = storyTreeModel(resolved({ story: parsed.value }), undefined);
+    const nodes = storyTreeModel(resolvedStory({ story: parsed.value, unplaced: 2 }), undefined);
     assert.equal(nodes[0]?.kind, "coverage");
     if (nodes[0]?.kind === "coverage")
       assert.match(nodes[0].label, /3\/5 hunks placed, auto-repaired into support, 1 missing/);
     const ch2 = nodes[3]; // coverage, prologue, ch1, ch2
     assert.ok(ch2?.kind === "chapter");
     assert.equal(ch2.children[0]?.kind === "hunk" ? ch2.children[0].hunk.newStart : -1, undefined);
+  });
+
+  test("crit's coverage warning is dropped when every hunk of the diff resolves into the story", () => {
+    const parsed = parseStory({
+      ...JSON.parse(fixtureText("story.json")),
+      coverage: { ok: false, indexed: 5, placed: 3, missing: ["(x, 0)"], auto_repaired: true },
+    });
+    assert.ok(parsed.ok);
+    const nodes = storyTreeModel(resolvedStory({ story: parsed.value, stale: 0, unplaced: 0 }), undefined);
+    assert.ok(nodes.every((n) => n.kind !== "coverage"));
+    const behind = storyTreeModel(resolvedStory({ story: parsed.value, stale: 0, unplaced: 2 }), undefined);
+    assert.ok(
+      behind.some((n) => n.kind === "coverage"),
+      "kept while hunks of the diff are outside the story",
+    );
   });
 
   test("open comments inside a hunk's lines are counted on the hunk and its chapter", () => {
@@ -83,7 +70,7 @@ suite("storyTreeModel", () => {
       }),
     );
     assert.ok(review.ok);
-    const nodes = storyTreeModel(resolved(), review.value);
+    const nodes = storyTreeModel(resolvedStory(), review.value);
     const ch1 = nodes[1];
     assert.ok(ch1?.kind === "chapter");
     assert.equal(ch1.openComments, 1);

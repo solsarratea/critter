@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { locateAnchor } from "../../src/editor/anchor";
+import { locateAnchor } from "../../src/editor/comments/anchor";
 
 const doc = ["a", "b", "target one", "target two", "c", "d"];
 

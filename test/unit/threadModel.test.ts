@@ -1,6 +1,6 @@
 import * as assert from "node:assert/strict";
 import { parseReview } from "../../src/crit/reviewFile";
-import { threadLines, threadModel } from "../../src/editor/threadModel";
+import { threadLines, threadModel } from "../../src/editor/comments/threadModel";
 import { fixtureText } from "../helpers/main";
 
 suite("threadLines", () => {

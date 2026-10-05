@@ -1,10 +1,10 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as vscode from "vscode";
-import { nodeExec } from "../crit/cli";
-import { decodeBaseQuery, encodeBaseQuery, isMissingAtRef, isSafeRef, showArgs } from "../crit/gitBase";
-import { diffHunks } from "../crit/gitRepo";
-import type { Hunk } from "../crit/hunkIndex";
+import { nodeExec } from "../../crit/cli";
+import { decodeBaseQuery, encodeBaseQuery, isMissingAtRef, isSafeRef, showArgs } from "../../crit/gitBase";
+import { diffHunks } from "../../crit/gitRepo";
+import type { Hunk } from "../../crit/hunkIndex";
 
 export const BASE_SCHEME = "crit-base";
 

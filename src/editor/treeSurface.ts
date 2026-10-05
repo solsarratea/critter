@@ -13,6 +13,18 @@ export abstract class TreeSurface<T> implements vscode.TreeDataProvider<T>, vsco
   abstract getTreeItem(element: T): vscode.TreeItem;
   abstract getChildren(element?: T): T[];
 
+  protected async revealElement(element: T, focus: boolean): Promise<void> {
+    try {
+      await this.view.reveal(element, { select: true, focus, expand: true });
+    } catch {
+      // reveal rejects for an element the tree no longer holds; there is nothing to show then
+    }
+  }
+
+  protected get visible(): boolean {
+    return this.view.visible;
+  }
+
   protected render(folder: vscode.Uri | undefined, description: string, badge?: vscode.ViewBadge): void {
     this.folder = folder;
     this.view.description = description;

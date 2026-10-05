@@ -7,7 +7,8 @@ export type ReviewState =
       readonly resolved: number;
       readonly story?: string;
     }
-  | { readonly kind: "unavailable"; readonly reason: string };
+  | { readonly kind: "unavailable"; readonly reason: string }
+  | { readonly kind: "restricted" };
 
 export function statusText(state: ReviewState): string {
   switch (state.kind) {
@@ -17,6 +18,8 @@ export function statusText(state: ReviewState): string {
       return `$(comment-discussion) Critter · round ${state.round} · ${state.open} open${state.story === undefined ? "" : ` · ${state.story}`}`;
     case "unavailable":
       return "$(comment-discussion) Critter · unavailable";
+    case "restricted":
+      return "$(comment-discussion) Critter · Restricted Mode";
   }
 }
 
@@ -28,5 +31,7 @@ export function statusTooltip(state: ReviewState, folderName: string): string {
       return `Critter review of ${folderName}: round ${state.round}, ${state.open} open, ${state.resolved} resolved. Click for actions.`;
     case "unavailable":
       return `Critter: ${state.reason}`;
+    case "restricted":
+      return `Critter: ${folderName} is open in Restricted Mode. Trust the folder to let Critter run crit and git in it.`;
   }
 }

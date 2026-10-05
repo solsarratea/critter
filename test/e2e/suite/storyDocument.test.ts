@@ -1,6 +1,5 @@
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
-import * as path from "node:path";
 import * as vscode from "vscode";
 import { critOnPath, prepareStoryWorkspace, waitFor } from "../../helpers/main";
 import { api, clearComments, crit, workspace } from "../helpers";
@@ -22,12 +21,12 @@ suite("Step 16: rendered story document", () => {
     fs.rmSync(scratch, { recursive: true, force: true });
   });
 
-  test("the markdown carries the prologue, the chapter and file links with line anchors", () => {
+  test("the markdown carries the prologue and the chapter, linked to the Story view instead of listing its hunks", () => {
     const md = api().storyMarkdown() ?? "";
     assert.match(md, /^# Doc story\n/);
     assert.match(md, /## 1\. Edits/);
-    const link = `${vscode.Uri.file(path.join(workspace(), "doc.txt")).toString()}#L9`;
-    assert.ok(md.includes(`[doc.txt:9](${link})`), md);
+    assert.match(md, /\[Show in Story view\]\([a-z-]+:\/\/[^/)]+\/story\/chapter\?[^)\s]+\)/, md);
+    assert.ok(!md.includes("[doc.txt:9]"), md);
   });
 
   test("Open Story opens a markdown preview of the crit-story document", async () => {

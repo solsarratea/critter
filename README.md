@@ -41,12 +41,25 @@ comments made there still show in the gutter.
 ### Story mode
 
 - A "Story" view shows the crit story: prologue, chapters and hunks, with read marks
-  per chapter. `Ctrl+Alt+]` / `Ctrl+Alt+[` walk the hunks in reading order.
-- **Critter: Open Story** opens a markdown preview with a link from every hunk to its
-line.
+  per chapter. `Ctrl+Alt+]` / `Ctrl+Alt+[` walk the hunks in reading order and
+  `Ctrl+Alt+Shift+]` / `[` jump by chapter; the view marks where you are, and the place
+  is kept across reloads. `crit.storyInDiff` opens hunks in the diff against the review
+  base instead of the file.
+- In the files themselves, a read-only note above every hunk of a chapter carries the
+  chapter's title and the hunk's number in it; the chapter's first hunk also
+  carries the whole brief, so the story reads along with the code without the preview
+  open. Each note's header has buttons to walk on from there by hunk or by chapter, and
+  one that shows the chapter in the Story view. Collapse a note from its header;
+  `crit.storyNotes` turns them all off.
+- The view's first line says when the story was written and at which commit, and warns
+  when hunks no longer match or new ones are missing from it. **Critter: Update Story**
+  (view title, status bar menu, palette) clears it and has the agent write a new one
+  from the current diff.
+- **Critter: Open Story** opens a markdown preview of the prologue and the chapters. A
+  chapter's hunks are not listed there: each chapter has a "Show in Story view" link
+  that opens it in the Story view, where its hunks are.
 - With no story yet, Open Story offers to have the agent write one from the current
-  diff. The story opens in the editor when it lands; crit's browser UI is not opened.
-  The files handed to the agent live in `.crit/agent/` inside the repo, git-ignored and
+  diff. The story opens in the editor when it lands. The files handed to the agent live in `.crit/agent/` inside the repo, git-ignored and
   safe to delete.
 
 ### Status and diagnostics

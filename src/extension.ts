@@ -1,10 +1,12 @@
 import * as vscode from "vscode";
 import { type CritApi, createApi } from "./api";
 import { registerCommands } from "./commands";
-import { BASE_SCHEME, BaseContentProvider } from "./editor/baseDiff";
+import { BASE_SCHEME, BaseContentProvider } from "./editor/changes/baseDiff";
+import { EditorUI } from "./editor/editorUi";
+import { STORY_SCHEME } from "./editor/story/storyDocument";
+import { chapterLink, parseChapterLink } from "./editor/story/storyLinks";
+import { StoryNoteThreads } from "./editor/story/storyNoteThreads";
 import { AgentTerminals } from "./editor/terminal";
-import { EditorUI } from "./editor/ui/editorUi";
-import { STORY_SCHEME } from "./editor/ui/storyDocument";
 import { WorkspaceRegistry } from "./workspace/registry";
 
 export type { CritApi } from "./api";
@@ -13,8 +15,11 @@ export function activate(context: vscode.ExtensionContext): CritApi {
   const output = vscode.window.createOutputChannel("Critter");
   const controller = vscode.comments.createCommentController("crit", "Critter");
   const agentTerminals = new AgentTerminals();
-  const registry = new WorkspaceRegistry(output, controller, context.workspaceState);
+  const registry = new WorkspaceRegistry(output, controller, context.workspaceState, (folder, chapterId) =>
+    chapterLink(vscode.env.uriScheme, context.extension.id, { folder: folder.toString(), chapterId }),
+  );
   const ui = new EditorUI((folder) => registry.get(folder)?.story.render());
+  const storyNotes = new StoryNoteThreads();
 
   registry.onDidCreate((ws) => {
     const changed = (): void => {
@@ -24,6 +29,7 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     };
     ws.onDidChangeState(changed);
     ws.story.onDidChange(changed);
+    ws.story.onDidChange((resolved) => storyNotes.update(ws.folder, resolved));
     ws.onDidChangeChanges(changed);
     ws.onDidAuthorStory(() => void ui.showStoryPreview(ws));
   });
@@ -42,13 +48,26 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     agentTerminals,
     ui,
     registry,
+    storyNotes,
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (!e.affectsConfiguration("crit.storyNotes")) return;
+      for (const ws of registry.all()) storyNotes.update(ws.folder, ws.story.resolved);
+    }),
     vscode.workspace.registerTextDocumentContentProvider(
       BASE_SCHEME,
       new BaseContentProvider((t) => output.appendLine(t)),
     ),
     vscode.workspace.registerTextDocumentContentProvider(STORY_SCHEME, ui.storyDocuments),
+    vscode.window.registerUriHandler({
+      handleUri: async (uri: vscode.Uri): Promise<void> => {
+        const link = parseChapterLink(uri.path, uri.query);
+        if (link === undefined || registry.active()?.folder.uri.toString() !== link.folder) return;
+        await vscode.commands.executeCommand("crit.story.focus");
+        await ui.storyTree.revealChapter(link.chapterId, true);
+      },
+    }),
   );
 
-  const actions = registerCommands(context, { output, registry, ui, agentTerminals });
+  const actions = registerCommands(context, { output, registry, ui, agentTerminals, storyNotes });
   return createApi(registry, ui, actions);
 }

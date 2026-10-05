@@ -44,6 +44,11 @@ export async function detectBase(options: DetectBaseOptions): Promise<DetectedBa
   return mergeBase === undefined || mergeBase === "" ? atHead : { ref: mergeBase, tracksHead: false };
 }
 
+export async function headSha(exec: Exec, gitPath: string, cwd: string): Promise<string | undefined> {
+  const sha = await git(exec, gitPath, cwd, ["rev-parse", "--verify", "HEAD"]);
+  return sha === undefined || sha === "" ? undefined : sha;
+}
+
 /** Absolute path of HEAD's reflog, which git appends to on every commit, checkout and reset. */
 export async function headLogPath(exec: Exec, gitPath: string, cwd: string): Promise<string | undefined> {
   const relative = await git(exec, gitPath, cwd, ["rev-parse", "--git-path", "logs/HEAD"]);

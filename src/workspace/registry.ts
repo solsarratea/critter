@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import type { CritFailure } from "../crit/cli";
-import type { MementoLike } from "../editor/storyWalk";
+import type { MementoLike } from "../editor/story/storyMemento";
 import { CritWorkspace } from "./critWorkspace";
 
 export const INSTALL_URL = "https://github.com/tomasz-tomczyk/crit#quickstart";
@@ -17,6 +17,7 @@ export class WorkspaceRegistry implements vscode.Disposable {
     private readonly output: vscode.OutputChannel,
     private readonly controller: vscode.CommentController,
     private readonly memento: MementoLike,
+    private readonly chapterLink: (folder: vscode.Uri, chapterId: string) => string,
   ) {}
 
   all(): readonly CritWorkspace[] {
@@ -99,7 +100,9 @@ export class WorkspaceRegistry implements vscode.Disposable {
     const key = folder.uri.toString();
     let ws = this.workspaces.get(key);
     if (ws === undefined) {
-      ws = new CritWorkspace(folder, this.output, this.controller, this.memento);
+      ws = new CritWorkspace(folder, this.output, this.controller, this.memento, (chapterId) =>
+        this.chapterLink(folder.uri, chapterId),
+      );
       this.workspaces.set(key, ws);
       this.created.fire(ws);
       void ws.ensureWatch().then((result) => {

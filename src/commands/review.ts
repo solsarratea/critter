@@ -15,6 +15,7 @@ export function reviewCommands({ registry, output }: CommandDeps): { disposables
         { label: "$(info) Show status", run: run("crit.showStatus") },
         { label: "$(list-unordered) Dump review", run: run("crit.dumpReview") },
         { label: "$(book) Open story", run: run("crit.openStory") },
+        { label: "$(sync) Update story", run: run("crit.updateStory") },
         { label: "$(arrow-right) Next story hunk", run: run("crit.story.nextHunk") },
         { label: "$(arrow-left) Previous story hunk", run: run("crit.story.prevHunk") },
         { label: "$(output) Open Critter output", run: (): void => output.show(true) },

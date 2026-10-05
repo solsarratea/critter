@@ -143,6 +143,52 @@
         "category": "Critter"
       },
       {
+        "command": "crit.updateStory",
+        "title": "Update Story",
+        "icon": "$(sync)",
+        "category": "Critter"
+      },
+      {
+        "command": "crit.story.nextChapter",
+        "title": "Next Story Chapter",
+        "category": "Critter"
+      },
+      {
+        "command": "crit.story.prevChapter",
+        "title": "Previous Story Chapter",
+        "category": "Critter"
+      },
+      {
+        "command": "crit.story.nextHunkFrom",
+        "title": "Next Hunk",
+        "icon": "$(arrow-down)",
+        "category": "Critter"
+      },
+      {
+        "command": "crit.story.prevHunkFrom",
+        "title": "Previous Hunk",
+        "icon": "$(arrow-up)",
+        "category": "Critter"
+      },
+      {
+        "command": "crit.story.nextChapterFrom",
+        "title": "Next Chapter",
+        "icon": "$(fold-down)",
+        "category": "Critter"
+      },
+      {
+        "command": "crit.story.prevChapterFrom",
+        "title": "Previous Chapter",
+        "icon": "$(fold-up)",
+        "category": "Critter"
+      },
+      {
+        "command": "crit.story.showInTree",
+        "title": "Show in Story View",
+        "icon": "$(list-tree)",
+        "category": "Critter"
+      },
+      {
         "command": "crit.story.prevHunk",
         "title": "Previous Story Hunk",
         "category": "Critter"
@@ -192,11 +238,51 @@
           "default": "Claude Code",
           "markdownDescription": "Author name the agent is told to use for its replies (`--author`).",
           "scope": "resource"
+        },
+        "crit.storyInDiff": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Open story hunks (Next/Previous Hunk, clicks in the Story view) in the diff against the review base instead of the plain file.",
+          "scope": "resource"
+        },
+        "crit.storyNotes": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the story in the editor: a read-only note above every hunk a chapter covers, with the chapter's title and the hunk's number, and the chapter's brief on its first hunk.",
+          "scope": "resource"
         }
       }
     },
     "menus": {
       "commandPalette": [
+        {
+          "command": "crit.story.nextHunkFrom",
+          "when": "false"
+        },
+        {
+          "command": "crit.story.prevHunkFrom",
+          "when": "false"
+        },
+        {
+          "command": "crit.story.nextChapterFrom",
+          "when": "false"
+        },
+        {
+          "command": "crit.story.prevChapterFrom",
+          "when": "false"
+        },
+        {
+          "command": "crit.story.showInTree",
+          "when": "false"
+        },
+        {
+          "command": "crit.story.nextChapter",
+          "when": "crit.hasStory"
+        },
+        {
+          "command": "crit.story.prevChapter",
+          "when": "crit.hasStory"
+        },
         {
           "command": "crit.createComment",
           "when": "false"
@@ -293,6 +379,31 @@
       ],
       "comments/commentThread/title": [
         {
+          "command": "crit.story.prevChapterFrom",
+          "group": "inline@1",
+          "when": "commentController == crit-story && commentThread == chapter"
+        },
+        {
+          "command": "crit.story.prevHunkFrom",
+          "group": "inline@2",
+          "when": "commentController == crit-story && commentThread == chapter"
+        },
+        {
+          "command": "crit.story.nextHunkFrom",
+          "group": "inline@3",
+          "when": "commentController == crit-story && commentThread == chapter"
+        },
+        {
+          "command": "crit.story.nextChapterFrom",
+          "group": "inline@4",
+          "when": "commentController == crit-story && commentThread == chapter"
+        },
+        {
+          "command": "crit.story.showInTree",
+          "group": "inline@5",
+          "when": "commentController == crit-story && commentThread == chapter"
+        },
+        {
           "command": "crit.resolve",
           "group": "inline@1",
           "when": "commentController == crit && commentThread == unresolved"
@@ -319,7 +430,12 @@
         {
           "command": "crit.openStory",
           "when": "view == crit.story",
-          "group": "navigation"
+          "group": "navigation@1"
+        },
+        {
+          "command": "crit.updateStory",
+          "when": "view == crit.story",
+          "group": "navigation@2"
         },
         {
           "command": "crit.changes.refresh",
@@ -363,11 +479,23 @@
     "viewsWelcome": [
       {
         "view": "crit.comments",
-        "contents": "No crit comments on this branch yet.\\nHover a line in a file and click + to add one, or run `crit comment` from a terminal."
+        "contents": "This folder is open in Restricted Mode, so Critter does not run crit or git in it.\\n[Manage Workspace Trust](command:workbench.trust.manage)",
+        "when": "!isWorkspaceTrusted"
+      },
+      {
+        "view": "crit.comments",
+        "contents": "No crit comments on this branch yet.\\nHover a line in a file and click + to add one, or run `crit comment` from a terminal.",
+        "when": "isWorkspaceTrusted"
       },
       {
         "view": "crit.changes",
-        "contents": "No changes against the review base on this branch.\\nEdit or commit something, then refresh."
+        "contents": "This folder is open in Restricted Mode, so Critter does not run crit or git in it.\\n[Manage Workspace Trust](command:workbench.trust.manage)",
+        "when": "!isWorkspaceTrusted"
+      },
+      {
+        "view": "crit.changes",
+        "contents": "No changes against the review base on this branch.\\nEdit or commit something, then refresh.",
+        "when": "isWorkspaceTrusted"
       }
     ],
     "keybindings": [
@@ -381,6 +509,18 @@
         "command": "crit.story.prevHunk",
         "key": "ctrl+alt+[",
         "mac": "ctrl+alt+[",
+        "when": "crit.hasStory"
+      },
+      {
+        "command": "crit.story.nextChapter",
+        "key": "ctrl+alt+shift+]",
+        "mac": "ctrl+alt+shift+]",
+        "when": "crit.hasStory"
+      },
+      {
+        "command": "crit.story.prevChapter",
+        "key": "ctrl+alt+shift+[",
+        "mac": "ctrl+alt+shift+[",
         "when": "crit.hasStory"
       }
     ]

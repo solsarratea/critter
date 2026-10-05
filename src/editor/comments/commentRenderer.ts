@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { ReviewDiff } from "../crit/reviewDiff";
+import type { ReviewDiff } from "../../crit/reviewDiff";
 import { locateAnchor } from "./anchor";
 import { type ThreadModel, threadModel } from "./threadModel";
 
@@ -40,12 +40,10 @@ function editedBody(comment: CritComment): string {
   return (typeof comment.body === "string" ? comment.body : comment.body.value).trim();
 }
 
-export interface ThreadSummary {
-  readonly id: string;
-  readonly path: string;
+/** A thread as it is on screen now: the model's identity, with live 1-indexed lines. */
+export interface ThreadSummary extends Pick<ThreadModel, "id" | "path" | "resolved"> {
   readonly startLine: number;
   readonly endLine: number;
-  readonly resolved: boolean;
   readonly items: number;
   readonly anchorState: AnchorState;
 }

@@ -1,8 +1,8 @@
 import * as vscode from "vscode";
 import type { Hunk } from "../../crit/hunkIndex";
 import type { ReviewFile } from "../../crit/reviewFile";
+import { countBadge, TreeSurface } from "../treeSurface";
 import { type ChangedFile, changesTreeModel, describeChange } from "./changesTreeModel";
-import { countBadge, TreeSurface } from "./treeSurface";
 
 export class ChangesTree extends TreeSurface<ChangedFile> {
   private files: readonly ChangedFile[] = [];

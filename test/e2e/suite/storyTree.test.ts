@@ -23,9 +23,10 @@ suite("Step 14: story tree", () => {
     fs.rmSync(scratch, { recursive: true, force: true });
   });
 
-  test("the tree lists prologue, the chapter with its hunks, and support", () => {
+  test("the tree lists when the story was written, the prologue, and the chapter with its hunks", () => {
     const snapshot = api().storySnapshot();
-    assert.equal(snapshot[0], "prologue: Tree story");
+    assert.match(snapshot[0] ?? "", /^Written .+ at [0-9a-f]{7}$/, "a story that matches the diff is only dated");
+    assert.equal(snapshot[1], "prologue: Tree story");
     assert.ok(snapshot.includes("1. Edits (2 hunks, 0 open)"), snapshot.join("\n"));
     assert.ok(snapshot.includes("  chapter.txt:1") && snapshot.includes("  chapter.txt:9"), snapshot.join("\n"));
   });

@@ -3,30 +3,23 @@ import * as nodePath from "node:path";
 import * as vscode from "vscode";
 import { agentFileDir, agentFilePath, writeAgentFile } from "../crit/agentFiles";
 import { type AgentPrompt, agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
-import {
-  type CritFailure,
-  describeFailure,
-  type HeldSession,
-  holdQuietSession,
-  nodeExec,
-  relativePath,
-  runCrit,
-  runStatus,
-} from "../crit/cli";
+import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
 import { type DetectedBase, detectBase, headLogPath } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
-import { BaseDiff, gitPath } from "../editor/baseDiff";
-import { CommentRenderer, type ThreadSummary, type ThreadsView } from "../editor/commentRenderer";
-import { breadcrumb, type MementoLike } from "../editor/storyWalk";
-import type { ReviewState } from "../editor/ui/statusText";
-import type { ResolvedStory } from "../editor/ui/storyTreeModel";
+import { BaseDiff, gitPath } from "../editor/changes/baseDiff";
+import { CommentRenderer, type ThreadSummary, type ThreadsView } from "../editor/comments/commentRenderer";
+import type { ReviewState } from "../editor/statusText";
+import type { ResolvedStory } from "../editor/story/resolvedStory";
+import type { MementoLike } from "../editor/story/storyMemento";
+import { breadcrumb, storyFingerprint } from "../editor/story/storyWalk";
 import { CommentWriter, type Loaded } from "./commentWriter";
 import { StorySession, type StoryView } from "./storySession";
 
+export type { WalkDirection } from "../editor/story/storyWalk";
 export type { AddCommentOutcome, CommentChangeOutcome, ReplyOutcome } from "./commentWriter";
-export type { WalkOutcome } from "./storySession";
+export type { WalkBy, WalkOutcome } from "./storySession";
 
 export type WatchFailure = CritFailure | { readonly kind: "no-review"; readonly reviewFile: string | null };
 
@@ -48,10 +41,6 @@ export type AddressOutcome =
   | { readonly kind: "unknown-thread" }
   | WatchFailure;
 
-// The daemon needs a moment to take the ingested story in; stopped earlier it would
-// write its own, story-less state back over the review file.
-const QUIET_SESSION_RELEASE_MS = 5_000;
-
 const HEAD_MOVED_DEBOUNCE_MS = 300;
 
 type Watch = { readonly store: ReviewStore; readonly subscriptions: readonly { dispose(): void }[] };
@@ -69,9 +58,7 @@ export class CritWorkspace implements vscode.Disposable {
   private readonly session: StorySession;
   private readonly authoredEmitter = new vscode.EventEmitter<ResolvedStory>();
   readonly onDidAuthorStory = this.authoredEmitter.event;
-  private authoring = false;
-  private quietSession: HeldSession | undefined;
-  private quietRelease: ReturnType<typeof setTimeout> | undefined;
+  private authoringFrom: string | undefined;
   private detectedBase: DetectedBase | undefined;
   private disposed = false;
   private headWatch: vscode.Disposable | undefined;
@@ -85,12 +72,13 @@ export class CritWorkspace implements vscode.Disposable {
     private readonly output: vscode.OutputChannel,
     controller: vscode.CommentController,
     memento: MementoLike,
+    chapterLink: (chapterId: string) => string,
   ) {
     this.allThreads = new CommentRenderer(controller);
     this.threads = this.allThreads;
     this.base = new BaseDiff(folder, (uri) => this.relativeTo(uri));
     this.onDidChangeChanges = this.base.onDidChange;
-    this.session = new StorySession(folder, memento, (text) => this.log(text));
+    this.session = new StorySession(folder, memento, (text) => this.log(text), chapterLink);
     this.story = this.session;
     this.comments = new CommentWriter({
       folder,
@@ -105,11 +93,10 @@ export class CritWorkspace implements vscode.Disposable {
       log: (text) => this.log(text),
     });
     this.session.onDidChange((story) => {
-      if (story !== undefined && this.authoring) {
-        this.authoring = false;
-        this.quietRelease = setTimeout(() => this.releaseQuietSession(), QUIET_SESSION_RELEASE_MS);
-        this.authoredEmitter.fire(story);
-      }
+      if (this.authoringFrom === undefined || story === undefined || storyFingerprint(story) === this.authoringFrom)
+        return;
+      this.authoringFrom = undefined;
+      this.authoredEmitter.fire(story);
     });
     void this.watchHead();
   }
@@ -209,8 +196,13 @@ export class CritWorkspace implements vscode.Disposable {
       prepPath,
       storyPath: agentFilePath("story", "story.json"),
     });
-    await this.holdQuietSession();
-    this.authoring = true;
+    const stale = this.session.resolved;
+    if (this.review?.story !== undefined) {
+      const cleared = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--clear"] });
+      if (cleared.kind !== "ok") return cleared;
+      this.log("crit: cleared the existing story before authoring a new one");
+    }
+    this.authoringFrom = stale === undefined ? "" : storyFingerprint(stale);
     return {
       kind: "ok",
       agentCommand: this.agentCommand,
@@ -235,26 +227,12 @@ export class CritWorkspace implements vscode.Disposable {
     this.disposed = true;
     clearTimeout(this.headMoved);
     this.headWatch?.dispose();
-    this.releaseQuietSession();
     this.stopWatch();
     this.allThreads.dispose();
     this.base.dispose();
     this.stateEmitter.dispose();
     this.session.dispose();
     this.authoredEmitter.dispose();
-  }
-
-  /** Keeps the agent's story ingest from opening crit's browser UI. */
-  private async holdQuietSession(): Promise<void> {
-    clearTimeout(this.quietRelease);
-    if (this.quietSession !== undefined && !this.quietSession.exited) return;
-    this.quietSession = await holdQuietSession({ critPath: this.critPath, cwd: this.folder.uri.fsPath });
-  }
-
-  private releaseQuietSession(): void {
-    clearTimeout(this.quietRelease);
-    this.quietSession?.stop();
-    this.quietSession = undefined;
   }
 
   private liveSession(reviewFile: string): { readonly port: number } | undefined {
