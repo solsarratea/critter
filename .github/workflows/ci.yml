@@ -1,0 +1,100 @@
+# Two jobs. "check" runs the static checks, the unit tests and the VSIX build on Linux
+# and Windows. "editor" runs the extension-host suite and the packaged smoke test in a
+# real VSCodium under xvfb, with the crit binary the tests drive.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned so a run is reproducible. Bump on purpose, with the matching CHANGELOG line.
+  CRIT_VERSION: v0.20.1
+  CODIUM_VERSION: 1.135.06055
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version comes from package.json "packageManager"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run check
+      - run: pnpm run test:unit
+      - run: pnpm run package
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest'
+        with:
+          name: vsix
+          path: build/*.vsix
+          if-no-files-found: error
+
+  editor:
+    name: editor (VSCodium + crit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CRIT_TEST_EDITOR: /usr/share/codium/codium
+      CRIT_TEST_CLI: codium
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install crit
+        run: |
+          set -euo pipefail
+          base="https://github.com/tomasz-tomczyk/crit/releases/download/${CRIT_VERSION}"
+          curl -fsSL -o crit "${base}/crit-linux-amd64"
+          curl -fsSL -o checksums.txt "${base}/checksums.txt"
+          sha="$(grep ' crit-linux-amd64$' checksums.txt | cut -d' ' -f1)"
+          echo "${sha}  crit" | sha256sum -c -
+          sudo install -m 0755 crit /usr/local/bin/crit
+          rm crit checksums.txt
+          crit --version
+
+      - name: Install VSCodium
+        run: |
+          set -euo pipefail
+          base="https://github.com/VSCodium/vscodium/releases/download/${CODIUM_VERSION}"
+          deb="codium_${CODIUM_VERSION}_amd64.deb"
+          curl -fsSL -o "${deb}" "${base}/${deb}"
+          curl -fsSL -o "${deb}.sha256" "${base}/${deb}.sha256"
+          sha256sum -c "${deb}.sha256"
+          sudo apt-get install -y "./${deb}"
+          rm "${deb}" "${deb}.sha256"
+          test -x "${CRIT_TEST_EDITOR}"
+
+      - name: Git identity for the test repositories
+        run: |
+          git config --global user.email ci@example.com
+          git config --global user.name CI
+          git config --global init.defaultBranch main
+
+      - name: Extension-host suite
+        run: xvfb-run -a pnpm run check:editor
+
+      - name: Packaged smoke test
+        run: xvfb-run -a pnpm run test:smoke

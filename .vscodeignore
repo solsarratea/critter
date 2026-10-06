@@ -19,3 +19,4 @@ CHANGELOG.md
 pnpm-lock.yaml
 .crit/**
 media/critter_*.svg
+.github/**
