@@ -1,0 +1,22 @@
+.github/workflows/ci.yml
+  s_c5284277f7950d::t_499d7fa9230a2e 72-73
+  s_c5284277f7950d::t_387b5b73898a62 1-71,74-100
+.vscodeignore
+  s_c5284277f7950d::t_387b5b73898a62 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "524a2fb871464ab6a7b52a10dfe1e2336598be99",
+  "prompts": {},
+  "sessions": {
+    "s_c5284277f7950d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e2db7cd-6699-4105-bacc-62ab725cca76",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
