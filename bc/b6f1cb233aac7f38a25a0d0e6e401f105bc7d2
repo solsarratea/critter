@@ -1,0 +1,14 @@
+.gitattributes
+  h_f3b5fbca4134e2 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "bcb6f1cb233aac7f38a25a0d0e6e401f105bc7d2",
+  "prompts": {},
+  "humans": {
+    "h_f3b5fbca4134e2": {
+      "author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
