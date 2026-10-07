@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { errorMessage } from "../crit/errors";
 import type { NoteAt } from "../editor/story/storyNoteThreads";
 import { chapterOf } from "../editor/story/storyTreeModel";
 import type { AuthorStoryOutcome, CritWorkspace, WalkBy, WalkDirection, WalkOutcome } from "../workspace/critWorkspace";
@@ -99,7 +100,11 @@ export function storyCommands({ registry, ui, agentTerminals, storyNotes }: Comm
   const openStory: StoryActions["openStory"] = (options = {}) =>
     registry.withWorkspace(undefined, async (ws) => {
       if (ws.story.resolved !== undefined) {
-        await ui.showStoryPreview(ws);
+        try {
+          await ui.showStoryPreview(ws);
+        } catch (error: unknown) {
+          return { kind: "failed" as const, message: `cannot open the story preview: ${errorMessage(error)}` };
+        }
         return { kind: "ok" as const };
       }
       return authorIfConfirmed(ws, options);

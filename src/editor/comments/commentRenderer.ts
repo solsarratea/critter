@@ -15,6 +15,32 @@ export function isCritComment(value: unknown): value is CritComment {
   return typeof value === "object" && value !== null && "critId" in value && "parent" in value && "savedBody" in value;
 }
 
+/** A thread this host created: what the comment menus hand to a command. */
+export function isCommentThread(value: unknown): value is vscode.CommentThread {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "uri" in value &&
+    value.uri instanceof vscode.Uri &&
+    "range" in value &&
+    value.range instanceof vscode.Range &&
+    "comments" in value &&
+    Array.isArray(value.comments)
+  );
+}
+
+/** The thread plus the typed text, what the reply box hands to a command. */
+export function isCommentReply(value: unknown): value is vscode.CommentReply {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "thread" in value &&
+    isCommentThread(value.thread) &&
+    "text" in value &&
+    typeof value.text === "string"
+  );
+}
+
 export function showComment(comment: CritComment, mode: vscode.CommentMode, body?: string): void {
   comment.mode = mode;
   comment.body = new vscode.MarkdownString(body ?? comment.savedBody);

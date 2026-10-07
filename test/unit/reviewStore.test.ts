@@ -51,6 +51,30 @@ suite("ReviewStore", function () {
     assert.equal(changes[2]?.review, undefined);
   });
 
+  test("reports a file that stays corrupt once, and again only when it changes", async () => {
+    const reviewFile = path.join(dir, "review.json");
+    fs.writeFileSync(reviewFile, '{"files": {');
+    store = new ReviewStore(reviewFile, { debounceMs: 50, pollMs: 100 });
+    const errors: string[] = [];
+    store.onError((error) => errors.push(error.message));
+    await store.start();
+    assert.equal(store.review, undefined);
+    assert.deepEqual(errors, [], "the first failure may be a half-written file");
+
+    await waitFor(() => errors.length === 1, 3000, "the second failure on the same bytes");
+    assert.match(errors[0] ?? "", /review file is not JSON/);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    assert.equal(errors.length, 1, "the same corrupt file is reported once");
+
+    fs.writeFileSync(reviewFile, '{"files": []}');
+    await waitFor(() => errors.length === 2, 3000, "a different corrupt file");
+    assert.match(errors[1] ?? "", /files: expected an object/);
+
+    fs.writeFileSync(reviewFile, fixtureText("review.json"));
+    await waitFor(() => store?.review !== undefined, 3000, "the valid file");
+    assert.equal(errors.length, 2);
+  });
+
   test("ignores a half-written file and picks up the complete one", async () => {
     const reviewFile = path.join(dir, "review.json");
     fs.writeFileSync(reviewFile, fixtureText("review.json"));

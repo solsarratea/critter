@@ -60,3 +60,18 @@ suite("Step 3: show comments in the gutter", () => {
     if (second.kind === "ok") assert.equal(second.threads.length, 1);
   });
 });
+
+suite("Comment commands check their arguments", () => {
+  test("a missing or foreign argument is refused, not thrown", async () => {
+    const run = (command: string, ...args: unknown[]): Thenable<unknown> =>
+      vscode.commands.executeCommand(command, ...args);
+    assert.deepEqual(await run("crit.resolve"), { kind: "unknown-thread" });
+    assert.deepEqual(await run("crit.unresolve", { uri: "not-a-uri" }), { kind: "unknown-thread" });
+    assert.deepEqual(await run("crit.askAgent", null), { kind: "unknown-thread" });
+    assert.deepEqual(await run("crit.reply", { thread: {}, text: "x" }), { kind: "unknown-thread" });
+    assert.deepEqual(await run("crit.replyResolve"), { kind: "unknown-thread" });
+    assert.deepEqual(await run("crit.createComment", { text: "x" }), { kind: "unknown-thread" });
+    assert.deepEqual(await run("crit.editComment"), { kind: "unknown-comment" });
+    assert.deepEqual(await run("crit.deleteComment", {}), { kind: "unknown-comment" });
+  });
+});

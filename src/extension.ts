@@ -1,6 +1,8 @@
 import * as vscode from "vscode";
 import { type CritApi, createApi } from "./api";
 import { registerCommands } from "./commands";
+import { background } from "./crit/background";
+import { errorMessage } from "./crit/errors";
 import { BASE_SCHEME, BaseContentProvider } from "./editor/changes/baseDiff";
 import { EditorUI } from "./editor/editorUi";
 import { STORY_SCHEME } from "./editor/story/storyDocument";
@@ -20,6 +22,11 @@ export function activate(context: vscode.ExtensionContext): CritApi {
   );
   const ui = new EditorUI((folder) => registry.get(folder)?.story.render());
   const storyNotes = new StoryNoteThreads();
+  // what a user action started and could not finish: in the channel and on screen
+  const notify = (text: string): void => {
+    output.appendLine(text);
+    void vscode.window.showErrorMessage(text);
+  };
 
   registry.onDidCreate((ws) => {
     const changed = (): void => {
@@ -31,7 +38,7 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     ws.story.onDidChange(changed);
     ws.story.onDidChange((resolved) => storyNotes.update(ws.folder, resolved));
     ws.onDidChangeChanges(changed);
-    ws.onDidAuthorStory(() => void ui.showStoryPreview(ws));
+    ws.onDidAuthorStory(() => background(ui.showStoryPreview(ws), notify, "Critter: cannot open the story preview"));
   });
 
   controller.commentingRangeProvider = {
@@ -62,8 +69,12 @@ export function activate(context: vscode.ExtensionContext): CritApi {
       handleUri: async (uri: vscode.Uri): Promise<void> => {
         const link = parseChapterLink(uri.path, uri.query);
         if (link === undefined || registry.active()?.folder.uri.toString() !== link.folder) return;
-        await vscode.commands.executeCommand("crit.story.focus");
-        await ui.storyTree.revealChapter(link.chapterId, true);
+        try {
+          await vscode.commands.executeCommand("crit.story.focus");
+          await ui.storyTree.revealChapter(link.chapterId, true);
+        } catch (error: unknown) {
+          notify(`Critter: cannot open the chapter link: ${errorMessage(error)}`);
+        }
       },
     }),
   );

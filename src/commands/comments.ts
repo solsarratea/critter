@@ -1,6 +1,13 @@
 import * as vscode from "vscode";
 import { debounceByKey } from "../crit/debounce";
-import { type CritComment, commitEdit, isCritComment, showComment } from "../editor/comments/commentRenderer";
+import {
+  type CritComment,
+  commitEdit,
+  isCommentReply,
+  isCommentThread,
+  isCritComment,
+  showComment,
+} from "../editor/comments/commentRenderer";
 import { type AddressOutcome, CritWorkspace } from "../workspace/critWorkspace";
 import type { ContextFailure } from "../workspace/registry";
 import type { CommandDeps } from "./deps";
@@ -47,9 +54,18 @@ export function commentCommands({ registry, agentTerminals }: CommandDeps): {
   };
   const reanchorSoon = debounceByKey((document: vscode.TextDocument) => document.uri.toString(), 300, reanchor);
 
+  // Every comment command checks its argument: a keybinding or another extension can pass nothing.
   const onComment = (id: string, run: (comment: CritComment) => unknown): vscode.Disposable =>
     vscode.commands.registerCommand(id, (comment: unknown): unknown =>
       isCritComment(comment) ? run(comment) : { kind: "unknown-comment" as const },
+    );
+  const onThread = (id: string, run: (thread: vscode.CommentThread) => unknown): vscode.Disposable =>
+    vscode.commands.registerCommand(id, (thread: unknown): unknown =>
+      isCommentThread(thread) ? run(thread) : { kind: "unknown-thread" as const },
+    );
+  const onReply = (id: string, run: (input: vscode.CommentReply) => unknown): vscode.Disposable =>
+    vscode.commands.registerCommand(id, (input: unknown): unknown =>
+      isCommentReply(input) ? run(input) : { kind: "unknown-thread" as const },
     );
 
   return {
@@ -70,29 +86,24 @@ export function commentCommands({ registry, agentTerminals }: CommandDeps): {
         registry.active(uri)?.threads.expand(id);
       }),
       vscode.commands.registerCommand("crit.addressComments", () => addressComments(undefined)),
-      vscode.commands.registerCommand("crit.askAgent", (thread: vscode.CommentThread): Promise<unknown> => {
+      onThread("crit.askAgent", (thread) => {
         const ws = registry.current(true, thread.uri);
         const id = ws instanceof CritWorkspace ? ws.threads.identify(thread)?.id : undefined;
         if (id === undefined) return Promise.resolve({ kind: "unknown-thread" as const });
         return addressComments(thread.uri, id);
       }),
-      vscode.commands.registerCommand("crit.createComment", (input: vscode.CommentReply): Promise<unknown> => {
-        const { thread, text } = input;
-        return registry.withWorkspace(
+      onReply("crit.createComment", ({ thread, text }) =>
+        registry.withWorkspace(
           thread.uri,
           (ws) => ws.comments.add(thread.uri, thread.range, text, thread),
           () => thread.dispose(),
-        );
-      }),
-      vscode.commands.registerCommand(
-        "crit.reply",
-        (input: vscode.CommentReply): Promise<unknown> =>
-          registry.withWorkspace(input.thread.uri, (ws) => ws.comments.reply(input.thread, input.text, false)),
+        ),
       ),
-      vscode.commands.registerCommand(
-        "crit.replyResolve",
-        (input: vscode.CommentReply): Promise<unknown> =>
-          registry.withWorkspace(input.thread.uri, (ws) => ws.comments.reply(input.thread, input.text, true)),
+      onReply("crit.reply", ({ thread, text }) =>
+        registry.withWorkspace(thread.uri, (ws) => ws.comments.reply(thread, text, false)),
+      ),
+      onReply("crit.replyResolve", ({ thread, text }) =>
+        registry.withWorkspace(thread.uri, (ws) => ws.comments.reply(thread, text, true)),
       ),
       onComment("crit.editComment", (comment) => showComment(comment, vscode.CommentMode.Editing)),
       onComment("crit.cancelEditComment", (comment) => showComment(comment, vscode.CommentMode.Preview)),
@@ -102,12 +113,8 @@ export function commentCommands({ registry, agentTerminals }: CommandDeps): {
         ),
       ),
       onComment("crit.deleteComment", deleteComment),
-      vscode.commands.registerCommand("crit.resolve", (thread: vscode.CommentThread) =>
-        setThreadResolved(thread, true),
-      ),
-      vscode.commands.registerCommand("crit.unresolve", (thread: vscode.CommentThread) =>
-        setThreadResolved(thread, false),
-      ),
+      onThread("crit.resolve", (thread) => setThreadResolved(thread, true)),
+      onThread("crit.unresolve", (thread) => setThreadResolved(thread, false)),
       vscode.workspace.onDidOpenTextDocument(reanchor),
       vscode.workspace.onDidChangeTextDocument((event) => reanchorSoon.call(event.document)),
       reanchorSoon,

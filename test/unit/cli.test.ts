@@ -1,6 +1,16 @@
 import * as assert from "node:assert/strict";
 import * as path from "node:path";
-import { commentArgs, type Exec, type ExecResult, parseStatus, relativePath, runStatus } from "../../src/crit/cli";
+import {
+  commentArgs,
+  type Exec,
+  type ExecResult,
+  isFailed,
+  isMissingBinary,
+  type Outcome,
+  parseStatus,
+  relativePath,
+  runStatus,
+} from "../../src/crit/cli";
 import { statusFixture } from "../helpers/main";
 
 suite("parseStatus", () => {
@@ -197,5 +207,23 @@ suite("commentArgs for replies", () => {
       "r_1",
       "ok",
     ]);
+  });
+});
+
+suite("outcome guards", () => {
+  // what a command hands back at runtime: the guards see `Outcome`, not the literal's shape
+  const outcome = (value: Outcome & Record<string, unknown>): Outcome => value;
+
+  test("isFailed needs the failed kind and a string message", () => {
+    assert.equal(isFailed(outcome({ kind: "failed", message: "x" })), true);
+    assert.equal(isFailed(outcome({ kind: "failed" })), false);
+    assert.equal(isFailed(outcome({ kind: "failed", message: 1 })), false);
+    assert.equal(isFailed(outcome({ kind: "ok", message: "x" })), false);
+  });
+
+  test("isMissingBinary needs the kind and the path", () => {
+    assert.equal(isMissingBinary(outcome({ kind: "missing-binary", critPath: "crit" })), true);
+    assert.equal(isMissingBinary(outcome({ kind: "missing-binary" })), false);
+    assert.equal(isMissingBinary(outcome({ kind: "failed", message: "x" })), false);
   });
 });

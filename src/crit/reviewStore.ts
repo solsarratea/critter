@@ -22,6 +22,8 @@ export class ReviewStore {
   private readonly options: ReviewStoreOptions;
   private current: ReviewFile | undefined;
   private signature = "";
+  private failedSignature = "";
+  private reportedSignature = "";
   private watcher: fs.FSWatcher | undefined;
   private poll: NodeJS.Timeout | undefined;
   private debounce: NodeJS.Timeout | undefined;
@@ -117,8 +119,7 @@ export class ReviewStore {
       if (error instanceof Error && "code" in error && error.code === "ENOENT") {
         text = undefined;
       } else {
-        const failure = error instanceof Error ? error : new Error(String(error));
-        for (const listener of this.errorListeners) listener(failure);
+        this.emitError(error instanceof Error ? error : new Error(String(error)));
         return;
       }
     }
@@ -126,7 +127,17 @@ export class ReviewStore {
     let next: ReviewFile | undefined;
     if (text !== undefined) {
       const parsed = parseReview(text);
-      if (!parsed.ok) return; // half-written (crit writes in two steps) or corrupt; wait for the next event
+      if (!parsed.ok) {
+        // Half-written (crit writes in two steps): the next event brings the rest. The same
+        // bytes failing twice is a corrupt file, reported once until the file changes.
+        if (signature !== "" && signature === this.failedSignature && signature !== this.reportedSignature) {
+          this.reportedSignature = signature;
+          this.emitError(new Error(parsed.reason));
+        }
+        this.failedSignature = signature;
+        return;
+      }
+      this.failedSignature = "";
       next = parsed.value;
     }
     this.signature = signature;
@@ -135,6 +146,10 @@ export class ReviewStore {
     this.current = next;
     if (diff.added.length + diff.updated.length + diff.removed.length === 0 && !metaChanged) return;
     for (const listener of this.listeners) listener({ review: next, diff });
+  }
+
+  private emitError(error: Error): void {
+    for (const listener of this.errorListeners) listener(error);
   }
 }
 

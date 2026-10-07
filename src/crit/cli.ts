@@ -31,7 +31,20 @@ export type ParseResult<T> = { readonly ok: true; readonly value: T } | { readon
 
 export type Failed = { readonly kind: "failed"; readonly message: string };
 
-export type CritFailure = { readonly kind: "missing-binary"; readonly critPath: string } | Failed;
+export type MissingBinary = { readonly kind: "missing-binary"; readonly critPath: string };
+
+export type CritFailure = MissingBinary | Failed;
+
+/** Every command and workspace method answers with one of these; `kind` discriminates. */
+export type Outcome = { readonly kind: string };
+
+export function isFailed(outcome: Outcome): outcome is Failed {
+  return outcome.kind === "failed" && "message" in outcome && typeof outcome.message === "string";
+}
+
+export function isMissingBinary(outcome: Outcome): outcome is MissingBinary {
+  return outcome.kind === "missing-binary" && "critPath" in outcome && typeof outcome.critPath === "string";
+}
 
 export type StatusOutcome = { readonly kind: "ok"; readonly status: CritStatus } | CritFailure;
 

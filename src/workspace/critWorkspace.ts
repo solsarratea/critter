@@ -3,6 +3,7 @@ import * as nodePath from "node:path";
 import * as vscode from "vscode";
 import { agentFileDir, agentFilePath, writeAgentFile } from "../crit/agentFiles";
 import { type AgentPrompt, agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
+import { background } from "../crit/background";
 import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
 import { type DetectedBase, detectBase, headLogPath } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
@@ -98,7 +99,7 @@ export class CritWorkspace implements vscode.Disposable {
       this.authoringFrom = undefined;
       this.authoredEmitter.fire(story);
     });
-    void this.watchHead();
+    background(this.watchHead(), (text) => this.log(text), "crit: cannot watch HEAD");
   }
 
   get critPath(): string {
@@ -279,7 +280,10 @@ export class CritWorkspace implements vscode.Disposable {
     );
     const moved = (): void => {
       clearTimeout(this.headMoved);
-      this.headMoved = setTimeout(() => void this.ensureWatch(), HEAD_MOVED_DEBOUNCE_MS);
+      this.headMoved = setTimeout(
+        () => background(this.ensureWatch(), (text) => this.log(text), "crit: refresh after HEAD moved failed"),
+        HEAD_MOVED_DEBOUNCE_MS,
+      );
     };
     watcher.onDidChange(moved);
     watcher.onDidCreate(moved);
@@ -316,7 +320,7 @@ export class CritWorkspace implements vscode.Disposable {
           if (added.path !== undefined) this.comments.settle(added.path, added.startLine, added.endLine);
         }
         this.stateEmitter.fire(this.state());
-        void this.session.refresh(change.review, reviewFile, this.detectedBase?.ref);
+        this.refreshStory(change.review, reviewFile);
       }),
       store.onError((error) => this.log(`crit: cannot read ${reviewFile}: ${error.message}`)),
     ];
@@ -325,8 +329,16 @@ export class CritWorkspace implements vscode.Disposable {
     this.applyBase(store.review?.baseRef);
     this.log(`crit: watching ${reviewFile}`);
     this.stateEmitter.fire(this.state());
-    void this.session.refresh(store.review, reviewFile, this.detectedBase?.ref);
+    this.refreshStory(store.review, reviewFile);
     return store;
+  }
+
+  private refreshStory(review: ReviewFile | undefined, reviewFile: string): void {
+    background(
+      this.session.refresh(review, reviewFile, this.detectedBase?.ref),
+      (text) => this.log(text),
+      "crit story: refresh failed",
+    );
   }
 
   private stopWatch(): void {

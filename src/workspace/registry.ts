@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
-import type { CritFailure } from "../crit/cli";
+import { background } from "../crit/background";
+import { isFailed, isMissingBinary, type Outcome } from "../crit/cli";
 import type { MementoLike } from "../editor/story/storyMemento";
 import { CritWorkspace } from "./critWorkspace";
 
@@ -51,14 +52,14 @@ export class WorkspaceRegistry implements vscode.Disposable {
     return this.workspaceFor(folder);
   }
 
-  noteMissingBinary(outcome: CritFailure | { readonly kind: string }): void {
-    if (outcome.kind === "missing-binary" && "critPath" in outcome && !this.missingBinaryNotified) {
+  noteMissingBinary(outcome: Outcome): void {
+    if (isMissingBinary(outcome) && !this.missingBinaryNotified) {
       this.missingBinaryNotified = true;
       void notifyMissingBinary(outcome.critPath);
     }
   }
 
-  async withWorkspace<T extends { readonly kind: string }>(
+  async withWorkspace<T extends Outcome>(
     uri: vscode.Uri | undefined,
     fn: (ws: CritWorkspace) => Promise<T>,
     onContextFailure?: () => void,
@@ -70,16 +71,11 @@ export class WorkspaceRegistry implements vscode.Disposable {
     }
     const outcome = await fn(ws);
     this.noteMissingBinary(outcome);
-    if (outcome.kind === "failed" && "message" in outcome) {
-      void vscode.window.showErrorMessage(`Critter: ${String(outcome.message)}`);
-    }
+    if (isFailed(outcome)) void vscode.window.showErrorMessage(`Critter: ${outcome.message}`);
     return outcome;
   }
 
-  registerWorkspaceCommand<T extends { readonly kind: string }>(
-    id: string,
-    run: (ws: CritWorkspace) => Promise<T>,
-  ): vscode.Disposable {
+  registerWorkspaceCommand<T extends Outcome>(id: string, run: (ws: CritWorkspace) => Promise<T>): vscode.Disposable {
     return vscode.commands.registerCommand(id, async (): Promise<T | ContextFailure> => {
       this.output.show(true);
       const ws = this.current(true);
@@ -105,9 +101,13 @@ export class WorkspaceRegistry implements vscode.Disposable {
       );
       this.workspaces.set(key, ws);
       this.created.fire(ws);
-      void ws.ensureWatch().then((result) => {
-        if ("kind" in result) this.noteMissingBinary(result);
-      });
+      background(
+        ws.ensureWatch().then((result) => {
+          if ("kind" in result) this.noteMissingBinary(result);
+        }),
+        (text) => this.output.appendLine(text),
+        `crit: watching ${folder.name} failed`,
+      );
     }
     return ws;
   }
