@@ -1,0 +1,63 @@
+# Publishes one reviewed VSIX to Open VSX. Manual only: a person starts it from the
+# Actions tab and names the version. The token lives in the OVSX_PAT repository secret.
+name: Release to Open VSX
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish; must equal package.json version"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: open-vsx
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Version matches package.json
+        run: |
+          set -euo pipefail
+          manifest="$(node -p "require('./package.json').version")"
+          test "${manifest}" = "${{ inputs.version }}" || { echo "::error::package.json is ${manifest}, input is ${{ inputs.version }}"; exit 1; }
+
+      - name: Namespace exists on Open VSX
+        run: |
+          set -euo pipefail
+          publisher="$(node -p "require('./package.json').publisher")"
+          code="$(curl -s -o /dev/null -w '%{http_code}' "https://open-vsx.org/api/${publisher}")"
+          test "${code}" = "200" || { echo "::error::Open VSX namespace '${publisher}' answered ${code}; create it first (see README, Publishing)"; exit 1; }
+
+      - run: pnpm run check
+      - run: pnpm run test:unit
+      - run: pnpm run package
+
+      - name: Publish
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          set -euo pipefail
+          test -n "${OVSX_PAT}" || { echo "::error::OVSX_PAT secret is not set"; exit 1; }
+          pnpm run publish:openvsx
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: critter-${{ inputs.version }}
+          path: build/*.vsix
+          if-no-files-found: error

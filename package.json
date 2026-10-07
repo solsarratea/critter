@@ -11,7 +11,7 @@
     ]
   },
   "icon": "media/critter.png",
-  "publisher": "solchi",
+  "publisher": "solsarratea",
   "license": "MIT",
   "private": true,
   "repository": {
@@ -536,6 +536,7 @@
     "typecheck": "tsc --noEmit -p .",
     "compile": "node -e \"require('fs').rmSync('out',{recursive:true,force:true})\" && tsc -p .",
     "package": "pnpm run typecheck && pnpm run build && node -e \"require('fs').mkdirSync('build',{recursive:true})\" && vsce package --no-dependencies --out build/",
+    "publish:openvsx": "pnpm dlx ovsx@1.2.0 publish build/critter-$npm_package_version.vsix",
     "vscode:prepublish": "pnpm run build",
     "test:unit": "pnpm run compile && mocha --ui tdd out/test/unit/**/*.test.js",
     "test:smoke": "pnpm run compile && node out/scripts/smoke.js",
