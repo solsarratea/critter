@@ -1,0 +1,53 @@
+test/e2e/suite/storyAuthor.test.ts
+  s_c5284277f7950d::t_24874fb9619887 30
+  s_c5284277f7950d::t_098ce4576b4869 7,62
+test/e2e/suite/storyTree.test.ts
+  s_c5284277f7950d::t_098ce4576b4869 6,16
+  s_c5284277f7950d::t_24874fb9619887 19
+test/e2e/suite/storyWalk.test.ts
+  s_c5284277f7950d::t_098ce4576b4869 5,15
+  s_c5284277f7950d::t_24874fb9619887 18
+test/e2e/helpers.ts
+  s_c5284277f7950d::t_098ce4576b4869 33-36
+test/e2e/runTest.ts
+  s_c5284277f7950d::t_e5b4192ecfeaf9 9,187-191
+  s_c5284277f7950d::t_85e744281b8d29 163-164,167-168,171-174,176-180
+test/e2e/suite/baseDiff.test.ts
+  s_c5284277f7950d::t_24874fb9619887 24
+.github/workflows/ci.yml
+  s_c5284277f7950d::t_b693b2220f6f01 90-98
+test/e2e/suite/story.test.ts
+  s_c5284277f7950d::t_24874fb9619887 18
+  s_c5284277f7950d::t_8fec9853036cdb 4
+  s_c5284277f7950d::t_098ce4576b4869 5,15
+test/e2e/suite/storyDocument.test.ts
+  s_c5284277f7950d::t_098ce4576b4869 5,15
+  s_c5284277f7950d::t_24874fb9619887 18
+package.json
+  h_f3b5fbca4134e2 540
+.gitattributes
+  s_c5284277f7950d::t_06023e1c82c48f 6-7
+test/unit/reviewStore.test.ts
+  s_c5284277f7950d::t_f63dfb8b0ebf7d 18,21-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "19bcd724201239bd9cd24cf156ccae9004b3b384",
+  "prompts": {},
+  "humans": {
+    "h_f3b5fbca4134e2": {
+      "author": "solsarratea <sol@titles.xyz>"
+    }
+  },
+  "sessions": {
+    "s_c5284277f7950d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e2db7cd-6699-4105-bacc-62ab725cca76",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
