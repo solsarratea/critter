@@ -1,0 +1,24 @@
+package.json
+  s_c5284277f7950d::t_e5d4d7d993ece0 14
+  s_c5284277f7950d::t_0761a7dd9d982c 539
+.github/workflows/release.yml
+  s_c5284277f7950d::t_47ce26842dacd7 1-63
+test/unit/storyLinks.test.ts
+  s_c5284277f7950d::t_e5d4d7d993ece0 8,10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "ce755e6c568eecd6e8bea8994521e243030674cf",
+  "prompts": {},
+  "sessions": {
+    "s_c5284277f7950d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6e2db7cd-6699-4105-bacc-62ab725cca76",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
