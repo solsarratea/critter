@@ -30,3 +30,7 @@ export async function clearComments(): Promise<void> {
   await crit("comment", "--clear");
   await waitFor(() => api().threads().length === 0, 3000, "threads cleared");
 }
+
+export function waitForStory(title: string): Promise<void> {
+  return waitFor(() => api().resolvedStory()?.story.prologue.title === title, 8000, `story "${title}" resolved`);
+}

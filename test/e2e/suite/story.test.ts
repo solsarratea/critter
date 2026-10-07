@@ -1,8 +1,8 @@
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as vscode from "vscode";
-import { critOnPath, prepareStoryWorkspace, waitFor } from "../../helpers/main";
-import { api, clearComments, crit, workspace } from "../helpers";
+import { critOnPath, prepareStoryWorkspace } from "../../helpers/main";
+import { api, clearComments, crit, waitForStory, workspace } from "../helpers";
 
 suite("Step 13: parse the story and build the hunk index", () => {
   let scratch = "";
@@ -12,9 +12,10 @@ suite("Step 13: parse the story and build the hunk index", () => {
     this.timeout(30_000);
     scratch = await prepareStoryWorkspace(workspace(), "story", "Two edits");
     await vscode.commands.executeCommand("crit.loadComments");
-    await waitFor(() => api().resolvedStory() !== undefined, 8000, "story resolved by the watcher");
+    await waitForStory("Two edits");
   });
   suiteTeardown(async () => {
+    if (!critOnPath()) return; // the setup skipped, so there is nothing to clean up
     await crit("stop").catch(() => "");
     await clearComments();
     fs.rmSync(scratch, { recursive: true, force: true });

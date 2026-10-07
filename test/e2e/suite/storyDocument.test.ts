@@ -2,7 +2,7 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as vscode from "vscode";
 import { critOnPath, prepareStoryWorkspace, waitFor } from "../../helpers/main";
-import { api, clearComments, crit, workspace } from "../helpers";
+import { api, clearComments, crit, waitForStory, workspace } from "../helpers";
 
 suite("Step 16: rendered story document", () => {
   let scratch = "";
@@ -12,9 +12,10 @@ suite("Step 16: rendered story document", () => {
     this.timeout(30_000);
     scratch = await prepareStoryWorkspace(workspace(), "doc", "Doc story");
     await vscode.commands.executeCommand("crit.loadComments");
-    await waitFor(() => api().storySnapshot().length > 0, 8000, "story tree");
+    await waitForStory("Doc story");
   });
   suiteTeardown(async () => {
+    if (!critOnPath()) return; // the setup skipped, so there is nothing to clean up
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     await crit("stop").catch(() => "");
     await clearComments();

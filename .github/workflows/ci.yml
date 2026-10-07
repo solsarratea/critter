@@ -87,6 +87,15 @@ jobs:
           rm "${deb}" "${deb}.sha256"
           test -x "${CRIT_TEST_EDITOR}"
 
+      # The suites skip without crit, and the runner refuses to start without it. This step
+      # names a broken install as the cause before any test output exists.
+      - name: Verify crit and VSCodium
+        run: |
+          set -euo pipefail
+          command -v crit >/dev/null || { echo "::error::crit is not on PATH: the install step is broken"; exit 1; }
+          crit --version | grep -q "${CRIT_VERSION#v}" || { echo "::error::crit version mismatch: $(crit --version)"; exit 1; }
+          test -x "${CRIT_TEST_EDITOR}" || { echo "::error::VSCodium is missing at ${CRIT_TEST_EDITOR}"; exit 1; }
+
       - name: Git identity for the test repositories
         run: |
           git config --global user.email ci@example.com

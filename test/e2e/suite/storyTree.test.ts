@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { critOnPath, prepareStoryWorkspace, waitFor } from "../../helpers/main";
-import { api, clearComments, crit, workspace } from "../helpers";
+import { api, clearComments, crit, waitForStory, workspace } from "../helpers";
 
 suite("Step 14: story tree", () => {
   let scratch = "";
@@ -13,9 +13,10 @@ suite("Step 14: story tree", () => {
     this.timeout(30_000);
     scratch = await prepareStoryWorkspace(workspace(), "chapter", "Tree story");
     await vscode.commands.executeCommand("crit.loadComments");
-    await waitFor(() => api().storySnapshot().length > 0, 8000, "story tree filled by the watcher");
+    await waitForStory("Tree story");
   });
   suiteTeardown(async () => {
+    if (!critOnPath()) return; // the setup skipped, so there is nothing to clean up
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     await crit("stop").catch(() => "");
     await clearComments();

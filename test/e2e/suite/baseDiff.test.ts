@@ -21,6 +21,7 @@ suite("Step 8: diff against the review base", () => {
     await waitFor(() => api().baseRef(tracked()) !== undefined, 5000, "base ref detected from git");
   });
   suiteTeardown(async () => {
+    if (!critOnPath()) return; // the setup skipped, so there is nothing to clean up
     await clearComments();
   });
 

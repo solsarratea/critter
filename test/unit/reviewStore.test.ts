@@ -15,10 +15,12 @@ suite("ReviewStore", function () {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "crit-store-"));
     changes.length = 0;
   });
-  teardown(() => {
+  teardown(async () => {
     store?.dispose();
     store = undefined;
-    fs.rmSync(dir, { recursive: true, force: true });
+    await fs.promises
+      .rm(dir, { recursive: true, force: true, maxRetries: 30, retryDelay: 100 })
+      .catch((error: unknown) => console.warn(`reviewStore test: could not remove ${dir}: ${String(error)}`));
   });
 
   const start = async (reviewFile: string): Promise<ReviewStore> => {

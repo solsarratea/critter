@@ -4,7 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { critOnPath, ingestStory, waitFor } from "../../helpers/main";
-import { agentTerminals, api, clearComments, config, crit, workspace } from "../helpers";
+import { agentTerminals, api, clearComments, config, crit, waitForStory, workspace } from "../helpers";
 
 suite("Step 17: Open Story authors a story when there is none", () => {
   let scratch = "";
@@ -27,6 +27,7 @@ suite("Step 17: Open Story authors a story when there is none", () => {
     await vscode.commands.executeCommand("crit.loadComments");
   });
   suiteTeardown(async () => {
+    if (!critOnPath()) return; // the setup skipped, so there is nothing to clean up
     await config().update("agentCommand", undefined, vscode.ConfigurationTarget.Global);
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     for (const terminal of agentTerminals()) terminal.dispose();
@@ -58,7 +59,7 @@ suite("Step 17: Open Story authors a story when there is none", () => {
 
   test("when the story lands the preview opens by itself", async () => {
     scratch = await ingestStory(workspace(), ["author.txt"], "Authored story");
-    await waitFor(() => api().storySnapshot().length > 0, 8000, "story resolved");
+    await waitForStory("Authored story");
     await waitFor(
       () => vscode.window.tabGroups.all.some((g) => g.tabs.some((t) => t.label.includes("story.md"))),
       5000,

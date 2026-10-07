@@ -6,7 +6,7 @@ import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { projectRoot } from "../helpers/main";
+import { critOnPath, projectRoot } from "../helpers/main";
 
 /** Locates the VSCodium executable without any machine-specific path:
  *  1. CRIT_TEST_EDITOR, when set, is used as-is.
@@ -160,24 +160,35 @@ async function attempt(
 
 // The editor sometimes hangs on shutdown after the host exited ("onWillShutdown is taking a
 // long time"), and never exits. Once Mocha has written its verdict, wait a grace period and
-// close the editor ourselves; the results file is what we trust anyway.
+// close the editor ourselves; the results file is what we trust anyway. The same hang can
+// follow a host that exited before Mocha ran, with no verdict at all: a hard limit covers it.
 function closeEditorAfterResults(resultsFile: string, close: () => void): { dispose(): void } {
   const graceMs = 15_000;
+  const limitMs = Number(process.env["CRIT_TEST_TIMEOUT_MS"] ?? 600_000);
+  const startedAt = Date.now();
   let closeAt: number | undefined;
   const timer = setInterval(() => {
-    if (closeAt === undefined) {
-      if (fs.existsSync(resultsFile)) closeAt = Date.now() + graceMs;
-      return;
-    }
-    if (Date.now() < closeAt) return;
+    if (closeAt === undefined && fs.existsSync(resultsFile)) closeAt = Date.now() + graceMs;
+    const hung = closeAt !== undefined && Date.now() >= closeAt;
+    const overLimit = Date.now() - startedAt >= limitMs;
+    if (!hung && !overLimit) return;
     clearInterval(timer);
-    console.error("e2e: the editor did not close after the tests finished; closing it");
+    console.error(
+      hung
+        ? "e2e: the editor did not close after the tests finished; closing it"
+        : `e2e: no verdict after ${limitMs}ms; closing the editor`,
+    );
     close();
   }, 1000);
   return { dispose: () => clearInterval(timer) };
 }
 
 async function main(): Promise<void> {
+  if (!critOnPath() && process.env["CRIT_TEST_ALLOW_SKIP"] !== "1") {
+    throw new Error(
+      "crit is not on PATH, so most suites would skip. Install crit (https://github.com/tomasz-tomczyk/crit#quickstart), or set CRIT_TEST_ALLOW_SKIP=1 to run only the suites that do not need it.",
+    );
+  }
   const editor = resolveEditor();
   const extensionDevelopmentPath = projectRoot();
   const extensionTestsPath = path.join(__dirname, "suite", "index");
