@@ -13,9 +13,26 @@ export class StoryNoteThreads implements vscode.Disposable {
   private readonly controller = vscode.comments.createCommentController("crit-story", "Critter story");
   private readonly byFolder = new Map<string, { readonly key: string; readonly threads: vscode.CommentThread[] }>();
   private readonly hunks = new Map<vscode.CommentThread, NoteAt>();
+  private readonly latest = new Map<
+    string,
+    { readonly folder: vscode.WorkspaceFolder; readonly resolved: ResolvedStory }
+  >();
+  private shown = true;
 
   update(folder: vscode.WorkspaceFolder, resolved: ResolvedStory | undefined): void {
-    const notes = resolved === undefined || !this.enabled(folder) ? [] : storyNotes(resolved);
+    if (resolved === undefined) this.latest.delete(folder.uri.toString());
+    else this.latest.set(folder.uri.toString(), { folder, resolved });
+    this.apply(folder, resolved);
+  }
+
+  setShown(shown: boolean): void {
+    if (shown === this.shown) return;
+    this.shown = shown;
+    for (const { folder, resolved } of this.latest.values()) this.apply(folder, resolved);
+  }
+
+  private apply(folder: vscode.WorkspaceFolder, resolved: ResolvedStory | undefined): void {
+    const notes = resolved === undefined || !this.shown || !this.enabled(folder) ? [] : storyNotes(resolved);
     const key = JSON.stringify(notes);
     if (this.byFolder.get(folder.uri.toString())?.key === key) return;
     this.clear(folder);
@@ -40,6 +57,7 @@ export class StoryNoteThreads implements vscode.Disposable {
   dispose(): void {
     for (const entry of this.byFolder.values()) for (const thread of entry.threads) thread.dispose();
     this.byFolder.clear();
+    this.latest.clear();
     this.hunks.clear();
     this.controller.dispose();
   }

@@ -5,7 +5,7 @@ import { agentFileDir, agentFilePath, writeAgentFile } from "../crit/agentFiles"
 import { type AgentPrompt, agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
 import { background } from "../crit/background";
 import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
-import { type DetectedBase, detectBase, headLogPath } from "../crit/gitRepo";
+import { type DetectedBase, detectBase, headLogPath, headSha } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
@@ -281,13 +281,31 @@ export class CritWorkspace implements vscode.Disposable {
     const moved = (): void => {
       clearTimeout(this.headMoved);
       this.headMoved = setTimeout(
-        () => background(this.ensureWatch(), (text) => this.log(text), "crit: refresh after HEAD moved failed"),
+        () =>
+          background(
+            this.ensureWatch().then(() => this.clearStoryAfterCommit()),
+            (text) => this.log(text),
+            "crit: refresh after HEAD moved failed",
+          ),
         HEAD_MOVED_DEBOUNCE_MS,
       );
     };
     watcher.onDidChange(moved);
     watcher.onDidCreate(moved);
     this.headWatch = watcher;
+  }
+
+  private async clearStoryAfterCommit(): Promise<void> {
+    const writtenHead = this.session.resolved?.writtenHead;
+    if (writtenHead === undefined || this.disposed) return;
+    const head = await headSha(nodeExec, gitPath(), this.folder.uri.fsPath);
+    if (head === undefined || head === writtenHead) return;
+    const cleared = await runCrit({ critPath: this.critPath, cwd: this.folder.uri.fsPath, args: ["story", "--clear"] });
+    if (cleared.kind !== "ok") {
+      this.log(`crit: could not clear the story after commit ${head.slice(0, 7)}: ${describeFailure(cleared)}`);
+      return;
+    }
+    this.log(`crit: cleared the story written at ${writtenHead.slice(0, 7)}; HEAD is now ${head.slice(0, 7)}`);
   }
 
   private async resolveWatch(): Promise<WatchFailure | ReviewStore> {

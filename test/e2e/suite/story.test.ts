@@ -1,8 +1,8 @@
 import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as vscode from "vscode";
-import { critOnPath, prepareStoryWorkspace } from "../../helpers/main";
-import { api, clearComments, crit, waitForStory, workspace } from "../helpers";
+import { critOnPath, prepareStoryWorkspace, waitFor } from "../../helpers/main";
+import { api, clearComments, crit, git, waitForStory, workspace } from "../helpers";
 
 suite("Step 13: parse the story and build the hunk index", () => {
   let scratch = "";
@@ -15,7 +15,7 @@ suite("Step 13: parse the story and build the hunk index", () => {
     await waitForStory("Two edits");
   });
   suiteTeardown(async () => {
-    if (!critOnPath()) return; // the setup skipped, so there is nothing to clean up
+    if (!critOnPath()) return;
     await crit("stop").catch(() => "");
     await clearComments();
     fs.rmSync(scratch, { recursive: true, force: true });
@@ -39,5 +39,14 @@ suite("Step 13: parse the story and build the hunk index", () => {
     );
     assert.equal(story.placed, 2);
     assert.equal(story.stale, 0);
+  });
+
+  test("a new commit clears the story and its notes", async function () {
+    this.timeout(15_000);
+    assert.ok(api().resolvedStory(), "the story is there before the commit");
+    git("add", "-A");
+    git("commit", "-qm", "story edits landed");
+    await waitFor(() => api().resolvedStory() === undefined, 10_000, "story cleared after the commit");
+    assert.deepEqual(api().storySnapshot(), []);
   });
 });

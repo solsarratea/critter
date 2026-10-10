@@ -21,8 +21,13 @@ export abstract class TreeSurface<T> implements vscode.TreeDataProvider<T>, vsco
     }
   }
 
-  protected get visible(): boolean {
+  get visible(): boolean {
     return this.view.visible;
+  }
+
+  get onDidChangeVisibility(): vscode.Event<boolean> {
+    return (listener, thisArgs, disposables) =>
+      this.view.onDidChangeVisibility((e) => listener.call(thisArgs, e.visible), undefined, disposables);
   }
 
   protected render(folder: vscode.Uri | undefined, description: string, badge?: vscode.ViewBadge): void {

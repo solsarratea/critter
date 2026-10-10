@@ -44,4 +44,5 @@ export interface ResolvedStory {
   /** Hunks of the current diff that no chapter or support group holds. */
   readonly unplaced: number;
   readonly freshness?: StoryFreshness;
+  readonly writtenHead?: string;
 }

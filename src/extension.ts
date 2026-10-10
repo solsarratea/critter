@@ -22,7 +22,6 @@ export function activate(context: vscode.ExtensionContext): CritApi {
   );
   const ui = new EditorUI((folder) => registry.get(folder)?.story.render());
   const storyNotes = new StoryNoteThreads();
-  // what a user action started and could not finish: in the channel and on screen
   const notify = (text: string): void => {
     output.appendLine(text);
     void vscode.window.showErrorMessage(text);
@@ -49,6 +48,7 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     },
   };
 
+  storyNotes.setShown(ui.storyTree.visible);
   context.subscriptions.push(
     output,
     controller,
@@ -56,6 +56,7 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     ui,
     registry,
     storyNotes,
+    ui.storyTree.onDidChangeVisibility((visible) => storyNotes.setShown(visible)),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration("crit.storyNotes")) return;
       for (const ws of registry.all()) storyNotes.update(ws.folder, ws.story.resolved);

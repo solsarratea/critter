@@ -23,7 +23,8 @@ Three ways to read what changed against the review base:
   per chapter shown as a note above its hunks. `Ctrl+Alt+]` / `Ctrl+Alt+[` walk hunk by
   hunk, adding `Shift` jumps by chapter. **Critter: Open Story** previews it, or has the
   agent write one when there is none; **Critter: Update Story** rewrites it when the view
-  says it is out of date.
+  says it is out of date. A new commit clears the story, notes included, since it described
+  the previous diff. The notes follow the Story view: collapse or hide the view and they go.
 
 ### 2. Comment while you review
 
