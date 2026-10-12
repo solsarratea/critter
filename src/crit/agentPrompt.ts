@@ -3,11 +3,14 @@ import { lineRangeLabel, type ReviewComment } from "./reviewFile";
 export interface AgentPromptOptions {
   readonly agentName: string;
   readonly onlyId?: string;
+  readonly earlier?: ReadonlyMap<string, number>;
+  readonly round?: number;
 }
 
 export type AgentPrompt =
   | { readonly kind: "ok"; readonly prompt: string; readonly ids: readonly string[] }
-  | { readonly kind: "no-comments" };
+  | { readonly kind: "no-comments" }
+  | { readonly kind: "awaiting-reviewer"; readonly ids: readonly string[] };
 
 export function promptPointer(promptPath: string): string {
   return `Read ${promptPath} in this repository and follow the instructions in it.`;
@@ -16,13 +19,13 @@ export function promptPointer(promptPath: string): string {
 export function agentPrompt(comments: readonly ReviewComment[], options: AgentPromptOptions): AgentPrompt {
   const open = comments.filter((c) => !c.resolved && (options.onlyId === undefined || c.id === options.onlyId));
   if (open.length === 0) return { kind: "no-comments" };
+  const earlier = options.earlier ?? new Map<string, number>();
+  const round = earlier.size === 0 ? 1 : Math.max(2, options.round ?? 2);
+  const sorted = sortByRound(open, earlier, options);
+  const toSend = [...sorted.fresh, ...sorted.followUp, ...sorted.again, ...sorted.unanswered];
+  if (toSend.length === 0) return { kind: "awaiting-reviewer", ids: sorted.answered.map((c) => c.id) };
   const lines = [
-    options.onlyId === undefined
-      ? "Address the unresolved crit review comments in this repository."
-      : "Address this crit review comment in this repository.",
-    "",
-    "Comments (id, location, body):",
-    ...open.map(describe),
+    ...(round === 1 ? firstRoundHeader(open, options) : laterRoundHeader(round, sorted)),
     "",
     "For each comment:",
     "1. Read the file at the given lines (run `crit comments --json` for the exact anchor text if lines have shifted).",
@@ -33,7 +36,64 @@ export function agentPrompt(comments: readonly ReviewComment[], options: AgentPr
     "Rules: do not pass --resolve, resolving is the reviewer's call; do not run crit share or crit push;",
     "do not edit crit's review file directly. Finish with a short summary of the changes.",
   ];
-  return { kind: "ok", prompt: lines.join("\n"), ids: open.map((c) => c.id) };
+  return { kind: "ok", prompt: lines.join("\n"), ids: toSend.map((c) => c.id) };
+}
+
+interface SortedComments {
+  readonly fresh: ReviewComment[];
+  readonly followUp: ReviewComment[];
+  readonly again: ReviewComment[];
+  readonly unanswered: ReviewComment[];
+  readonly answered: ReviewComment[];
+}
+
+function sortByRound(
+  open: readonly ReviewComment[],
+  earlier: ReadonlyMap<string, number>,
+  options: AgentPromptOptions,
+): SortedComments {
+  const sorted: SortedComments = { fresh: [], followUp: [], again: [], unanswered: [], answered: [] };
+  for (const c of open) {
+    const seen = earlier.get(c.id);
+    const agentSpokeLast = c.replies[c.replies.length - 1]?.author === options.agentName;
+    if (seen === undefined) sorted.fresh.push(c);
+    else if (agentSpokeLast) (options.onlyId === undefined ? sorted.answered : sorted.again).push(c);
+    else if (c.replies.length > seen) sorted.followUp.push(c);
+    else sorted.unanswered.push(c);
+  }
+  return sorted;
+}
+
+function firstRoundHeader(open: readonly ReviewComment[], options: AgentPromptOptions): string[] {
+  return [
+    options.onlyId === undefined
+      ? "Address the unresolved crit review comments in this repository."
+      : "Address this crit review comment in this repository.",
+    "",
+    "Comments (id, location, body):",
+    ...open.map(describe),
+  ];
+}
+
+function laterRoundHeader(round: number, sorted: SortedComments): string[] {
+  const section = (title: string, group: readonly ReviewComment[], quoteLatest: boolean): string[] =>
+    group.length === 0
+      ? []
+      : ["", title, ...group.flatMap((c) => (quoteLatest ? [describe(c), latestReply(c)] : [describe(c)]))];
+  return [
+    `Round ${round} of crit review comments in this repository, in the same session as the earlier rounds.`,
+    "The reviewer read your replies. Comments you answered that got no new reply are left out.",
+    ...section("New comments (id, location, body):", sorted.fresh, false),
+    ...section("Comments you answered before; the reviewer replied again:", sorted.followUp, true),
+    ...section("Handed to you again by the reviewer, although you replied:", sorted.again, true),
+    ...section("Still open from the last round, no reply from you yet:", sorted.unanswered, false),
+  ];
+}
+
+function latestReply(c: ReviewComment): string {
+  const reply = c.replies[c.replies.length - 1];
+  if (reply === undefined) return "    (no replies)";
+  return `    latest reply (${printable(reply.author)}): ${printable(reply.body).replace(/\s*\n\s*/g, " ")}`;
 }
 
 function describe(c: ReviewComment): string {

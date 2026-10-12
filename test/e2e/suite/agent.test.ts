@@ -42,7 +42,12 @@ suite("Step 9: address comments with an agent", () => {
     const written = fs.readdirSync(promptDir).map((f) => fs.readFileSync(path.join(promptDir, f), "utf8"));
     assert.ok(written.includes(outcome.prompt ?? ""), "the prompt reaches the agent through a file, not the terminal");
     const first = agentTerminals()[0];
-    await api().addressComments();
+    const second = await api().addressComments();
+    assert.equal(second.kind, "ok", JSON.stringify(second));
+    if (second.kind !== "ok") return;
+    assert.equal(second.round, 2);
+    assert.match(second.prompt, /^Round 2 of crit review comments/);
+    assert.match(second.prompt, /Still open from the last round, no reply from you yet:/);
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.equal(agentTerminals().length, 1, "a second run continues in the same terminal");
     assert.equal(agentTerminals()[0], first);

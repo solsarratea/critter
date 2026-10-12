@@ -45,8 +45,15 @@ export type AuthorStoryOutcome =
   | CritFailure;
 
 export type AddressOutcome =
-  | { readonly kind: "ok"; readonly agentCommand: string; readonly prompt: string; readonly ids: readonly string[] }
+  | {
+      readonly kind: "ok";
+      readonly agentCommand: string;
+      readonly prompt: string;
+      readonly ids: readonly string[];
+      readonly round: number;
+    }
   | { readonly kind: "no-comments" }
+  | { readonly kind: "awaiting-reviewer"; readonly ids: readonly string[] }
   | { readonly kind: "unknown-thread" }
   | WatchFailure;
 
@@ -73,6 +80,8 @@ export class CritWorkspace implements vscode.Disposable {
   private headWatch: vscode.Disposable | undefined;
   private headMoved: ReturnType<typeof setTimeout> | undefined;
   private lastHead: string | undefined;
+  private readonly handedOff = new Map<string, number>();
+  private handOffs = 0;
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
   private watch: Watch | undefined;
   private queue: Promise<unknown> = Promise.resolve();
@@ -231,16 +240,24 @@ export class CritWorkspace implements vscode.Disposable {
     };
   }
 
-  async addressCommand(onlyId?: string): Promise<AddressOutcome> {
+  async addressCommand(onlyId?: string, continuing = true): Promise<AddressOutcome> {
     const loaded = await this.loadReview();
     if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "no-comments" } : loaded;
+    const { comments } = loaded.review;
+    if (!continuing) this.handedOff.clear();
+    for (const id of [...this.handedOff.keys()]) if (!comments.some((c) => c.id === id)) this.handedOff.delete(id);
+    if (this.handedOff.size === 0) this.handOffs = 0;
     const config = vscode.workspace.getConfiguration("crit", this.folder);
-    const built: AgentPrompt = agentPrompt(loaded.review.comments, {
+    const built: AgentPrompt = agentPrompt(comments, {
       agentName: config.get<string>("agentName", "Claude Code"),
       ...(onlyId === undefined ? {} : { onlyId }),
+      earlier: this.handedOff,
+      round: this.handOffs + 1,
     });
-    if (built.kind === "no-comments") return built;
-    return { kind: "ok", agentCommand: this.agentCommand, prompt: built.prompt, ids: built.ids };
+    if (built.kind !== "ok") return built;
+    this.handOffs++;
+    for (const c of comments) if (built.ids.includes(c.id)) this.handedOff.set(c.id, c.replies.length);
+    return { kind: "ok", agentCommand: this.agentCommand, prompt: built.prompt, ids: built.ids, round: this.handOffs };
   }
 
   dispose(): void {
@@ -390,6 +407,8 @@ export class CritWorkspace implements vscode.Disposable {
     for (const subscription of this.watch?.subscriptions ?? []) subscription.dispose();
     this.watch?.store.dispose();
     this.watch = undefined;
+    this.handedOff.clear();
+    this.handOffs = 0;
     this.applyBase(undefined);
     this.allThreads.clear();
     this.comments.clear();

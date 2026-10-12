@@ -30,6 +30,11 @@ export class AgentTerminals implements vscode.Disposable {
     });
   }
 
+  isLive(folder: vscode.WorkspaceFolder): boolean {
+    const live = this.byFolder.get(folder.uri.toString());
+    return live !== undefined && live.exitStatus === undefined;
+  }
+
   run(folder: vscode.WorkspaceFolder, agentCommand: string, prompt: string): void {
     let pointer: string;
     try {

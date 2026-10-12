@@ -23,10 +23,14 @@ export function commentCommands({ registry, agentTerminals }: CommandDeps): {
 } {
   const addressComments: CommentActions["addressComments"] = (uri, commentId) =>
     registry.withWorkspace(uri, async (ws) => {
-      const outcome = await ws.addressCommand(commentId);
+      const outcome = await ws.addressCommand(commentId, agentTerminals.isLive(ws.folder));
       if (outcome.kind === "ok") agentTerminals.run(ws.folder, outcome.agentCommand, outcome.prompt);
       else if (outcome.kind === "no-comments")
         void vscode.window.showInformationMessage("Critter: no unresolved comments to address.");
+      else if (outcome.kind === "awaiting-reviewer")
+        void vscode.window.showInformationMessage(
+          `Critter: the agent already replied to ${outcome.ids.length === 1 ? "the open comment" : `all ${outcome.ids.length} open comments`}. Reply in the thread or resolve it before the next hand-off.`,
+        );
       return outcome;
     });
 

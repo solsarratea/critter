@@ -40,7 +40,12 @@ Three ways to read what changed against the review base:
 - The first hand-off starts the agent in a "crit agent" terminal; later ones go to that
   same session.
 - The agent changes the code and answers through `crit comment`, so its replies appear
-  in the threads. You resolve them, and hand off again if more is needed.
+  in the threads. You resolve them, reply where more is needed, and hand off again.
+- A later hand-off to the same session sends only what changed: new comments, comments
+  where you replied again (your latest reply quoted), and comments the agent never
+  answered. Comments the agent answered and you did not reply to are left out. When nothing
+  is left to send, Critter says so instead of starting the agent again. Closing the
+  terminal starts over at round 1.
 
 Critter does not start or finish crit review rounds; run `crit` in a terminal for
 that. Comments made there still show in the gutter.

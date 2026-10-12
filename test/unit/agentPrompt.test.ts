@@ -40,6 +40,70 @@ suite("agentPrompt", () => {
   });
 });
 
+suite("agentPrompt, later rounds in the same agent session", () => {
+  const reviewerReply = { id: "r_new", body: "Still fails for a name of spaces", author: "Reviewer" };
+
+  test("the second round lists new comments only and leaves out what the agent already answered", () => {
+    // c_0a0704 was handed off before and the agent's reply is its latest
+    const built = agentPrompt(comments(), { agentName: "Agent", earlier: new Map([["c_0a0704", 0]]), round: 2 });
+    assert.equal(built.kind, "ok");
+    if (built.kind !== "ok") return;
+    assert.deepEqual(built.ids, ["r_b9b2b9", "c_cae1c3"]);
+    assert.match(built.prompt, /^Round 2 of crit review comments/);
+    assert.match(built.prompt, /New comments \(id, location, body\):\n- r_b9b2b9/);
+    assert.doesNotMatch(built.prompt, /c_0a0704/);
+    assert.match(built.prompt, /do not pass --resolve/, "the rules travel with every round");
+  });
+
+  test("a reviewer reply after the agent's answer makes the comment a follow-up with the reply quoted", () => {
+    const withFollowUp = comments().map((c) =>
+      c.id === "c_0a0704" ? { ...c, replies: [...c.replies, reviewerReply] } : c,
+    );
+    const built = agentPrompt(withFollowUp, { agentName: "Agent", earlier: new Map([["c_0a0704", 1]]), round: 3 });
+    assert.equal(built.kind, "ok");
+    if (built.kind !== "ok") return;
+    assert.match(built.prompt, /^Round 3 of/);
+    assert.match(
+      built.prompt,
+      /the reviewer replied again:\n- c_0a0704 \(src\/auth\.ts:2\) \[2 earlier replies\]: Handle empty user names explicitly\n {4}latest reply \(Reviewer\): Still fails for a name of spaces/,
+    );
+  });
+
+  test("a comment handed off before with no reply at all comes back as still open", () => {
+    const built = agentPrompt(comments(), { agentName: "Agent", earlier: new Map([["r_b9b2b9", 0]]), round: 2 });
+    assert.equal(built.kind, "ok");
+    if (built.kind !== "ok") return;
+    assert.match(built.prompt, /Still open from the last round, no reply from you yet:\n- r_b9b2b9/);
+    assert.match(built.prompt, /New comments \(id, location, body\):\n- c_cae1c3/);
+  });
+
+  test("when the agent answered every open comment the reviewer is up", () => {
+    const only = comments().filter((c) => c.id === "c_0a0704");
+    const built = agentPrompt(only, { agentName: "Agent", earlier: new Map([["c_0a0704", 0]]), round: 2 });
+    assert.deepEqual(built, { kind: "awaiting-reviewer", ids: ["c_0a0704"] });
+  });
+
+  test("Ask Agent on an answered comment hands it over again with the agent's own reply quoted", () => {
+    const built = agentPrompt(comments(), {
+      agentName: "Agent",
+      onlyId: "c_0a0704",
+      earlier: new Map([["c_0a0704", 1]]),
+      round: 2,
+    });
+    assert.equal(built.kind, "ok");
+    if (built.kind !== "ok") return;
+    assert.deepEqual(built.ids, ["c_0a0704"]);
+    assert.match(built.prompt, /although you replied:\n- c_0a0704[^\n]*\n {4}latest reply \(Agent\): Added a guard/);
+  });
+
+  test("an empty earlier map is the first round, whatever the round number says", () => {
+    const built = agentPrompt(comments(), { agentName: "Agent", earlier: new Map(), round: 5 });
+    assert.equal(built.kind, "ok");
+    if (built.kind !== "ok") return;
+    assert.match(built.prompt, /^Address the unresolved crit review comments/);
+  });
+});
+
 suite("prompt safety", () => {
   test("control characters in a comment body never reach the prompt", () => {
     const [first] = comments();
