@@ -1,0 +1,24 @@
+src/editor/comments/commentsTreeModel.ts
+  s_da001e66621298::t_04885731f87daf 44-55
+test/e2e/suite/tree.test.ts
+  s_da001e66621298::t_1d407c405f19d5 30-38
+test/unit/commentsTreeModel.test.ts
+  s_da001e66621298::t_04885731f87daf 40-43,48-64
+  s_da001e66621298::t_1d407c405f19d5 44-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "f2bbdda75cec14778e281670480b5c770cdb374b",
+  "prompts": {},
+  "sessions": {
+    "s_da001e66621298": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3502d994-15b2-46ae-8286-8aed8fb0df1d",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
