@@ -41,16 +41,18 @@ export function commentsTreeModel(review: ReviewFile | undefined): CommentsTreeM
       byFile.set(comment.path, list);
     }
   }
-  const files = [...byFile.entries()].map(([path, comments]): FileNode => {
-    const status = review.fileStatus.get(path);
-    return {
-      path,
-      open: comments.filter((c) => !c.resolved).length,
-      total: comments.length,
-      comments,
-      ...(status === undefined ? {} : { status }),
-    };
-  });
+  const files = [...byFile.entries()]
+    .map(([path, comments]): FileNode => {
+      const status = review.fileStatus.get(path);
+      return {
+        path,
+        open: comments.filter((c) => !c.resolved).length,
+        total: comments.length,
+        comments,
+        ...(status === undefined ? {} : { status }),
+      };
+    })
+    .filter((f) => f.open > 0);
   return { reviewLevel, files };
 }
 

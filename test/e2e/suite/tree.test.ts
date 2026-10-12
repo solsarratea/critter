@@ -27,6 +27,15 @@ suite("Step 10: sidebar tree", () => {
     ]);
   });
 
+  test("a file leaves the tree once its last open comment is resolved", async () => {
+    await crit("comment", "--author", "Reviewer", "tree.ts:1", "only note");
+    await waitFor(() => api().treeSnapshot().length === 2, 3000, "file listed");
+    const id = api().threads()[0]?.id ?? "";
+    const outcome = await api().reply(id, "Done", true);
+    assert.equal(outcome.kind, "ok");
+    await waitFor(() => api().treeSnapshot().length === 0, 3000, "file removed");
+  });
+
   test("revealing a line comment opens the file with the comment's lines selected", async () => {
     await crit("comment", "--author", "Reviewer", "tree.ts:2-3", "line note");
     await waitFor(() => api().threads().length === 1, 3000, "thread");

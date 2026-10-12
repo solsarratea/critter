@@ -37,6 +37,31 @@ suite("commentsTreeModel", () => {
     assert.equal(model().files[0]?.comments[0]?.detail, "file · Reviewer");
   });
 
+  test("a file whose comments are all resolved leaves the tree", () => {
+    const parsed = parseReview(
+      JSON.stringify({
+        files: {
+          "done.ts": {
+            status: "modified",
+            comments: [{ id: "c_1", start_line: 1, end_line: 1, body: "x", resolved: true }],
+          },
+          "todo.ts": {
+            status: "modified",
+            comments: [
+              { id: "c_2", start_line: 1, end_line: 1, body: "y", resolved: true },
+              { id: "c_3", start_line: 2, end_line: 2, body: "z" },
+            ],
+          },
+        },
+      }),
+    );
+    assert.ok(parsed.ok);
+    assert.deepEqual(
+      commentsTreeModel(parsed.value).files.map((f) => [f.path, f.open, f.total]),
+      [["todo.ts", 1, 2]],
+    );
+  });
+
   test("long bodies are previewed on one line; no review yields an empty model", () => {
     const parsed = parseReview(JSON.stringify({ review_comments: [{ id: "r_1", body: `a\n${"x".repeat(80)}` }] }));
     assert.ok(parsed.ok);
