@@ -1,0 +1,31 @@
+test/e2e/suite/agent.test.ts
+  s_da001e66621298::t_aa28932b6a5cc9 45-50
+src/commands/comments.ts
+  s_da001e66621298::t_45790be6e4be67 26,30-33
+src/workspace/critWorkspace.ts
+  s_da001e66621298::t_42102d8820527d 48-54,56,83-84,243,246-249,251,254-255,257-260,410-411
+src/crit/agentPrompt.ts
+  s_da001e66621298::t_45790be6e4be67 6-7,12-13,22-26,28,39-96
+test/unit/agentPrompt.test.ts
+  s_da001e66621298::t_8a8a50aaa30967 43-106
+src/editor/terminal.ts
+  s_da001e66621298::t_45790be6e4be67 33-37
+README.md
+  s_da001e66621298::t_42102d8820527d 43-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "78ca53b376bd4905cb01950d2b96ba4396e63514",
+  "prompts": {},
+  "sessions": {
+    "s_da001e66621298": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3502d994-15b2-46ae-8286-8aed8fb0df1d",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
