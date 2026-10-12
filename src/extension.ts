@@ -58,8 +58,12 @@ export function activate(context: vscode.ExtensionContext): CritApi {
     storyNotes,
     ui.storyTree.onDidChangeVisibility((visible) => storyNotes.setShown(visible)),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (!e.affectsConfiguration("crit.storyNotes")) return;
-      for (const ws of registry.all()) storyNotes.update(ws.folder, ws.story.resolved);
+      if (e.affectsConfiguration("crit.storyNotes")) {
+        for (const ws of registry.all()) storyNotes.update(ws.folder, ws.story.resolved);
+      }
+      if (e.affectsConfiguration("crit.reviewScope") || e.affectsConfiguration("crit.baseBranch")) {
+        for (const ws of registry.all()) background(ws.refreshBase(), notify, "Critter: cannot move the diff base");
+      }
     }),
     vscode.workspace.registerTextDocumentContentProvider(
       BASE_SCHEME,

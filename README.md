@@ -17,15 +17,13 @@ Three ways to read what changed against the review base:
   Diff Against Review Base** opens the side-by-side diff of the file you are in.
 - **Changes**: a "Changes" view lists every changed file with its hunk and open-comment
   counts; click one to open its diff. It follows git, so a commit, checkout or reset
-  refreshes it. The base is HEAD on the default branch and the merge base on a feature
-  branch.
+  refreshes it.
 - **Story**: a "Story" view groups the hunks into chapters an agent wrote, with a brief
   per chapter shown as a note above its hunks. `Ctrl+Alt+]` / `Ctrl+Alt+[` walk hunk by
   hunk, adding `Shift` jumps by chapter. **Critter: Open Story** previews it, or has the
   agent write one when there is none; **Critter: Update Story** rewrites it when the view
-  says it is out of date. A new commit clears the story, notes included, since it described
-  the previous diff. The notes follow the Story view: collapse or hide the view and they go.
-
+  says it is out of date. The notes follow the Story view: collapse or hide the view and
+  they go.
 ### 2. Comment while you review
 
 - Hover a line, click "+" in the gutter and **Add Comment**. Each comment is a thread on
@@ -49,7 +47,8 @@ that. Comments made there still show in the gutter.
 
 ## Additional: Commit from the editor
 
-Use VSCodium's built-in Source Control view (`Ctrl+Shift+G`); the Changes view updates once the commit lands.
+Use VSCodium's built-in Source Control view (`Ctrl+Shift+G`). Once the commit lands, the
+Changes view empties and the comments and the story go, unless `crit.reviewScope` is `branch`.
 
 ## Requirements
 
@@ -67,7 +66,8 @@ them. The others can also be set per workspace.
 | Setting | Default | Meaning |
 |---|---|---|
 | `crit.path` | `crit` | Path to the crit executable. |
-| `crit.baseBranch` | `""` | Branch the diff is measured against before a review exists. Empty detects `origin/HEAD`, `main`, `master`. |
+| `crit.reviewScope` | `uncommitted` | `uncommitted`: the work since the last commit; a commit clears the comments and the story. `branch`: the whole branch against the base branch, as crit shows it; a commit changes nothing. |
+| `crit.baseBranch` | `""` | With the `branch` scope: the branch the diff is measured against before a review exists. Empty detects `origin/HEAD`, `main`, `master`. |
 | `crit.agentCommand` | `claude` | Interactive agent CLI started in the terminal, for example `claude` or `codex`. |
 | `crit.agentName` | `Claude Code` | Author name the agent is told to use for its replies. |
 | `crit.storyNotes` | `true` | Show the story's notes above the hunks in the editor. |

@@ -226,10 +226,24 @@
           "markdownDescription": "Path to the `crit` executable. Defaults to `crit` on PATH. User or machine settings only.",
           "scope": "machine"
         },
+        "crit.reviewScope": {
+          "type": "string",
+          "enum": [
+            "uncommitted",
+            "branch"
+          ],
+          "enumDescriptions": [
+            "The work since the last commit, on every branch. A commit ends the review: it clears the comments and the story, and the gutter and the Changes view show only what is not committed yet.",
+            "The whole branch against the base branch, as crit shows it. A commit changes nothing."
+          ],
+          "default": "uncommitted",
+          "markdownDescription": "What one review covers, and what a commit does to it.",
+          "scope": "resource"
+        },
         "crit.baseBranch": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Branch the diff is measured against when no crit review exists yet (like crit's `--base-branch`). Empty detects `origin/HEAD`, then `main`, then `master`.",
+          "markdownDescription": "With `#crit.reviewScope#` set to `branch`: the branch the diff is measured against when no crit review exists yet (like crit's `--base-branch`). Empty detects `origin/HEAD`, then `main`, then `master`.",
           "scope": "resource"
         },
         "crit.agentCommand": {

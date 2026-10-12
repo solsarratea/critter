@@ -166,12 +166,7 @@ export class StorySession implements vscode.Disposable {
     if (reviewFile === undefined) return resolved;
     const origin = new StoryOrigin(this.memento, reviewFile, storyFingerprint(resolved));
     const record = origin.get() ?? (await origin.noteSeen(await headSha(nodeExec, gitPath(), this.folder.uri.fsPath)));
-    const writtenHead = resolved.story.headSha ?? record.head;
-    return {
-      ...resolved,
-      freshness: describeFreshness(resolved, record),
-      ...(writtenHead === undefined ? {} : { writtenHead }),
-    };
+    return { ...resolved, freshness: describeFreshness(resolved, record) };
   }
 
   private async resolve(review: ReviewFile, fallbackBase: string | undefined): Promise<Resolution> {

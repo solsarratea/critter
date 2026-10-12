@@ -20,10 +20,27 @@ export interface DetectBaseOptions {
   readonly preferredBranch?: string;
 }
 
-/** `tracksHead`: the base is HEAD itself, so it moves with every commit. */
+/** `tracksHead`: the base is HEAD itself, so it moves with every commit. `head` is HEAD's sha. */
 export interface DetectedBase {
   readonly ref: string;
   readonly tracksHead: boolean;
+  readonly head: string;
+}
+
+export type ReviewScope = "uncommitted" | "branch";
+
+export function parseReviewScope(value: unknown): ReviewScope {
+  return value === "branch" ? "branch" : "uncommitted";
+}
+
+export function chooseDiffBase(
+  scope: ReviewScope,
+  reviewBase: string | undefined,
+  detected: DetectedBase | undefined,
+): string | undefined {
+  if (scope === "uncommitted") return detected?.head;
+  const fromReview = reviewBase !== undefined && reviewBase !== "" && detected?.tracksHead !== true;
+  return fromReview ? reviewBase : detected?.ref;
 }
 
 // crit's choice: merge base with the default branch, HEAD when already on it
@@ -31,7 +48,7 @@ export async function detectBase(options: DetectBaseOptions): Promise<DetectedBa
   const { exec, gitPath, cwd } = options;
   const head = await git(exec, gitPath, cwd, ["rev-parse", "--verify", "HEAD"]);
   if (head === undefined || head === "") return undefined;
-  const atHead = { ref: head, tracksHead: true };
+  const atHead = { ref: head, tracksHead: true, head };
   const current = (await git(exec, gitPath, cwd, ["rev-parse", "--abbrev-ref", "HEAD"])) ?? "HEAD";
   const base =
     options.preferredBranch !== undefined && isSafeRef(options.preferredBranch)
@@ -41,7 +58,7 @@ export async function detectBase(options: DetectBaseOptions): Promise<DetectedBa
   const baseShort = base.replace(/^origin\//, "");
   if (current === base || current === baseShort) return atHead;
   const mergeBase = await git(exec, gitPath, cwd, ["merge-base", "HEAD", base]);
-  return mergeBase === undefined || mergeBase === "" ? atHead : { ref: mergeBase, tracksHead: false };
+  return mergeBase === undefined || mergeBase === "" ? atHead : { ref: mergeBase, tracksHead: false, head };
 }
 
 export async function headSha(exec: Exec, gitPath: string, cwd: string): Promise<string | undefined> {

@@ -1,6 +1,6 @@
 import * as assert from "node:assert/strict";
 import type { Exec } from "../../src/crit/cli";
-import { detectBase, diffHunks } from "../../src/crit/gitRepo";
+import { chooseDiffBase, detectBase, diffHunks, parseReviewScope } from "../../src/crit/gitRepo";
 
 /** Fake git: maps a joined argument string to stdout, anything else fails. */
 function fakeGit(answers: Record<string, string>): Exec {
@@ -23,12 +23,20 @@ suite("detectBase", () => {
       [ORIGIN]: "origin/main",
       "merge-base HEAD origin/main": "mb1",
     });
-    assert.deepEqual(await detectBase({ exec, gitPath: "git", cwd: "/r" }), { ref: "mb1", tracksHead: false });
+    assert.deepEqual(await detectBase({ exec, gitPath: "git", cwd: "/r" }), {
+      ref: "mb1",
+      tracksHead: false,
+      head: "h1",
+    });
   });
 
   test("HEAD when already on the default branch, local main without a remote", async () => {
     const exec = fakeGit({ [HEAD]: "h1", [BRANCH]: "main", "rev-parse --verify -q refs/heads/main": "h1" });
-    assert.deepEqual(await detectBase({ exec, gitPath: "git", cwd: "/r" }), { ref: "h1", tracksHead: true });
+    assert.deepEqual(await detectBase({ exec, gitPath: "git", cwd: "/r" }), {
+      ref: "h1",
+      tracksHead: true,
+      head: "h1",
+    });
   });
 
   test("falls back to master, then to HEAD when no default branch exists", async () => {
@@ -38,9 +46,17 @@ suite("detectBase", () => {
       "rev-parse --verify -q refs/heads/master": "m",
       "merge-base HEAD master": "mb2",
     });
-    assert.deepEqual(await detectBase({ exec: master, gitPath: "git", cwd: "/r" }), { ref: "mb2", tracksHead: false });
+    assert.deepEqual(await detectBase({ exec: master, gitPath: "git", cwd: "/r" }), {
+      ref: "mb2",
+      tracksHead: false,
+      head: "h1",
+    });
     const none = fakeGit({ [HEAD]: "h1", [BRANCH]: "feat" });
-    assert.deepEqual(await detectBase({ exec: none, gitPath: "git", cwd: "/r" }), { ref: "h1", tracksHead: true });
+    assert.deepEqual(await detectBase({ exec: none, gitPath: "git", cwd: "/r" }), {
+      ref: "h1",
+      tracksHead: true,
+      head: "h1",
+    });
   });
 
   test("a preferred branch overrides detection; no commits means no base", async () => {
@@ -48,6 +64,7 @@ suite("detectBase", () => {
     assert.deepEqual(await detectBase({ exec, gitPath: "git", cwd: "/r", preferredBranch: "develop" }), {
       ref: "mb3",
       tracksHead: false,
+      head: "h1",
     });
     assert.deepEqual(await detectBase({ exec: fakeGit({}), gitPath: "git", cwd: "/r" }), undefined);
   });
@@ -63,5 +80,33 @@ suite("detectBase", () => {
     assert.equal(calls.length, 0);
     await detectBase({ exec, gitPath: "git", cwd: "/r", preferredBranch: "--output=/tmp/x" });
     assert.ok(!calls.some((c) => c.includes("--output")), calls.join(" | "));
+  });
+});
+
+suite("chooseDiffBase", () => {
+  const onMain = { ref: "h1", tracksHead: true, head: "h1" };
+  const onFeature = { ref: "mb1", tracksHead: false, head: "h2" };
+
+  test("the uncommitted scope diffs against HEAD on every branch, whatever the review says", () => {
+    assert.equal(chooseDiffBase("uncommitted", "r1", onMain), "h1");
+    assert.equal(chooseDiffBase("uncommitted", "r1", onFeature), "h2");
+    assert.equal(chooseDiffBase("uncommitted", undefined, onFeature), "h2");
+    assert.equal(chooseDiffBase("uncommitted", "r1", undefined), undefined);
+  });
+
+  test("the branch scope takes the review's base on a feature branch and HEAD on the default branch", () => {
+    assert.equal(chooseDiffBase("branch", "r1", onFeature), "r1");
+    assert.equal(chooseDiffBase("branch", "", onFeature), "mb1");
+    assert.equal(chooseDiffBase("branch", undefined, onFeature), "mb1");
+    assert.equal(chooseDiffBase("branch", "r1", onMain), "h1");
+    assert.equal(chooseDiffBase("branch", "r1", undefined), "r1");
+    assert.equal(chooseDiffBase("branch", undefined, undefined), undefined);
+  });
+
+  test("an unknown scope setting falls back to uncommitted", () => {
+    assert.equal(parseReviewScope("branch"), "branch");
+    assert.equal(parseReviewScope("uncommitted"), "uncommitted");
+    assert.equal(parseReviewScope("head"), "uncommitted");
+    assert.equal(parseReviewScope(undefined), "uncommitted");
   });
 });

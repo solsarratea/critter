@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { critOnPath, waitFor } from "../../helpers/main";
-import { api, git, workspace } from "../helpers";
+import { api, config, git, workspace } from "../helpers";
 
 suite("Step 23: changes view", () => {
   const entry = (): string | undefined =>
@@ -29,6 +29,7 @@ suite("Step 23: changes view", () => {
     await api().refreshChanges();
   });
   suiteTeardown(async () => {
+    await config().update("reviewScope", undefined, vscode.ConfigurationTarget.Global);
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
   });
 
@@ -55,5 +56,27 @@ suite("Step 23: changes view", () => {
     git("add", "-A");
     git("commit", "-qm", "changes committed");
     await waitFor(() => entry() === undefined, 8000, "committed file leaves the list");
+  });
+
+  test("on a feature branch the branch scope keeps committed changes, the default scope drops them", async function () {
+    this.timeout(30_000);
+    const branch = git("rev-parse", "--abbrev-ref", "HEAD").trim();
+    git("checkout", "-qb", "scope-feature");
+    try {
+      fs.writeFileSync(
+        path.join(workspace(), "changes.txt"),
+        fs.readFileSync(path.join(workspace(), "changes.txt"), "utf8").replace("line 5\n", "LINE 5\n"),
+      );
+      git("add", "-A");
+      git("commit", "-qm", "committed on the feature branch");
+      await api().refreshChanges();
+      await waitFor(() => entry() === undefined, 8000, "the default scope shows only uncommitted work");
+      await config().update("reviewScope", "branch", vscode.ConfigurationTarget.Global);
+      await waitFor(() => entry() === "changes.txt (modified · 1 hunk)", 8000, "the branch scope lists the commit");
+      await config().update("reviewScope", undefined, vscode.ConfigurationTarget.Global);
+      await waitFor(() => entry() === undefined, 8000, "back to the default scope");
+    } finally {
+      git("checkout", "-q", branch);
+    }
   });
 });

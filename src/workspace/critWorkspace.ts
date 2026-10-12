@@ -5,7 +5,15 @@ import { agentFileDir, agentFilePath, writeAgentFile } from "../crit/agentFiles"
 import { type AgentPrompt, agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
 import { background } from "../crit/background";
 import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
-import { type DetectedBase, detectBase, headLogPath, headSha } from "../crit/gitRepo";
+import {
+  chooseDiffBase,
+  type DetectedBase,
+  detectBase,
+  headLogPath,
+  headSha,
+  parseReviewScope,
+  type ReviewScope,
+} from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
@@ -64,6 +72,7 @@ export class CritWorkspace implements vscode.Disposable {
   private disposed = false;
   private headWatch: vscode.Disposable | undefined;
   private headMoved: ReturnType<typeof setTimeout> | undefined;
+  private lastHead: string | undefined;
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
   private watch: Watch | undefined;
   private queue: Promise<unknown> = Promise.resolve();
@@ -106,6 +115,10 @@ export class CritWorkspace implements vscode.Disposable {
     return vscode.workspace.getConfiguration("crit", this.folder).get<string>("path", "crit");
   }
 
+  get reviewScope(): ReviewScope {
+    return parseReviewScope(vscode.workspace.getConfiguration("crit", this.folder).get<string>("reviewScope"));
+  }
+
   private get agentCommand(): string {
     return vscode.workspace.getConfiguration("crit", this.folder).get<string>("agentCommand", "").trim() || "claude";
   }
@@ -125,6 +138,12 @@ export class CritWorkspace implements vscode.Disposable {
   /** Recomputes the branch diff against the current base. */
   refreshChanges(): Promise<void> {
     return this.base.refresh();
+  }
+
+  async refreshBase(): Promise<void> {
+    await this.refreshDetectedBase();
+    if (this.disposed) return;
+    this.applyBase(this.watch?.store.review?.baseRef);
   }
 
   originalUri(uri: vscode.Uri): vscode.Uri | undefined {
@@ -263,30 +282,23 @@ export class CritWorkspace implements vscode.Disposable {
     });
   }
 
-  // On the default branch the base is HEAD and follows each commit; the review file keeps
-  // the HEAD it was created at, which would leave committed changes listed.
   private applyBase(reviewBase: string | undefined): void {
-    const detected = this.detectedBase;
-    const fromReview = reviewBase !== undefined && reviewBase !== "" && detected?.tracksHead !== true;
-    this.base.setBase(fromReview ? reviewBase : detected?.ref);
+    this.base.setBase(chooseDiffBase(this.reviewScope, reviewBase, this.detectedBase));
   }
 
   /** A commit, checkout or reset moves the base or the diff against it: detect again. */
   private async watchHead(): Promise<void> {
-    const logPath = await headLogPath(nodeExec, gitPath(), this.folder.uri.fsPath);
+    const cwd = this.folder.uri.fsPath;
+    const logPath = await headLogPath(nodeExec, gitPath(), cwd);
     if (logPath === undefined || this.disposed) return;
+    this.lastHead = await headSha(nodeExec, gitPath(), cwd);
     const watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(vscode.Uri.file(nodePath.dirname(logPath)), nodePath.basename(logPath)),
     );
     const moved = (): void => {
       clearTimeout(this.headMoved);
       this.headMoved = setTimeout(
-        () =>
-          background(
-            this.ensureWatch().then(() => this.clearStoryAfterCommit()),
-            (text) => this.log(text),
-            "crit: refresh after HEAD moved failed",
-          ),
+        () => background(this.headMovedTo(), (text) => this.log(text), "crit: refresh after HEAD moved failed"),
         HEAD_MOVED_DEBOUNCE_MS,
       );
     };
@@ -295,17 +307,32 @@ export class CritWorkspace implements vscode.Disposable {
     this.headWatch = watcher;
   }
 
-  private async clearStoryAfterCommit(): Promise<void> {
-    const writtenHead = this.session.resolved?.writtenHead;
-    if (writtenHead === undefined || this.disposed) return;
+  private async headMovedTo(): Promise<void> {
+    const before = {
+      reviewFile: this.watch?.store.reviewFile,
+      comments: this.watch?.store.review?.comments.length ?? 0,
+      story: this.session.resolved !== undefined,
+    };
+    await this.ensureWatch();
+    if (this.disposed) return;
     const head = await headSha(nodeExec, gitPath(), this.folder.uri.fsPath);
-    if (head === undefined || head === writtenHead) return;
-    const cleared = await runCrit({ critPath: this.critPath, cwd: this.folder.uri.fsPath, args: ["story", "--clear"] });
+    if (head === undefined || head === this.lastHead) return;
+    const previous = this.lastHead;
+    this.lastHead = head;
+    if (this.reviewScope !== "uncommitted") return;
+    if (before.reviewFile === undefined || before.reviewFile !== this.watch?.store.reviewFile) return;
+    const moved = `${previous?.slice(0, 7) ?? "(none)"} -> ${head.slice(0, 7)}`;
+    if (before.story) await this.clearAfterCommit(["story", "--clear"], "story", moved);
+    if (before.comments > 0) await this.clearAfterCommit(["comment", "--clear"], "comments", moved);
+  }
+
+  private async clearAfterCommit(args: readonly string[], what: string, moved: string): Promise<void> {
+    const cleared = await runCrit({ critPath: this.critPath, cwd: this.folder.uri.fsPath, args });
     if (cleared.kind !== "ok") {
-      this.log(`crit: could not clear the story after commit ${head.slice(0, 7)}: ${describeFailure(cleared)}`);
+      this.log(`crit: could not clear the ${what} after HEAD moved ${moved}: ${describeFailure(cleared)}`);
       return;
     }
-    this.log(`crit: cleared the story written at ${writtenHead.slice(0, 7)}; HEAD is now ${head.slice(0, 7)}`);
+    this.log(`crit: cleared the ${what} after HEAD moved ${moved}`);
   }
 
   private async resolveWatch(): Promise<WatchFailure | ReviewStore> {
@@ -363,7 +390,7 @@ export class CritWorkspace implements vscode.Disposable {
     for (const subscription of this.watch?.subscriptions ?? []) subscription.dispose();
     this.watch?.store.dispose();
     this.watch = undefined;
-    this.base.setBase(this.detectedBase?.ref);
+    this.applyBase(undefined);
     this.allThreads.clear();
     this.comments.clear();
   }
