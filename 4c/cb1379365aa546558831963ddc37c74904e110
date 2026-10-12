@@ -1,0 +1,41 @@
+test/e2e/suite/story.test.ts
+  s_da001e66621298::t_99af6658030bf7 44-45,47-48,53
+test/e2e/suite/changes.test.ts
+  s_da001e66621298::t_99af6658030bf7 6,32,60-80
+  s_da001e66621298::t_43f4ea1556bf09 81
+src/workspace/critWorkspace.ts
+  s_da001e66621298::t_cb42e9c4a37cce 8-16,75,118-121,143-148,286,291-292,294,301,310-317,319-330,332,335,393
+README.md
+  s_da001e66621298::t_4cc89e70bcbe14 25-26,50-51,69-70
+  s_da001e66621298::t_a8358429380704 20
+test/unit/gitRepo.test.ts
+  s_da001e66621298::t_99af6658030bf7 3,26-30,35-39,49-53,55-59,67,85-111
+  s_da001e66621298::t_8c696d3b429653 112
+src/extension.ts
+  s_da001e66621298::t_cb42e9c4a37cce 61-66
+src/crit/gitRepo.ts
+  s_da001e66621298::t_7ed8f11160938a 23,27-28,31,34-36,38-40,42-43,51,61
+  s_da001e66621298::t_eabe250d5817fd 30,32-33,37,41
+  s_da001e66621298::t_9523fafdc748df 29
+package.json
+  s_da001e66621298::t_cb42e9c4a37cce 229-230,235-242,246
+  s_da001e66621298::t_99af6658030bf7 231-234
+src/workspace/storySession.ts
+  s_da001e66621298::t_eabe250d5817fd 169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "4ccb1379365aa546558831963ddc37c74904e110",
+  "prompts": {},
+  "sessions": {
+    "s_da001e66621298": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3502d994-15b2-46ae-8286-8aed8fb0df1d",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <sol@titles.xyz>"
+    }
+  }
+}
