@@ -8,9 +8,11 @@ import { shellQuote } from "../crit/shell";
 const PASTE_START = "\x1b[200~";
 const PASTE_END = "\x1b[201~";
 
+const NO_BROWSER_PLAN_REVIEW = { CRIT_PLAN_REVIEW: "off" };
+
 /** Opens a fresh integrated terminal in `folder`, shows it, and runs `line`. */
 function openTerminal(name: string, folder: vscode.WorkspaceFolder, line: string): vscode.Terminal {
-  const terminal = vscode.window.createTerminal({ name, cwd: folder.uri });
+  const terminal = vscode.window.createTerminal({ name, cwd: folder.uri, env: NO_BROWSER_PLAN_REVIEW });
   terminal.show(true);
   terminal.sendText(line, true);
   return terminal;

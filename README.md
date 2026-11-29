@@ -43,7 +43,8 @@ does the same after you dismiss the offer.
 - **Address comments with agent** (status bar menu) sends every open comment; **Ask
   Agent** on a thread sends just that one.
 - The first hand-off starts the agent in a "crit agent" terminal; later ones go to that
-  same session.
+  same session. That terminal sets `CRIT_PLAN_REVIEW=off`, so a plan the agent writes
+  there does not open crit's plan review in the browser.
 - The agent changes the code and answers through `crit comment`, so its replies appear
   in the threads. You resolve them, reply where more is needed, and hand off again.
 - A later hand-off to the same session sends only what changed: new comments, comments

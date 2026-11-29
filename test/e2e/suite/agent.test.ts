@@ -42,6 +42,8 @@ suite("Step 9: address comments with an agent", () => {
     const written = fs.readdirSync(promptDir).map((f) => fs.readFileSync(path.join(promptDir, f), "utf8"));
     assert.ok(written.includes(outcome.prompt ?? ""), "the prompt reaches the agent through a file, not the terminal");
     const first = agentTerminals()[0];
+    const options = first?.creationOptions as vscode.TerminalOptions | undefined;
+    assert.equal(options?.env?.CRIT_PLAN_REVIEW, "off", "the plan hook of crit stays out of the browser");
     const second = await api().addressComments();
     assert.equal(second.kind, "ok", JSON.stringify(second));
     if (second.kind !== "ok") return;
