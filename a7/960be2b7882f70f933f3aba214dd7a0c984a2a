@@ -1,0 +1,60 @@
+package.json
+  s_da001e66621298::t_d07d25c58b6fca 218-227,554-563
+src/editor/changes/changesTree.ts
+  s_da001e66621298::t_d07d25c58b6fca 33-37
+test/e2e/suite/changes.test.ts
+  s_da001e66621298::t_2018e19054642b 41-63
+src/api.ts
+  s_c74460fd741067::t_19467ce1a8139a 32
+  s_da001e66621298::t_d07d25c58b6fca 2,62
+src/commands/diff.ts
+  s_c74460fd741067::t_4e63dc89943841 7-9,68-69,73-78
+  s_da001e66621298::t_d07d25c58b6fca 2-4,6,11,20-24,49-54,59-67,70-72,79-86,93-98,104,115-116
+  s_c74460fd741067::t_19467ce1a8139a 27
+  s_da001e66621298::t_2018e19054642b 5,31-34,55-58,87-92
+  s_c74460fd741067::t_b74c2dcfb8b762 10
+src/workspace/critWorkspace.ts
+  s_c74460fd741067::t_b74c2dcfb8b762 29
+test/unit/storyWalk.test.ts
+  s_c74460fd741067::t_4e63dc89943841 10,58-65,104-113
+test/unit/changesTreeModel.test.ts
+  s_c74460fd741067::t_4e63dc89943841 2,4-11,63-108
+  s_c74460fd741067::t_839b6244565e79 109
+src/workspace/storySession.ts
+  s_c74460fd741067::t_4e63dc89943841 18,22,56,74,95-96,107,110,116,145,152
+src/commands/index.ts
+  s_da001e66621298::t_d07d25c58b6fca 9
+src/editor/changes/changesTreeModel.ts
+  s_c74460fd741067::t_4e63dc89943841 3,35-73
+  s_c74460fd741067::t_19467ce1a8139a 16-23,27
+  s_c74460fd741067::t_918bd2e992e9c9 24
+src/editor/walk.ts
+  s_c74460fd741067::t_b74c2dcfb8b762 1-2,46
+  s_c74460fd741067::t_4e63dc89943841 3-45
+src/editor/story/storyWalk.ts
+  s_c74460fd741067::t_4e63dc89943841 3,34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "a7960be2b7882f70f933f3aba214dd7a0c984a2a",
+  "prompts": {},
+  "sessions": {
+    "s_c74460fd741067": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d2c0f95-c9ec-4b1b-a9dd-8205074cb46a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    },
+    "s_da001e66621298": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3502d994-15b2-46ae-8286-8aed8fb0df1d",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
