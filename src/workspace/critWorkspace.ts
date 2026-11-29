@@ -7,10 +7,13 @@ import { background } from "../crit/background";
 import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
 import {
   chooseDiffBase,
+  createInitialCommit,
   type DetectedBase,
   detectBase,
+  hasNoCommits,
   headLogPath,
   headSha,
+  type InitialCommitOutcome,
   parseReviewScope,
   type ReviewScope,
 } from "../crit/gitRepo";
@@ -153,6 +156,22 @@ export class CritWorkspace implements vscode.Disposable {
     await this.refreshDetectedBase();
     if (this.disposed) return;
     this.applyBase(this.watch?.store.review?.baseRef);
+  }
+
+  hasNoCommits(): Promise<boolean> {
+    return hasNoCommits(nodeExec, gitPath(), this.folder.uri.fsPath);
+  }
+
+  async createInitialCommit(): Promise<InitialCommitOutcome> {
+    const outcome = await createInitialCommit(nodeExec, gitPath(), this.folder.uri.fsPath);
+    if (outcome.kind !== "ok" || this.disposed) return outcome;
+    this.log(`crit: created the empty initial commit ${outcome.sha.slice(0, 7)} in ${this.folder.name}`);
+    this.lastHead = outcome.sha;
+    this.headWatch?.dispose();
+    await this.watchHead();
+    await this.ensureWatch();
+    await this.refreshBase();
+    return outcome;
   }
 
   originalUri(uri: vscode.Uri): vscode.Uri | undefined {

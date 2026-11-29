@@ -76,12 +76,14 @@ export function parseReview(text: string): ParseResult<ReviewFile> {
         }
       }
     }
+
+    const baseRef = optionalString(raw, "base_ref");
     const review: ReviewFile = {
       branch: optionalString(raw, "branch") ?? "",
       reviewRound: optionalNumber(raw, "review_round") ?? 0,
       comments,
       fileStatus,
-      ...defined("baseRef", optionalString(raw, "base_ref")),
+      ...defined("baseRef", baseRef === "" ? undefined : baseRef),
       ...defined("updatedAt", optionalString(raw, "updated_at")),
       ...defined("story", raw.story),
     };

@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { background } from "../crit/background";
 import { isFailed, isMissingBinary, type Outcome } from "../crit/cli";
+import type { InitialCommitOutcome } from "../crit/gitRepo";
 import type { MementoLike } from "../editor/story/storyMemento";
 import { CritWorkspace } from "./critWorkspace";
 
@@ -99,11 +100,13 @@ export class WorkspaceRegistry implements vscode.Disposable {
       ws = new CritWorkspace(folder, this.output, this.controller, this.memento, (chapterId) =>
         this.chapterLink(folder.uri, chapterId),
       );
-      this.workspaces.set(key, ws);
-      this.created.fire(ws);
+      const created = ws;
+      this.workspaces.set(key, created);
+      this.created.fire(created);
       background(
-        ws.ensureWatch().then((result) => {
+        created.ensureWatch().then(async (result) => {
           if ("kind" in result) this.noteMissingBinary(result);
+          if (await created.hasNoCommits()) await offerInitialCommit(created);
         }),
         (text) => this.output.appendLine(text),
         `crit: watching ${folder.name} failed`,
@@ -118,6 +121,31 @@ function targetFolder(uri?: vscode.Uri): vscode.WorkspaceFolder | undefined {
   const fromEditor = active ? vscode.workspace.getWorkspaceFolder(active) : undefined;
   const folder = fromEditor ?? vscode.workspace.workspaceFolders?.[0];
   return folder && folder.uri.scheme === "file" ? folder : undefined;
+}
+
+/** Makes the empty initial commit and tells the user what happened. */
+export async function createInitialCommit(ws: CritWorkspace): Promise<InitialCommitOutcome> {
+  const outcome = await ws.createInitialCommit();
+  if (outcome.kind === "ok") {
+    void vscode.window.showInformationMessage(
+      `Critter: created the empty initial commit ${outcome.sha.slice(0, 7)} in "${ws.folder.name}". Your files stay uncommitted and now show as changes.`,
+    );
+  } else if (outcome.kind === "has-commits") {
+    void vscode.window.showInformationMessage(`Critter: "${ws.folder.name}" already has commits.`);
+  } else {
+    void vscode.window.showErrorMessage(`Critter: cannot create the initial commit: ${outcome.message}`);
+  }
+  return outcome;
+}
+
+async function offerInitialCommit(ws: CritWorkspace): Promise<void> {
+  const create = "Create Empty Commit";
+  const choice = await vscode.window.showInformationMessage(
+    `Critter: "${ws.folder.name}" has no commits, so Critter has no base to show changes against. Create an empty initial commit? Your files stay uncommitted.`,
+    create,
+    "Not Now",
+  );
+  if (choice === create) await createInitialCommit(ws);
 }
 
 async function notifyMissingBinary(critPath: string): Promise<void> {

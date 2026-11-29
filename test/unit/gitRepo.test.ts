@@ -1,6 +1,14 @@
 import * as assert from "node:assert/strict";
+import * as os from "node:os";
 import type { Exec } from "../../src/crit/cli";
-import { chooseDiffBase, detectBase, diffHunks, parseReviewScope } from "../../src/crit/gitRepo";
+import {
+  chooseDiffBase,
+  createInitialCommit,
+  detectBase,
+  diffHunks,
+  hasNoCommits,
+  parseReviewScope,
+} from "../../src/crit/gitRepo";
 
 /** Fake git: maps a joined argument string to stdout, anything else fails. */
 function fakeGit(answers: Record<string, string>): Exec {
@@ -80,6 +88,42 @@ suite("detectBase", () => {
     assert.equal(calls.length, 0);
     await detectBase({ exec, gitPath: "git", cwd: "/r", preferredBranch: "--output=/tmp/x" });
     assert.ok(!calls.some((c) => c.includes("--output")), calls.join(" | "));
+  });
+});
+
+suite("createInitialCommit", () => {
+  const INSIDE = "rev-parse --is-inside-work-tree";
+  const EMPTY_TREE = `hash-object -w -t tree ${os.devNull}`;
+  const COMMIT_TREE = "commit-tree t1 -m Initial commit";
+  const UPDATE_REF = "update-ref -m commit (initial): Initial commit HEAD c1 ";
+
+  test("only a work tree without a HEAD commit has no commits", async () => {
+    assert.equal(await hasNoCommits(fakeGit({ [INSIDE]: "true" }), "git", "/r"), true);
+    assert.equal(await hasNoCommits(fakeGit({ [INSIDE]: "true", [HEAD]: "h1" }), "git", "/r"), false);
+    assert.equal(await hasNoCommits(fakeGit({}), "git", "/r"), false);
+  });
+
+  test("commits the empty tree and points HEAD at it, only when HEAD has no commit", async () => {
+    const exec = fakeGit({ [INSIDE]: "true", [EMPTY_TREE]: "t1", [COMMIT_TREE]: "c1", [UPDATE_REF]: "" });
+    assert.deepEqual(await createInitialCommit(exec, "git", "/r"), { kind: "ok", sha: "c1" });
+  });
+
+  test("leaves a repository with commits alone", async () => {
+    const calls: string[] = [];
+    const answers = fakeGit({ [INSIDE]: "true", [HEAD]: "h1" });
+    const exec: Exec = (file, args, options) => {
+      calls.push(args.join(" "));
+      return answers(file, args, options);
+    };
+    assert.deepEqual(await createInitialCommit(exec, "git", "/r"), { kind: "has-commits" });
+    assert.ok(!calls.some((c) => c.startsWith("commit-tree") || c.startsWith("update-ref")), calls.join(" | "));
+  });
+
+  test("a git failure comes back as a message", async () => {
+    const noTree = await createInitialCommit(fakeGit({ [INSIDE]: "true" }), "git", "/r");
+    assert.deepEqual(noTree, { kind: "failed", message: "git hash-object failed: fatal" });
+    const noCommit = await createInitialCommit(fakeGit({ [INSIDE]: "true", [EMPTY_TREE]: "t1" }), "git", "/r");
+    assert.deepEqual(noCommit, { kind: "failed", message: "git commit-tree failed: fatal" });
   });
 });
 

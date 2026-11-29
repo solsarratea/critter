@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
-import type { Exec } from "./cli";
+import type { Exec, Failed } from "./cli";
 import { isSafeRef } from "./gitBase";
 import { type Hunk, parseUnifiedDiff, untrackedHunk } from "./hunkIndex";
 
@@ -70,6 +71,44 @@ export async function headSha(exec: Exec, gitPath: string, cwd: string): Promise
 export async function headLogPath(exec: Exec, gitPath: string, cwd: string): Promise<string | undefined> {
   const relative = await git(exec, gitPath, cwd, ["rev-parse", "--git-path", "logs/HEAD"]);
   return relative === undefined || relative === "" ? undefined : path.resolve(cwd, relative);
+}
+
+/** True for a git work tree whose HEAD points at no commit yet (a new `git init`). */
+export async function hasNoCommits(exec: Exec, gitPath: string, cwd: string): Promise<boolean> {
+  if ((await git(exec, gitPath, cwd, ["rev-parse", "--is-inside-work-tree"])) !== "true") return false;
+  return (await headSha(exec, gitPath, cwd)) === undefined;
+}
+
+export type InitialCommitOutcome =
+  | { readonly kind: "ok"; readonly sha: string }
+  | { readonly kind: "has-commits" }
+  | Failed;
+
+/** Gives a repository with no commits an empty first commit. Plumbing, not `git commit`:
+ *  the index and the working tree stay as they are, so staged files stay staged. */
+export async function createInitialCommit(exec: Exec, gitPath: string, cwd: string): Promise<InitialCommitOutcome> {
+  if (!(await hasNoCommits(exec, gitPath, cwd))) return { kind: "has-commits" };
+  const message = "Initial commit";
+  try {
+    const emptyTree = await exec(gitPath, ["hash-object", "-w", "-t", "tree", os.devNull], { cwd, timeoutMs: 10_000 });
+    const tree = emptyTree.stdout.trim();
+    if (emptyTree.code !== 0 || tree === "") return failedGit("hash-object", emptyTree.stderr);
+    const commit = await exec(gitPath, ["commit-tree", tree, "-m", message], { cwd, timeoutMs: 10_000 });
+    const sha = commit.stdout.trim();
+    if (commit.code !== 0 || sha === "") return failedGit("commit-tree", commit.stderr);
+    // the empty old value makes git refuse when HEAD got a commit in the meantime
+    const moved = await exec(gitPath, ["update-ref", "-m", `commit (initial): ${message}`, "HEAD", sha, ""], {
+      cwd,
+      timeoutMs: 10_000,
+    });
+    return moved.code === 0 ? { kind: "ok", sha } : failedGit("update-ref", moved.stderr);
+  } catch (error: unknown) {
+    return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function failedGit(step: string, stderr: string): Failed {
+  return { kind: "failed", message: `git ${step} failed: ${stderr.trim() || "no output"}` };
 }
 
 async function defaultBranch(exec: Exec, gitPath: string, cwd: string): Promise<string | undefined> {

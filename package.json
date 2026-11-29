@@ -55,6 +55,11 @@
         "category": "Critter"
       },
       {
+        "command": "crit.createInitialCommit",
+        "title": "Create Empty Initial Commit",
+        "category": "Critter"
+      },
+      {
         "command": "crit.loadComments",
         "title": "Load Comments",
         "category": "Critter"

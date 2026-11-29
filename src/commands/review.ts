@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { describeFailure, runStatus, type StatusOutcome } from "../crit/cli";
-import { INSTALL_URL } from "../workspace/registry";
+import { createInitialCommit, INSTALL_URL } from "../workspace/registry";
 import type { CommandDeps } from "./deps";
 
 /** The review as a whole: status, dump, the status bar menu. */
@@ -35,6 +35,7 @@ export function reviewCommands({ registry, output }: CommandDeps): { disposables
         return outcome;
       }),
       registry.registerWorkspaceCommand("crit.dumpReview", (ws) => ws.dumpReview()),
+      registry.registerWorkspaceCommand("crit.createInitialCommit", createInitialCommit),
     ],
   };
 }

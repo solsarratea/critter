@@ -24,6 +24,11 @@ Three ways to read what changed against the review base:
   agent write one when there is none; **Critter: Update Story** rewrites it when the view
   says it is out of date. The notes follow the Story view: collapse or hide the view and
   they go.
+
+In a repository with no commits, Critter offers to create an empty initial commit as
+the diff base. Your files stay uncommitted. **Critter: Create Empty Initial Commit**
+does the same after you dismiss the offer.
+
 ### 2. Comment while you review
 
 - Hover a line, click "+" in the gutter and **Add Comment**. Each comment is a thread on

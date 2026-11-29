@@ -30,6 +30,12 @@ suite("parseReview", () => {
     );
   });
 
+  test("an empty base_ref reads as absent, so the story falls back to HEAD", () => {
+    const result = parseReview(JSON.stringify({ branch: "main", base_ref: "", files: {} }));
+    assert.ok(result.ok, result.ok ? "" : result.reason);
+    assert.equal(result.value.baseRef, undefined);
+  });
+
   test("a missing resolved flag reads as unresolved; only true resolves", () => {
     const result = parseReview(fixtureText("review.json"));
     assert.ok(result.ok);
