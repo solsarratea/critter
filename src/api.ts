@@ -1,5 +1,5 @@
 import type * as vscode from "vscode";
-import type { Actions, OpenDiffOutcome, OpenStoryOutcome } from "./commands";
+import type { Actions, OpenDiffOutcome, OpenStoryOutcome, WalkChangesOutcome } from "./commands";
 import type { ThreadSummary } from "./editor/comments/commentRenderer";
 import type { EditorUI } from "./editor/editorUi";
 import type { ResolvedStory } from "./editor/story/resolvedStory";
@@ -29,6 +29,7 @@ export interface CritApi {
   treeSnapshot(): readonly string[];
   changesSnapshot(): readonly string[];
   refreshChanges(): Promise<void>;
+  walkChanges(direction: WalkDirection): Promise<WalkChangesOutcome | ContextFailure>;
   resolvedStory(): ResolvedStory | undefined;
   storySnapshot(): readonly string[];
   walkStory(direction: WalkDirection): Promise<WalkOutcome | ContextFailure>;
@@ -58,6 +59,7 @@ export function createApi(registry: WorkspaceRegistry, ui: EditorUI, actions: Ac
     refreshChanges: async () => {
       await workspace()?.refreshChanges();
     },
+    walkChanges: actions.walkChanges,
     resolvedStory: () => workspace()?.story.resolved,
     storySnapshot: () => ui.storyTree.snapshot(),
     walkStory: actions.walkStory,

@@ -38,6 +38,29 @@ suite("Step 23: changes view", () => {
     assert.equal(entry(), "changes.txt (modified · 1 hunk)");
   });
 
+  test("next and previous change step through the hunks of the open file", async () => {
+    const file = path.join(workspace(), "changes.txt");
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("line 15\n", "LINE 15\n"));
+    await api().refreshChanges();
+    await waitFor(() => entry() === "changes.txt (modified · 2 hunks)", 5000, "two hunks");
+    const document = await vscode.workspace.openTextDocument(file);
+    await vscode.window.showTextDocument(document, { selection: new vscode.Range(0, 0, 0, 0) });
+
+    const first = await api().walkChanges(1);
+    assert.equal(first.kind, "ok", JSON.stringify(first));
+    if (first.kind !== "ok") return;
+    assert.equal(first.breadcrumb.startsWith("changes.txt · hunk 1/2"), true, first.breadcrumb);
+    assert.equal(vscode.window.activeTextEditor?.selection.start.line, 1);
+
+    const second = await api().walkChanges(1);
+    assert.equal(second.kind, "ok", JSON.stringify(second));
+    assert.equal(vscode.window.activeTextEditor?.selection.start.line, 14);
+
+    const back = await api().walkChanges(-1);
+    assert.equal(back.kind, "ok", JSON.stringify(back));
+    assert.equal(vscode.window.activeTextEditor?.selection.start.line, 1);
+  });
+
   test("a save refreshes the list", async () => {
     const uri = vscode.Uri.file(path.join(workspace(), "changes.txt"));
     const document = await vscode.workspace.openTextDocument(uri);

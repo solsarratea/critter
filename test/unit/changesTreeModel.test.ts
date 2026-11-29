@@ -1,7 +1,14 @@
 import * as assert from "node:assert/strict";
-import { parseUnifiedDiff, untrackedHunk } from "../../src/crit/hunkIndex";
+import { type Hunk, parseUnifiedDiff, untrackedHunk } from "../../src/crit/hunkIndex";
 import { parseReview } from "../../src/crit/reviewFile";
-import { changesTreeModel, describeChange } from "../../src/editor/changes/changesTreeModel";
+import {
+  type Cursor,
+  changeBreadcrumb,
+  changesTreeModel,
+  changesWalk,
+  describeChange,
+  sideOfCursor,
+} from "../../src/editor/changes/changesTreeModel";
 
 const DIFF = `diff --git a/src/b.ts b/src/b.ts
 --- a/src/b.ts
@@ -51,5 +58,52 @@ suite("changesTreeModel", () => {
 
   test("no hunks yields an empty model", () => {
     assert.deepEqual(changesTreeModel(undefined, undefined), []);
+  });
+});
+
+suite("changesWalk", () => {
+  const hunk = (path: string, newStart: number, newLength = 2, status: Hunk["status"] = "modified"): Hunk => ({
+    path,
+    oldStart: newStart,
+    oldLength: newLength,
+    newStart,
+    newLength,
+    status,
+  });
+  const walk = changesWalk([hunk("b.ts", 30), hunk("a.ts", 10), hunk("b.ts", 5), hunk("gone.ts", 1, 3, "deleted")]);
+  const from = (cursor: Cursor, direction: 1 | -1): number =>
+    walk.stepFrom((stop) => sideOfCursor(stop.hunk, cursor), direction);
+
+  test("the order is by path then by line, deleted files left out", () => {
+    assert.deepEqual(
+      walk.stops.map((s) => [s.hunk.path, s.hunk.newStart, s.fileIndex, s.fileCount, s.hunkIndex, s.hunkCount]),
+      [
+        ["a.ts", 10, 0, 2, 0, 1],
+        ["b.ts", 5, 1, 2, 0, 2],
+        ["b.ts", 30, 1, 2, 1, 2],
+      ],
+    );
+    assert.deepEqual(changesWalk(undefined).stops, []);
+  });
+
+  test("a cursor between hunks steps to the next or the previous one, across files", () => {
+    assert.equal(from({ path: "a.ts", line: 12 }, 1), 1, "next file");
+    assert.equal(from({ path: "b.ts", line: 20 }, 1), 2);
+    assert.equal(from({ path: "b.ts", line: 20 }, -1), 1);
+    assert.equal(from({ path: "b.ts", line: 3 }, -1), 0, "previous file");
+    assert.equal(from({ path: "zzz.ts", line: 1 }, 1), -1, "past the end");
+    assert.equal(from({ path: "a.ts", line: 1 }, -1), -1, "before the start");
+  });
+
+  test("a cursor inside a hunk steps to its neighbour, not to the hunk itself", () => {
+    assert.equal(from({ path: "b.ts", line: 6 }, 1), 2);
+    assert.equal(from({ path: "b.ts", line: 6 }, -1), 0);
+    assert.equal(from({ path: "b.ts", line: 31 }, 1), -1);
+  });
+
+  test("the breadcrumb names the file and both positions", () => {
+    const stop = walk.stops[2];
+    assert.ok(stop);
+    assert.equal(changeBreadcrumb(stop), "b.ts · hunk 2/2 · file 2/2");
   });
 });

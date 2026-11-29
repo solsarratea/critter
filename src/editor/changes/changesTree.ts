@@ -30,6 +30,11 @@ export class ChangesTree extends TreeSurface<ChangedFile> {
     this.render(undefined, "");
   }
 
+  revealFile(path: string): Promise<void> {
+    const file = this.files.find((f) => f.path === path);
+    return file === undefined ? Promise.resolve() : this.revealElement(file, false);
+  }
+
   snapshot(): readonly string[] {
     return this.files.map((f) => `${f.path} (${describeChange(f)})`);
   }

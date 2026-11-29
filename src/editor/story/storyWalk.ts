@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { isRecord } from "../../crit/record";
+import { Walk } from "../walk";
 import { isPlaced, type PlacedHunk, type ResolvedStory } from "./resolvedStory";
 import { type MementoLike, StoryMemento } from "./storyMemento";
-
-export type WalkDirection = 1 | -1;
 
 export interface WalkStop {
   readonly chapterId: string;
@@ -32,26 +31,8 @@ export function walkOrder(resolved: ResolvedStory): readonly WalkStop[] {
   return stops;
 }
 
-export function step(order: readonly WalkStop[], current: number, direction: WalkDirection): number {
-  if (order.length === 0) return -1;
-  if (current < 0) return direction === 1 ? 0 : order.length - 1;
-  return Math.min(order.length - 1, Math.max(0, current + direction));
-}
-
-export function chapterStep(order: readonly WalkStop[], current: number, direction: WalkDirection): number {
-  if (order.length === 0) return -1;
-  if (current < 0) return direction === 1 ? 0 : firstOfChapter(order, order.length - 1);
-  const chapter = order[current]?.chapterIndex;
-  const target = order.findIndex((stop) =>
-    direction === 1 ? stop.chapterIndex === (chapter ?? -1) + 1 : stop.chapterIndex === (chapter ?? 0) - 1,
-  );
-  if (target >= 0) return target;
-  return direction === -1 ? firstOfChapter(order, current) : -1;
-}
-
-function firstOfChapter(order: readonly WalkStop[], index: number): number {
-  const chapter = order[index]?.chapterIndex;
-  return order.findIndex((stop) => stop.chapterIndex === chapter);
+export function storyWalk(resolved: ResolvedStory | undefined): Walk<WalkStop> {
+  return new Walk(resolved === undefined ? [] : walkOrder(resolved), (stop) => stop.chapterIndex);
 }
 
 export interface HunkKey {

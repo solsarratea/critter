@@ -11,17 +11,15 @@ import type { MementoLike } from "../editor/story/storyMemento";
 import { describeFreshness, StoryOrigin } from "../editor/story/storyOrigin";
 import {
   breadcrumb,
-  chapterStep,
   type HunkKey,
   indexOfHunk,
   ReadMarks,
-  step,
   storyFingerprint,
-  type WalkDirection,
+  storyWalk,
   WalkPosition,
   type WalkStop,
-  walkOrder,
 } from "../editor/story/storyWalk";
+import type { Walk, WalkDirection } from "../editor/walk";
 
 export type WalkOutcome =
   | { readonly kind: "ok"; readonly stop: WalkStop; readonly breadcrumb: string; readonly chapterRead: boolean }
@@ -55,7 +53,7 @@ export class StorySession implements vscode.Disposable {
   private readonly emitter = new vscode.EventEmitter<ResolvedStory | undefined>();
   readonly onDidChange = this.emitter.event;
   private current: ResolvedStory | undefined;
-  private order: readonly WalkStop[] = [];
+  private steps: Walk<WalkStop> = storyWalk(undefined);
   private key = "";
   private walkIndex = -1;
   private marks: ReadMarks | undefined;
@@ -73,7 +71,7 @@ export class StorySession implements vscode.Disposable {
   }
 
   currentStop(): WalkStop | undefined {
-    return this.walkIndex < 0 ? undefined : this.order[this.walkIndex];
+    return this.walkIndex < 0 ? undefined : this.steps.stops[this.walkIndex];
   }
 
   readChapters(): ReadonlySet<string> {
@@ -94,10 +92,8 @@ export class StorySession implements vscode.Disposable {
   async walk(direction: WalkDirection, by: WalkBy = "hunk"): Promise<WalkOutcome> {
     if (this.current === undefined) return { kind: "no-story" };
     const next =
-      by === "chapter"
-        ? chapterStep(this.order, this.walkIndex, direction)
-        : step(this.order, this.walkIndex, direction);
-    if (next === this.walkIndex || next < 0) return { kind: "end" };
+      by === "chapter" ? this.steps.groupStep(this.walkIndex, direction) : this.steps.step(this.walkIndex, direction);
+    if (next < 0) return { kind: "end" };
     return this.moveTo(next);
   }
 
@@ -108,16 +104,16 @@ export class StorySession implements vscode.Disposable {
 
   /** Makes `from` the current stop without counting it as read. */
   async locate(from: HunkKey): Promise<void> {
-    const index = indexOfHunk(this.order, from);
+    const index = indexOfHunk(this.steps.stops, from);
     if (index < 0 || index === this.walkIndex) return;
     this.walkIndex = index;
-    await this.position?.set(this.order[index]);
+    await this.position?.set(this.steps.stops[index]);
     this.emitter.fire(this.current);
   }
 
   private async moveTo(index: number): Promise<WalkOutcome> {
     this.walkIndex = index;
-    const stop = this.order[index];
+    const stop = this.steps.stops[index];
     if (stop === undefined || this.current === undefined) return { kind: "end" };
     await this.position?.set(stop);
     if (stop.hunkIndex === stop.hunkCount - 1 && this.marks !== undefined && !this.marks.has(stop.chapterId)) {
@@ -146,14 +142,14 @@ export class StorySession implements vscode.Disposable {
     const current = outcome?.kind === "ok" ? await this.withFreshness(outcome, reviewFile) : undefined;
     if (key !== this.key) return;
     this.current = current;
-    this.order = this.current === undefined ? [] : walkOrder(this.current);
+    this.steps = storyWalk(this.current);
     const keyed = this.current !== undefined && reviewFile !== undefined;
     const fingerprint = this.current === undefined ? "" : storyFingerprint(this.current);
     this.marks = keyed && reviewFile !== undefined ? new ReadMarks(this.memento, reviewFile, fingerprint) : undefined;
     this.position =
       keyed && reviewFile !== undefined ? new WalkPosition(this.memento, reviewFile, fingerprint) : undefined;
     const stored = this.position?.get();
-    this.walkIndex = stored === undefined ? -1 : indexOfHunk(this.order, stored);
+    this.walkIndex = stored === undefined ? -1 : indexOfHunk(this.steps.stops, stored);
     if (outcome?.kind === "failed") this.log(`crit story: ${outcome.message}`);
     this.emitter.fire(this.current);
   }

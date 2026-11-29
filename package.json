@@ -215,6 +215,16 @@
         "title": "Refresh Changes",
         "category": "Critter",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "crit.changes.nextHunk",
+        "title": "Next Change",
+        "category": "Critter"
+      },
+      {
+        "command": "crit.changes.prevHunk",
+        "title": "Previous Change",
+        "category": "Critter"
       }
     ],
     "configuration": {
@@ -541,6 +551,16 @@
         "key": "ctrl+alt+shift+[",
         "mac": "ctrl+alt+shift+[",
         "when": "crit.hasStory"
+      },
+      {
+        "command": "crit.changes.nextHunk",
+        "key": "ctrl+alt+down",
+        "mac": "ctrl+alt+down"
+      },
+      {
+        "command": "crit.changes.prevHunk",
+        "key": "ctrl+alt+up",
+        "mac": "ctrl+alt+up"
       }
     ]
   },

@@ -26,7 +26,7 @@ import { breadcrumb, storyFingerprint } from "../editor/story/storyWalk";
 import { CommentWriter, type Loaded } from "./commentWriter";
 import { StorySession, type StoryView } from "./storySession";
 
-export type { WalkDirection } from "../editor/story/storyWalk";
+export type { WalkDirection } from "../editor/walk";
 export type { AddCommentOutcome, CommentChangeOutcome, ReplyOutcome } from "./commentWriter";
 export type { WalkBy, WalkOutcome } from "./storySession";
 

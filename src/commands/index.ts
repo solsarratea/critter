@@ -6,7 +6,7 @@ import { reviewCommands } from "./review";
 import { type StoryActions, storyCommands } from "./story";
 
 export type { CommandDeps } from "./deps";
-export type { OpenDiffOutcome } from "./diff";
+export type { OpenDiffOutcome, WalkChangesOutcome } from "./diff";
 export type { OpenStoryOutcome } from "./story";
 
 export type Actions = DiffActions & CommentActions & StoryActions;

@@ -4,11 +4,10 @@ import type { ResolvedStory } from "../../src/editor/story/resolvedStory";
 import type { MementoLike } from "../../src/editor/story/storyMemento";
 import {
   breadcrumb,
-  chapterStep,
   indexOfHunk,
   ReadMarks,
-  step,
   storyFingerprint,
+  storyWalk,
   WalkPosition,
   walkOrder,
 } from "../../src/editor/story/storyWalk";
@@ -56,13 +55,14 @@ suite("walkOrder and step", () => {
   });
 
   test("steps forward and back without wrapping", () => {
-    const order = walkOrder(resolved());
-    assert.equal(step(order, -1, 1), 0);
-    assert.equal(step(order, 0, 1), 1);
-    assert.equal(step(order, 2, 1), 2, "stays at the end");
-    assert.equal(step(order, 0, -1), 0, "stays at the start");
-    assert.equal(step(order, -1, -1), 2, "previous from nowhere goes to the last stop");
-    assert.equal(step([], -1, 1), -1);
+    const walk = storyWalk(resolved());
+    assert.equal(walk.step(-1, 1), 0);
+    assert.equal(walk.step(0, 1), 1);
+    assert.equal(walk.step(2, 1), -1, "no stop after the last");
+    assert.equal(walk.step(0, -1), -1, "no stop before the first");
+    assert.equal(walk.step(-1, -1), 2, "previous from nowhere goes to the last stop");
+    assert.equal(storyWalk(undefined).step(-1, 1), -1);
+    assert.equal(storyWalk(undefined).step(-1, -1), -1);
   });
 });
 
@@ -101,14 +101,16 @@ suite("ReadMarks", () => {
 
 suite("chapterStep and indexOfHunk", () => {
   test("steps to the first hunk of the next or previous chapter", () => {
-    const order = walkOrder(resolved());
-    assert.equal(chapterStep(order, -1, 1), 0);
-    assert.equal(chapterStep(order, 0, 1), 2);
-    assert.equal(chapterStep(order, 1, 1), 2);
-    assert.equal(chapterStep(order, 2, 1), -1, "no chapter after the last");
-    assert.equal(chapterStep(order, 2, -1), 0);
-    assert.equal(chapterStep(order, 1, -1), 0, "back from the second hunk goes to the chapter start");
-    assert.equal(chapterStep(order, -1, -1), 2, "from nowhere, backwards lands on the last chapter's start");
+    const walk = storyWalk(resolved());
+    assert.equal(walk.groupStep(-1, 1), 0);
+    assert.equal(walk.groupStep(0, 1), 2);
+    assert.equal(walk.groupStep(1, 1), 2);
+    assert.equal(walk.groupStep(2, 1), -1, "no chapter after the last");
+    assert.equal(walk.groupStep(2, -1), 0);
+    assert.equal(walk.groupStep(1, -1), 0, "back from the second hunk goes to the chapter start");
+    assert.equal(walk.groupStep(0, -1), -1, "no chapter before the first");
+    assert.equal(walk.groupStep(-1, -1), 2, "from nowhere, backwards lands on the last chapter's start");
+    assert.equal(storyWalk(undefined).groupStep(-1, -1), -1);
   });
 
   test("finds a hunk by chapter, file and old start", () => {
