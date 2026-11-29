@@ -1,0 +1,23 @@
+src/editor/terminal.ts
+  s_c74460fd741067::t_c90043a0b1d18e 11-12,15
+test/e2e/suite/agent.test.ts
+  s_c74460fd741067::t_c90043a0b1d18e 45-46
+README.md
+  s_c74460fd741067::t_c90043a0b1d18e 46-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "113ddf533813f76b023ba8db6d0a3fac2e5a6c4d",
+  "prompts": {},
+  "sessions": {
+    "s_c74460fd741067": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d2c0f95-c9ec-4b1b-a9dd-8205074cb46a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
