@@ -10,31 +10,46 @@ const PASTE_END = "\x1b[201~";
 
 const NO_BROWSER_PLAN_REVIEW = { CRIT_PLAN_REVIEW: "off" };
 
-/** Opens a fresh integrated terminal in `folder`, shows it, and runs `line`. */
-function openTerminal(name: string, folder: vscode.WorkspaceFolder, line: string): vscode.Terminal {
-  const terminal = vscode.window.createTerminal({ name, cwd: folder.uri, env: NO_BROWSER_PLAN_REVIEW });
-  terminal.show(true);
-  terminal.sendText(line, true);
-  return terminal;
+function openTerminal(name: string, folder: vscode.WorkspaceFolder): vscode.Terminal {
+  return vscode.window.createTerminal({ name, cwd: folder.uri, env: NO_BROWSER_PLAN_REVIEW });
 }
 
 /** One "crit agent" terminal per folder. It only ever receives a pointer to the prompt
  *  file, never review text, since it may be back at a shell. */
 export class AgentTerminals implements vscode.Disposable {
   private readonly byFolder = new Map<string, vscode.Terminal>();
+  private readonly agentEnded = new Set<vscode.Terminal>();
   private readonly subscription: vscode.Disposable;
 
   constructor() {
-    this.subscription = vscode.window.onDidCloseTerminal((closed) => {
-      for (const [key, terminal] of this.byFolder) {
-        if (terminal === closed) this.byFolder.delete(key);
-      }
-    });
+    this.subscription = vscode.Disposable.from(
+      vscode.window.onDidCloseTerminal((closed) => {
+        this.agentEnded.delete(closed);
+        for (const [key, terminal] of this.byFolder) {
+          if (terminal === closed) this.byFolder.delete(key);
+        }
+      }),
+      vscode.window.onDidStartTerminalShellExecution(({ terminal }) => this.agentEnded.delete(terminal)),
+      vscode.window.onDidEndTerminalShellExecution(({ terminal }) => {
+        if (this.owns(terminal)) this.agentEnded.add(terminal);
+      }),
+    );
   }
 
+  /** True while the agent runs in the folder's terminal. Without shell integration the
+   *  editor does not report the end of the agent, so an open terminal counts as live. */
   isLive(folder: vscode.WorkspaceFolder): boolean {
-    const live = this.byFolder.get(folder.uri.toString());
-    return live !== undefined && live.exitStatus === undefined;
+    const terminal = this.open(folder);
+    return terminal !== undefined && !this.agentEnded.has(terminal);
+  }
+
+  private open(folder: vscode.WorkspaceFolder): vscode.Terminal | undefined {
+    const terminal = this.byFolder.get(folder.uri.toString());
+    return terminal?.exitStatus === undefined ? terminal : undefined;
+  }
+
+  private owns(terminal: vscode.Terminal): boolean {
+    return [...this.byFolder.values()].includes(terminal);
   }
 
   run(folder: vscode.WorkspaceFolder, agentCommand: string, prompt: string): void {
@@ -48,19 +63,24 @@ export class AgentTerminals implements vscode.Disposable {
       return;
     }
     const key = folder.uri.toString();
-    const live = this.byFolder.get(key);
-    if (live !== undefined && live.exitStatus === undefined) {
-      live.show(true);
-      live.sendText(`${PASTE_START}${pointer}${PASTE_END}`, false);
-      live.sendText("\r", false);
+    const open = this.open(folder);
+    if (open !== undefined && this.isLive(folder)) {
+      open.show(true);
+      open.sendText(`${PASTE_START}${pointer}${PASTE_END}`, false);
+      open.sendText("\r", false);
       return;
     }
-    live?.dispose();
-    this.byFolder.set(key, openTerminal("crit agent", folder, `${agentCommand} ${shellQuote(pointer)}`));
+    if (open === undefined) this.byFolder.get(key)?.dispose();
+    const terminal = open ?? openTerminal("crit agent", folder);
+    this.byFolder.set(key, terminal);
+    this.agentEnded.delete(terminal);
+    terminal.show(true);
+    terminal.sendText(`${agentCommand} ${shellQuote(pointer)}`, true);
   }
 
   dispose(): void {
     this.subscription.dispose();
     this.byFolder.clear();
+    this.agentEnded.clear();
   }
 }

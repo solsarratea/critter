@@ -5,11 +5,13 @@ import * as vscode from "vscode";
 import { critOnPath, waitFor } from "../../helpers/main";
 import { agentTerminals, api, clearComments, config, crit, workspace } from "../helpers";
 
+const STAYS_OPEN = "sh -c cat";
+
 suite("Step 9: address comments with an agent", () => {
   suiteSetup(async function () {
     if (!critOnPath()) this.skip();
     fs.writeFileSync(path.join(workspace(), "agent.ts"), "var z = 0;\n");
-    await config().update("agentCommand", "echo", vscode.ConfigurationTarget.Global);
+    await config().update("agentCommand", STAYS_OPEN, vscode.ConfigurationTarget.Global);
     await config().update("agentName", "Test Agent", vscode.ConfigurationTarget.Global);
   });
   suiteTeardown(async () => {
@@ -34,7 +36,7 @@ suite("Step 9: address comments with an agent", () => {
     const outcome = await api().addressComments();
     assert.equal(outcome.kind, "ok", JSON.stringify(outcome));
     assert.equal(outcome.ids?.length, 2);
-    assert.equal(outcome.agentCommand, "echo");
+    assert.equal(outcome.agentCommand, STAYS_OPEN);
     assert.match(outcome.prompt ?? "", /agent\.ts:1\): Use const/);
     assert.match(outcome.prompt ?? "", /--author 'Test Agent'/);
     await waitFor(() => agentTerminals().length === 1, 3000, "agent terminal");
@@ -53,6 +55,37 @@ suite("Step 9: address comments with an agent", () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.equal(agentTerminals().length, 1, "a second run continues in the same terminal");
     assert.equal(agentTerminals()[0], first);
+  });
+
+  test("after the agent ended, the next hand-off starts a new agent at round 1 in the same terminal", async function () {
+    for (const terminal of agentTerminals()) terminal.dispose();
+    await waitFor(() => agentTerminals().length === 0, 3000, "no agent terminal");
+    await config().update("agentCommand", "echo", vscode.ConfigurationTarget.Global);
+    const ended = new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 10_000);
+      const subscription = vscode.window.onDidEndTerminalShellExecution(({ terminal }) => {
+        if (terminal.name !== "crit agent") return;
+        clearTimeout(timer);
+        subscription.dispose();
+        resolve(true);
+      });
+    });
+    try {
+      await crit("comment", "--author", "Reviewer", "agent.ts:1", "Use const");
+      await waitFor(() => api().threads().length === 1, 3000, "thread");
+      const first = await api().addressComments();
+      assert.equal(first.kind, "ok", JSON.stringify(first));
+      if (!(await ended)) this.skip();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const second = await api().addressComments();
+      assert.equal(second.kind, "ok", JSON.stringify(second));
+      if (second.kind !== "ok") return;
+      assert.equal(second.round, 1);
+      assert.match(second.prompt, /^Address the unresolved crit review comments/);
+      assert.equal(agentTerminals().length, 1, "the new agent starts in the terminal that is already open");
+    } finally {
+      await config().update("agentCommand", STAYS_OPEN, vscode.ConfigurationTarget.Global);
+    }
   });
 
   test("a single comment can be handed over by id", async () => {

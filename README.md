@@ -51,7 +51,8 @@ does the same after you dismiss the offer.
   where you replied again (your latest reply quoted), and comments the agent never
   answered. Comments the agent answered and you did not reply to are left out. When nothing
   is left to send, Critter says so instead of starting the agent again. Closing the
-  terminal starts over at round 1.
+  terminal starts over at round 1. So does an agent that ended: the next hand-off starts
+  a new agent in that terminal. This needs the shell integration of the editor.
 
 Critter does not start or finish crit review rounds; run `crit` in a terminal for
 that. Comments made there still show in the gutter.
@@ -63,7 +64,7 @@ Changes view empties and the comments and the story go, unless `crit.reviewScope
 
 ## Requirements
 
-- VSCodium 1.90 or newer
+- VSCodium 1.93 or newer
 - The `crit` binary on PATH, or its location in the `crit.path` setting
 - A trusted folder: in Restricted Mode Critter runs neither crit nor git
 
