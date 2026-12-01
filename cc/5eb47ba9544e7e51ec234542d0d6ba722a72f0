@@ -1,0 +1,29 @@
+package.json
+  s_c74460fd741067::t_e52e8eb12aec77 26,594
+src/editor/terminal.ts
+  s_c74460fd741067::t_509430a9962c2b 13-14,21,25-36,39-40,42-52,66-70,73-78,84
+README.md
+  s_c74460fd741067::t_97185e963a5b89 54-55
+  s_c74460fd741067::t_509430a9962c2b 67
+test/e2e/suite/agent.test.ts
+  s_c74460fd741067::t_97185e963a5b89 8-9,14,39,60-88
+  s_c74460fd741067::t_4345832d28de65 89-90
+pnpm-lock.yaml
+  s_c74460fd741067::t_86b2f156ff1012 21-22,659-660,1635
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "cc5eb47ba9544e7e51ec234542d0d6ba722a72f0",
+  "prompts": {},
+  "sessions": {
+    "s_c74460fd741067": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d2c0f95-c9ec-4b1b-a9dd-8205074cb46a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
