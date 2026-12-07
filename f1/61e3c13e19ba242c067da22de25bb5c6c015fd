@@ -1,0 +1,58 @@
+src/workspace/critWorkspace.ts
+  s_384ae3ebf0b5bc::t_561f6171be524e 92
+  s_384ae3ebf0b5bc::t_23708624d0a5b0 272-273,275-276
+  s_384ae3ebf0b5bc::t_e9fd04d5214933 125-131
+  s_384ae3ebf0b5bc::t_df19e5c783dd22 432,437,444,450,458-459,465-466,473,479-480
+  s_c74460fd741067::t_8c85b418c158f2 440,463-464,467-472
+  s_384ae3ebf0b5bc::t_4e27f550d0e93d 297
+  s_384ae3ebf0b5bc::t_2b477bf5c6d662 274
+  s_384ae3ebf0b5bc::t_3500b9b6c7bb08 19
+  s_c74460fd741067::t_0f136f5659ef42 434-436,439,442-443,445-449
+  s_384ae3ebf0b5bc::t_b7ad1580ec3840 431,433,438,441,451-457,460-462,474-478
+src/crit/gitRepo.ts
+  s_384ae3ebf0b5bc::t_1540faf0b44270 156-178
+test/unit/reviewEdit.test.ts
+  s_384ae3ebf0b5bc::t_7b034e7ec464b2 121-152
+  s_384ae3ebf0b5bc::t_2f0cf749675830 9
+test/unit/gitRepo.test.ts
+  s_384ae3ebf0b5bc::t_8251aac910e17c 131-144
+  s_384ae3ebf0b5bc::t_ba089eb2c1cb24 11
+src/crit/reviewEdit.ts
+  s_384ae3ebf0b5bc::t_ca41ba205ef753 89-90,93-94
+  s_c74460fd741067::t_8c85b418c158f2 78-88,91-92,104-112,121
+src/workspace/commentWriter.ts
+  s_384ae3ebf0b5bc::t_bb66389b12e25e 148-162
+  s_384ae3ebf0b5bc::t_4992c32bdb3c07 22
+src/editor/comments/commentRenderer.ts
+  s_384ae3ebf0b5bc::t_e0269c59adec16 96-97,99-100
+  s_384ae3ebf0b5bc::t_a225db320c4752 98
+test/e2e/suite/agent.test.ts
+  s_384ae3ebf0b5bc::t_a5e5bfce15f6ca 99-100
+  s_384ae3ebf0b5bc::t_03da288dc5e354 91-98,101-102
+  s_384ae3ebf0b5bc::t_4280e3401e3370 103-118
+  s_384ae3ebf0b5bc::t_6482d9b437df55 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "f161e3c13e19ba242c067da22de25bb5c6c015fd",
+  "prompts": {},
+  "sessions": {
+    "s_384ae3ebf0b5bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "083ca9a4-ac31-496b-a96c-d00ef4b6b303",
+        "model": "unknown"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    },
+    "s_c74460fd741067": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d2c0f95-c9ec-4b1b-a9dd-8205074cb46a",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
