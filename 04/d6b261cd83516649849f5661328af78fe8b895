@@ -1,0 +1,19 @@
+src/workspace/critWorkspace.ts
+  s_36c2ceafe29565::t_c11fad31f6afe3 66-71,92,360-362,364-367,374-375,380-382
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "04d6b261cd83516649849f5661328af78fe8b895",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
