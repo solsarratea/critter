@@ -1,0 +1,28 @@
+src/editor/changes/changesTreeModel.ts
+  s_41bdfbca55b160::t_8da63c8a5d5999 64-67,71-73
+src/crit/hunkIndex.ts
+  s_41bdfbca55b160::t_ab63e549a0caef 64-65
+  s_41bdfbca55b160::t_8da63c8a5d5999 10-11,56-62,66-79,90-92,96,98
+test/unit/hunkIndex.test.ts
+  s_41bdfbca55b160::t_3601f07b74cddf 51-79
+src/commands/diff.ts
+  s_41bdfbca55b160::t_8da63c8a5d5999 7,88-89
+test/unit/changesTreeModel.test.ts
+  s_41bdfbca55b160::t_3601f07b74cddf 104-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "b6122f51a9986e4fabaf929f75fc4fc72b2ac782",
+  "prompts": {},
+  "sessions": {
+    "s_41bdfbca55b160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29171399-98a8-4aeb-baee-05386552a674",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
