@@ -112,7 +112,11 @@ export class CritWorkspace implements vscode.Disposable {
       session: (reviewFile) => this.liveSession(reviewFile),
       refresh: async () => {
         const store = await this.ensureWatch();
-        if (!("kind" in store)) await store.refresh();
+        if ("kind" in store) {
+          return store.kind === "no-review" ? "crit reports no single review for this folder" : describeFailure(store);
+        }
+        await store.refresh();
+        return undefined;
       },
       log: (text) => this.log(text),
     });

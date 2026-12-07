@@ -42,6 +42,30 @@ suite("Step 5: add a comment from the editor", () => {
     );
   });
 
+  test("no placeholder stays after the write ends, also with two on the same lines", async () => {
+    const uri = vscode.Uri.file(path.join(workspace(), "src", "add.ts"));
+    const placeholder = (): { uri: vscode.Uri; range: vscode.Range; comments: unknown[]; disposed: boolean } => {
+      const thread = { uri, range: new vscode.Range(2, 0, 2, 0), comments: [], disposed: false, dispose: () => {} };
+      thread.dispose = () => {
+        thread.disposed = true;
+      };
+      return thread;
+    };
+    const first = placeholder();
+    const second = placeholder();
+    const outcomes = await Promise.all([
+      vscode.commands.executeCommand<{ kind: string }>("crit.createComment", { thread: first, text: "one" }),
+      vscode.commands.executeCommand<{ kind: string }>("crit.createComment", { thread: second, text: "two" }),
+    ]);
+    assert.deepEqual(
+      outcomes.map((o) => o.kind),
+      ["ok", "ok"],
+      JSON.stringify(outcomes),
+    );
+    assert.deepEqual([first.disposed, second.disposed], [true, true]);
+    await waitFor(() => api().threads().length === 2, 3000, "both threads from the watcher");
+  });
+
   test("a file outside the workspace is refused without calling crit", async () => {
     const outcome = await api().addComment(
       vscode.Uri.file(path.join(path.dirname(workspace()), "elsewhere.ts")),

@@ -52,8 +52,7 @@ export interface WriterDeps {
   readonly load: () => Promise<WatchFailure | Loaded>;
   /** The running crit session that owns `reviewFile`, if any; direct writes would race it. */
   readonly session: (reviewFile: string) => { readonly port: number } | undefined;
-  /** Re-reads the review so the threads render crit's own copy of what was written. */
-  readonly refresh: () => Promise<void>;
+  readonly refresh: () => Promise<string | undefined>;
   readonly log: (text: string) => void;
 }
 
@@ -67,7 +66,7 @@ function pendingKey(path: string, startLine: number, endLine: number): string {
   return `${path}:${startLine}-${endLine}`;
 }
 
-// shown while crit comment runs; the store's next render replaces it
+// shown only while crit comment runs
 function pendingComment(body: string): vscode.Comment {
   return {
     body: new vscode.MarkdownString(body),
@@ -102,11 +101,8 @@ export class CommentWriter {
     if (placeholder) this.showPlaceholder(key, placeholder, body);
 
     const failure = await this.runComment(commentArgs({ body, path, startLine, endLine }), "comment");
-    if (failure !== undefined) {
-      this.clearPlaceholder(key);
-      return failure;
-    }
-    return { kind: "ok", path, startLine, endLine };
+    if (placeholder) this.clearPlaceholder(key, placeholder);
+    return failure ?? { kind: "ok", path, startLine, endLine };
   }
 
   reply(thread: vscode.CommentThread, body: string, resolve: boolean): Promise<ReplyOutcome> {
@@ -192,11 +188,8 @@ export class CommentWriter {
     const pending = pendingComment(body);
     if (thread) thread.comments = [...thread.comments, pending];
     const failure = await this.runComment(commentArgs({ body, path, replyTo: id, resolve }), "reply");
-    if (failure !== undefined) {
-      if (thread) thread.comments = thread.comments.filter((c) => c !== pending);
-      return failure;
-    }
-    return { kind: "ok", id, resolve };
+    if (thread?.comments.includes(pending)) thread.comments = thread.comments.filter((c) => c !== pending);
+    return failure ?? { kind: "ok", id, resolve };
   }
 
   private async runComment(args: readonly string[], what: string): Promise<CritFailure | undefined> {
@@ -205,7 +198,11 @@ export class CommentWriter {
       this.deps.log(`crit ${what} failed: ${describeFailure(run)}`);
       return run;
     }
-    await this.deps.refresh();
+    const unread = await this.deps.refresh();
+    if (unread !== undefined) {
+      this.deps.log(`crit ${what} saved, but the review cannot be read: ${unread}`);
+      void vscode.window.showWarningMessage(`Critter: crit saved the ${what}, but Critter cannot show it: ${unread}`);
+    }
     return undefined;
   }
 
@@ -215,11 +212,14 @@ export class CommentWriter {
 
   private showPlaceholder(key: string, thread: vscode.CommentThread, body: string): void {
     thread.comments = [pendingComment(body)];
+    this.pending.get(key)?.dispose();
     this.pending.set(key, thread);
   }
 
-  private clearPlaceholder(key: string): void {
-    this.pending.get(key)?.dispose();
+  private clearPlaceholder(key: string, only?: vscode.CommentThread): void {
+    const thread = this.pending.get(key);
+    if (thread === undefined || (only !== undefined && thread !== only)) return;
+    thread.dispose();
     this.pending.delete(key);
   }
 }
