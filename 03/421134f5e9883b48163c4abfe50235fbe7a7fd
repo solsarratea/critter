@@ -1,0 +1,23 @@
+test/e2e/suite/create.test.ts
+  s_41bdfbca55b160::t_810fa47b3c059c 45-68
+src/workspace/critWorkspace.ts
+  s_41bdfbca55b160::t_73f8032b0b639b 115-119
+src/workspace/commentWriter.ts
+  s_41bdfbca55b160::t_73f8032b0b639b 55,69,104-105,191-192,201-205,215,219-222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "03421134f5e9883b48163c4abfe50235fbe7a7fd",
+  "prompts": {},
+  "sessions": {
+    "s_41bdfbca55b160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29171399-98a8-4aeb-baee-05386552a674",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
