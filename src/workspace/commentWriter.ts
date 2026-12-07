@@ -81,6 +81,7 @@ function pendingComment(body: string): vscode.Comment {
 // running session's API or an atomic rewrite of the file (DESIGN.md §6).
 export class CommentWriter {
   private readonly pending = new Map<string, vscode.CommentThread>();
+  private writes: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly deps: WriterDeps) {}
 
@@ -193,7 +194,12 @@ export class CommentWriter {
   }
 
   private async runComment(args: readonly string[], what: string): Promise<CritFailure | undefined> {
-    const run = await runCrit({ critPath: this.deps.critPath(), cwd: this.deps.folder.uri.fsPath, args });
+    // one at a time: crit before 0.24 loses a comment when two calls write together
+    const call = this.writes.then(() =>
+      runCrit({ critPath: this.deps.critPath(), cwd: this.deps.folder.uri.fsPath, args }),
+    );
+    this.writes = call.catch(() => undefined);
+    const run = await call;
     if (run.kind !== "ok") {
       this.deps.log(`crit ${what} failed: ${describeFailure(run)}`);
       return run;
