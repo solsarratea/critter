@@ -7,6 +7,8 @@ export interface Hunk {
   readonly newStart: number;
   readonly newLength: number;
   readonly status: HunkStatus;
+  readonly changeStart?: number;
+  readonly changeLength?: number;
 }
 
 export class HunkIndex {
@@ -51,7 +53,30 @@ export function parseUnifiedDiff(text: string): Hunk[] {
   const hunks: Hunk[] = [];
   let path: string | undefined;
   let status: HunkStatus = "modified";
+  let body = { line: 0, oldLeft: 0, newLeft: 0, first: 0 };
+  const changed = (): void => {
+    const hunk = hunks[hunks.length - 1];
+    if (hunk === undefined) return;
+    if (body.first === 0) body.first = body.line;
+    hunks[hunks.length - 1] = { ...hunk, changeStart: body.first, changeLength: body.line - body.first + 1 };
+  };
   for (const line of text.split("\n")) {
+    if (!/^[ +\-\\]|^$/.test(line)) body.oldLeft = body.newLeft = 0;
+    if (body.oldLeft > 0 || body.newLeft > 0) {
+      if (line.startsWith("+")) {
+        changed();
+        body.line++;
+        body.newLeft--;
+      } else if (line.startsWith("-")) {
+        changed();
+        body.oldLeft--;
+      } else if (!line.startsWith("\\")) {
+        body.line++;
+        body.oldLeft--;
+        body.newLeft--;
+      }
+      continue;
+    }
     const file = FILE_HEADER.exec(line);
     if (file !== null) {
       path = file[2];
@@ -62,12 +87,15 @@ export function parseUnifiedDiff(text: string): Hunk[] {
     else if (line.startsWith("+++ /dev/null")) status = "deleted";
     const hunk = HUNK_HEADER.exec(line);
     if (hunk === null || path === undefined) continue;
+    const oldLength = hunk[2] === undefined ? 1 : Number(hunk[2]);
+    const newLength = hunk[4] === undefined ? 1 : Number(hunk[4]);
+    body = { line: Number(hunk[3]), oldLeft: oldLength, newLeft: newLength, first: 0 };
     hunks.push({
       path,
       oldStart: Number(hunk[1]),
-      oldLength: hunk[2] === undefined ? 1 : Number(hunk[2]),
+      oldLength,
       newStart: Number(hunk[3]),
-      newLength: hunk[4] === undefined ? 1 : Number(hunk[4]),
+      newLength,
       status,
     });
   }

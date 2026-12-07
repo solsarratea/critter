@@ -101,6 +101,13 @@ suite("changesWalk", () => {
     assert.equal(from({ path: "b.ts", line: 31 }, 1), -1);
   });
 
+  test("a context line is outside the change: the cursor on it steps to that hunk", () => {
+    const withContext: Hunk = { ...hunk("a.ts", 1, 5), changeStart: 2, changeLength: 1 };
+    assert.equal(sideOfCursor(withContext, { path: "a.ts", line: 1 }), 1);
+    assert.equal(sideOfCursor(withContext, { path: "a.ts", line: 2 }), 0);
+    assert.equal(sideOfCursor(withContext, { path: "a.ts", line: 4 }), -1);
+  });
+
   test("the breadcrumb names the file and both positions", () => {
     const stop = walk.stops[2];
     assert.ok(stop);

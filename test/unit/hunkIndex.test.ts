@@ -48,6 +48,35 @@ suite("parseUnifiedDiff", () => {
       ],
     );
   });
+
+  test("gives the changed lines of a hunk without its context lines", () => {
+    const text = [
+      "diff --git a/a.txt b/a.txt",
+      "--- a/a.txt",
+      "+++ b/a.txt",
+      "@@ -1,5 +1,6 @@",
+      " line 1",
+      "-line 2",
+      "+LINE 2",
+      "+LINE 2b",
+      " line 3",
+      " line 4",
+      " line 5",
+      "@@ -12,4 +13,3 @@",
+      " line 12",
+      "-line 13",
+      " line 14",
+      " line 15",
+      "",
+    ].join("\n");
+    assert.deepEqual(
+      parseUnifiedDiff(text).map((h) => [h.newStart, h.newLength, h.changeStart, h.changeLength]),
+      [
+        [1, 6, 2, 2],
+        [13, 3, 14, 1],
+      ],
+    );
+  });
 });
 
 suite("HunkIndex", () => {

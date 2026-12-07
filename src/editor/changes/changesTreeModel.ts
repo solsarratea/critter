@@ -61,11 +61,16 @@ export function changesWalk(hunks: readonly Hunk[] | undefined): Walk<ChangeStop
   return new Walk(stops, (stop) => stop.fileIndex);
 }
 
+export function changedLines(hunk: Hunk): { readonly start: number; readonly length: number } {
+  return { start: hunk.changeStart ?? hunk.newStart, length: hunk.changeLength ?? hunk.newLength };
+}
+
 export function sideOfCursor(hunk: Hunk, cursor: Cursor): number {
   const byPath = hunk.path.localeCompare(cursor.path);
   if (byPath !== 0) return byPath;
-  if (hunk.newStart > cursor.line) return 1;
-  return cursor.line < hunk.newStart + Math.max(1, hunk.newLength) ? 0 : -1;
+  const { start, length } = changedLines(hunk);
+  if (start > cursor.line) return 1;
+  return cursor.line < start + Math.max(1, length) ? 0 : -1;
 }
 
 export function changeBreadcrumb(stop: ChangeStop): string {

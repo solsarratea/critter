@@ -4,6 +4,7 @@ import {
   type ChangeStop,
   type Cursor,
   changeBreadcrumb,
+  changedLines,
   changesWalk,
   sideOfCursor,
 } from "../editor/changes/changesTreeModel";
@@ -84,12 +85,8 @@ export function diffCommands({ registry, ui }: CommandDeps): {
         return { kind: "end" };
       }
       const uri = vscode.Uri.joinPath(ws.folder.uri, stop.hunk.path);
-      await ui.revealAndFlash(
-        uri,
-        stop.hunk.newStart,
-        stop.hunk.newLength,
-        inBaseDiff() ? ws.originalUri(uri) : undefined,
-      );
+      const lines = changedLines(stop.hunk);
+      await ui.revealAndFlash(uri, lines.start, lines.length, inBaseDiff() ? ws.originalUri(uri) : undefined);
       void ui.changes.revealFile(stop.hunk.path);
       const breadcrumb = changeBreadcrumb(stop);
       void vscode.window.setStatusBarMessage(`Critter: ${breadcrumb}`, 2000);
