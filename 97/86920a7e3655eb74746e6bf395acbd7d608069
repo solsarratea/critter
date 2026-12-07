@@ -1,0 +1,19 @@
+src/workspace/commentWriter.ts
+  s_41bdfbca55b160::t_41657db7de678c 84,197-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "9786920a7e3655eb74746e6bf395acbd7d608069",
+  "prompts": {},
+  "sessions": {
+    "s_41bdfbca55b160": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "29171399-98a8-4aeb-baee-05386552a674",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
