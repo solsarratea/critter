@@ -6,6 +6,7 @@ import {
   deleteComment,
   editBody,
   locateComment,
+  movePath,
   setResolved,
 } from "../../src/crit/reviewEdit";
 import { parseReview } from "../../src/crit/reviewFile";
@@ -115,6 +116,38 @@ suite("reviewEdit", () => {
     const after = JSON.parse(custom.value);
     assert.deepEqual(after.extra, { nested: true });
     assert.equal(after.files["a.ts"].comments[0].flag, 7);
+  });
+
+  test("a rename moves the comments of a file to the new path and keeps the other files", () => {
+    const comment = (id: string): object => ({ id, start_line: 1, end_line: 1, body: "x" });
+    const text = JSON.stringify({
+      files: {
+        "old.ts": { status: "modified", comments: [comment("c_1")] },
+        "other.ts": { comments: [comment("c_2")] },
+      },
+    });
+    const moved = movePath(text, "old.ts", "src/new.ts", now);
+    assert.ok(moved.ok);
+    const parsed = parseReview(moved.value);
+    assert.ok(parsed.ok);
+    assert.deepEqual(
+      parsed.value.comments.map((c) => [c.id, c.path]),
+      [
+        ["c_2", "other.ts"],
+        ["c_1", "src/new.ts"],
+      ],
+    );
+    assert.equal(parsed.value.fileStatus.get("src/new.ts"), "modified");
+
+    const merged = movePath(text, "old.ts", "other.ts", now);
+    assert.ok(merged.ok);
+    const files = (JSON.parse(merged.value) as { files: Record<string, { comments: { id: string }[] }> }).files;
+    assert.deepEqual(Object.keys(files), ["other.ts"]);
+    assert.deepEqual(
+      files["other.ts"]?.comments.map((c) => c.id),
+      ["c_2", "c_1"],
+    );
+    assert.equal(movePath(text, "absent.ts", "x.ts", now).ok, false);
   });
 
   test("refuses unknown ids and malformed files", () => {

@@ -8,6 +8,7 @@ import {
   diffHunks,
   hasNoCommits,
   parseReviewScope,
+  renamedPaths,
 } from "../../src/crit/gitRepo";
 
 /** Fake git: maps a joined argument string to stdout, anything else fails. */
@@ -124,6 +125,20 @@ suite("createInitialCommit", () => {
     assert.deepEqual(noTree, { kind: "failed", message: "git hash-object failed: fatal" });
     const noCommit = await createInitialCommit(fakeGit({ [INSIDE]: "true", [EMPTY_TREE]: "t1" }), "git", "/r");
     assert.deepEqual(noCommit, { kind: "failed", message: "git commit-tree failed: fatal" });
+  });
+});
+
+suite("renamedPaths", () => {
+  const DIFF = "diff -M -z --name-status --diff-filter=R --no-ext-diff --relative h1 --";
+
+  test("reads git's NUL-separated rename records; a failure or an option-like base gives none", async () => {
+    const exec = fakeGit({ [DIFF]: "R100\0old.ts\0src/new name.ts\0R087\0a.ts\0b.ts\0" });
+    assert.deepEqual(await renamedPaths(exec, "git", "/r", "h1"), [
+      { from: "old.ts", to: "src/new name.ts" },
+      { from: "a.ts", to: "b.ts" },
+    ]);
+    assert.deepEqual(await renamedPaths(fakeGit({}), "git", "/r", "h1"), []);
+    assert.deepEqual(await renamedPaths(exec, "git", "/r", "--output=/tmp/x"), []);
   });
 });
 

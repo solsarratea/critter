@@ -19,6 +19,7 @@ import {
   deleteComment,
   editBody,
   locateComment,
+  movePath,
   setResolved,
 } from "../crit/reviewEdit";
 import type { ReviewFile } from "../crit/reviewFile";
@@ -142,6 +143,21 @@ export class CommentWriter {
       daemon: (location) => daemonResolveRequest(location, resolved),
       file: (text) => setResolved(text, id, resolved, critTimestamp()),
     });
+  }
+
+  async movePath(from: string, to: string): Promise<{ readonly kind: "ok" | "live-session" | "no-review" } | Failed> {
+    const loaded = await this.deps.load();
+    if ("kind" in loaded) {
+      return loaded.kind === "failed" ? loaded : { kind: "no-review" };
+    }
+    if (this.deps.session(loaded.store.reviewFile) !== undefined) return { kind: "live-session" };
+    const outcome = await rewriteReview(loaded.store.reviewFile, (text) => movePath(text, from, to, critTimestamp()));
+    if (outcome.kind === "failed") {
+      this.deps.log(`crit move ${from} -> ${to} failed: ${outcome.message}`);
+      return outcome;
+    }
+    await loaded.store.refresh();
+    return { kind: "ok" };
   }
 
   /** crit reported a comment at these lines: its placeholder, if any, has done its job. */

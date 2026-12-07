@@ -75,6 +75,23 @@ export function setResolved(text: string, id: string, resolved: boolean, now: st
   });
 }
 
+/** Moves the comments of the file `from` to the file `to`. */
+export function movePath(text: string, from: string, to: string, now: string): ParseResult<string> {
+  return rewrite(text, now, (review) => {
+    const files = review["files"];
+    const source = isRecord(files) ? files[from] : undefined;
+    if (!isRecord(files) || !isRecord(source)) throw new Error(`${from} has no comments in the review`);
+    const target = files[to];
+    if (isRecord(target)) target["comments"] = [...commentsOf(target), ...commentsOf(source)];
+    else files[to] = source;
+    delete files[from];
+  });
+}
+
+function commentsOf(file: Record<string, unknown>): unknown[] {
+  return Array.isArray(file["comments"]) ? file["comments"] : [];
+}
+
 interface Found {
   readonly review: Record<string, unknown>;
   readonly entry: Record<string, unknown>;
@@ -83,8 +100,16 @@ interface Found {
   readonly isReply: boolean;
 }
 
-// Every other byte of structure, key order and unknown fields survive.
 function change(text: string, id: string, now: string, apply: (found: Found) => void): ParseResult<string> {
+  return rewrite(text, now, (review) => {
+    const found = find(review, id);
+    if (found === undefined) throw new Error(`comment ${id} is not in the review`);
+    apply(found);
+  });
+}
+
+// Every other byte of structure, key order and unknown fields survive.
+function rewrite(text: string, now: string, apply: (review: Record<string, unknown>) => void): ParseResult<string> {
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -92,10 +117,8 @@ function change(text: string, id: string, now: string, apply: (found: Found) => 
     return { ok: false, reason: `review file is not JSON: ${error instanceof Error ? error.message : String(error)}` };
   }
   if (!isRecord(raw)) return { ok: false, reason: "review file is not an object" };
-  const found = find(raw, id);
-  if (found === undefined) return { ok: false, reason: `comment ${id} is not in the review` };
   try {
-    apply(found);
+    apply(raw);
   } catch (error: unknown) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }

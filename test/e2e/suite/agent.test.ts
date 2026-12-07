@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { critOnPath, waitFor } from "../../helpers/main";
-import { agentTerminals, api, clearComments, config, crit, workspace } from "../helpers";
+import { agentTerminals, api, clearComments, config, crit, git, workspace } from "../helpers";
 
 const STAYS_OPEN = "sh -c cat";
 
@@ -86,6 +86,34 @@ suite("Step 9: address comments with an agent", () => {
     } finally {
       await config().update("agentCommand", STAYS_OPEN, vscode.ConfigurationTarget.Global);
     }
+  });
+
+  test("open comments on a deleted file are resolved and do not block the hand-off", async () => {
+    const doomed = path.join(workspace(), "doomed.ts");
+    fs.writeFileSync(doomed, "var gone = 0;\n");
+    await crit("comment", "--author", "Reviewer", "doomed.ts:1", "Delete this file");
+    await waitFor(() => api().threads().length === 1, 3000, "thread");
+    fs.rmSync(doomed);
+    const outcome = await api().addressComments();
+    assert.equal(outcome.kind, "no-comments", JSON.stringify(outcome));
+    const status = JSON.parse(await crit("status", "--json")) as { comments?: unknown };
+    assert.deepEqual(status.comments, { resolved: 1, unresolved: 0 });
+  });
+
+  test("the comments of a file that git shows as renamed follow it at the hand-off", async () => {
+    fs.writeFileSync(path.join(workspace(), "before.ts"), "var kept = 0;\nvar more = 1;\nvar last = 2;\n");
+    git("add", "before.ts");
+    git("commit", "-qm", "rename base");
+    await vscode.commands.executeCommand("crit.loadComments");
+    await crit("comment", "--author", "Reviewer", "before.ts:1", "Use const");
+    await waitFor(() => api().threads().length === 1, 3000, "thread");
+    git("mv", "before.ts", "after.ts");
+    const outcome = await api().addressComments();
+    assert.equal(outcome.kind, "ok", JSON.stringify(outcome));
+    if (outcome.kind !== "ok") return;
+    assert.match(outcome.prompt, /\(after\.ts:1\): Use const/);
+    await waitFor(() => api().threads()[0]?.path === "after.ts", 3000, "thread on the new path");
+    assert.equal(api().threads().length, 1);
   });
 
   test("a single comment can be handed over by id", async () => {

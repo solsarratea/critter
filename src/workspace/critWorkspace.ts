@@ -16,6 +16,7 @@ import {
   type InitialCommitOutcome,
   parseReviewScope,
   type ReviewScope,
+  renamedPaths,
 } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
@@ -88,6 +89,7 @@ export class CritWorkspace implements vscode.Disposable {
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
   private watch: Watch | undefined;
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly renameWatch: vscode.Disposable;
 
   constructor(
     readonly folder: vscode.WorkspaceFolder,
@@ -120,6 +122,13 @@ export class CritWorkspace implements vscode.Disposable {
       this.authoringFrom = undefined;
       this.authoredEmitter.fire(story);
     });
+    this.renameWatch = vscode.workspace.onDidRenameFiles((event) =>
+      background(
+        this.followEditorRenames(event.files),
+        (text) => this.log(text),
+        "crit: cannot move the comments of a renamed file",
+      ),
+    );
     background(this.watchHead(), (text) => this.log(text), "crit: cannot watch HEAD");
   }
 
@@ -260,7 +269,11 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   async addressCommand(onlyId?: string, continuing = true): Promise<AddressOutcome> {
-    const loaded = await this.loadReview();
+    let loaded = await this.loadReview();
+    if (!("kind" in loaded)) {
+      await this.settleMissingFiles(loaded.review);
+      loaded = await this.loadReview();
+    }
     if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "no-comments" } : loaded;
     const { comments } = loaded.review;
     if (!continuing) this.handedOff.clear();
@@ -281,6 +294,7 @@ export class CritWorkspace implements vscode.Disposable {
 
   dispose(): void {
     this.disposed = true;
+    this.renameWatch.dispose();
     clearTimeout(this.headMoved);
     this.headWatch?.dispose();
     this.stopWatch();
@@ -412,6 +426,56 @@ export class CritWorkspace implements vscode.Disposable {
     this.stateEmitter.fire(this.state());
     this.refreshStory(store.review, reviewFile);
     return store;
+  }
+
+  private async settleMissingFiles(review: ReviewFile): Promise<void> {
+    const root = this.folder.uri.fsPath;
+    const exists = (path: string): boolean => fs.existsSync(nodePath.join(root, path));
+    const open = review.comments.filter((c) => !c.resolved);
+    const missing = new Set(open.flatMap((c) => (c.path === undefined || exists(c.path) ? [] : [c.path])));
+    if (missing.size === 0) return;
+    const base = this.baseRef;
+    const renames = base === undefined ? [] : await renamedPaths(nodeExec, gitPath(), root, base);
+    for (const path of missing) {
+      const to = renames.find((rename) => rename.from === path)?.to;
+      if (to !== undefined && exists(to)) {
+        await this.moveComments(path, to);
+        continue;
+      }
+      let resolved = true;
+      for (const comment of open.filter((c) => c.path === path)) {
+        resolved = (await this.comments.setResolved(comment.id, true)).kind === "ok" && resolved;
+      }
+      if (resolved) this.tell(`resolved the open comments on the deleted file ${path}`);
+    }
+  }
+
+  private async moveComments(from: string, to: string): Promise<void> {
+    const outcome = await this.comments.movePath(from, to);
+    if (outcome.kind === "ok") this.tell(`moved the comments of ${from} to ${to}`);
+    else if (outcome.kind === "live-session")
+      this.log(`crit: ${from} is now ${to}; a crit session runs, so its comments stay on the old path`);
+  }
+
+  private async followEditorRenames(
+    files: readonly { readonly oldUri: vscode.Uri; readonly newUri: vscode.Uri }[],
+  ): Promise<void> {
+    const commented = new Set((this.review?.comments ?? []).flatMap((c) => (c.path === undefined ? [] : [c.path])));
+    for (const { oldUri, newUri } of files) {
+      const from = this.relativeTo(oldUri);
+      const to = this.relativeTo(newUri);
+      if (from === undefined || to === undefined) continue;
+      for (const path of commented) {
+        if (path === from) await this.moveComments(path, to);
+        // a renamed folder: each commented file in it keeps its place below the new name
+        else if (path.startsWith(`${from}/`)) await this.moveComments(path, `${to}${path.slice(from.length)}`);
+      }
+    }
+  }
+
+  private tell(text: string): void {
+    this.log(`crit: ${text}`);
+    void vscode.window.showInformationMessage(`Critter: ${text}`);
   }
 
   private refreshStory(review: ReviewFile | undefined, reviewFile: string): void {

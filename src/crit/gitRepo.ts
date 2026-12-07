@@ -153,6 +153,29 @@ export async function diffHunks(options: DiffHunksOptions): Promise<Hunk[] | und
   return hunks;
 }
 
+export async function renamedPaths(
+  exec: Exec,
+  gitPath: string,
+  cwd: string,
+  base: string,
+): Promise<{ from: string; to: string }[]> {
+  if (!isSafeRef(base)) return [];
+  const args = ["diff", "-M", "-z", "--name-status", "--diff-filter=R", "--no-ext-diff", "--relative", base, "--"];
+  try {
+    const result = await exec(gitPath, args, { cwd, timeoutMs: 10_000 });
+    if (result.code !== 0) return [];
+    const fields = result.stdout.split("\0");
+    const renames: { from: string; to: string }[] = [];
+    for (let i = 0; i + 2 < fields.length; i += 3) {
+      const [status = "", from = "", to = ""] = fields.slice(i, i + 3);
+      if (status.startsWith("R") && from !== "" && to !== "") renames.push({ from, to });
+    }
+    return renames;
+  } catch {
+    return [];
+  }
+}
+
 // larger untracked files are not read; they count as one line
 const MAX_COUNTED_BYTES = 1024 * 1024;
 

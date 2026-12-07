@@ -93,7 +93,11 @@ export class CommentRenderer implements vscode.Disposable {
     }
     for (const comment of [...diff.added, ...diff.updated]) {
       const model = threadModel(comment);
-      const existing = this.threads.get(comment.id);
+      let existing = this.threads.get(comment.id);
+      if (existing !== undefined && model !== undefined && existing.model.path !== model.path) {
+        existing.thread.dispose();
+        existing = undefined;
+      }
       if (model === undefined) {
         existing?.thread.dispose();
         this.threads.delete(comment.id);
