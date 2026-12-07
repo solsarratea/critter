@@ -63,6 +63,12 @@ export type AddressOutcome =
 
 const HEAD_MOVED_DEBOUNCE_MS = 300;
 
+type ReviewContent = {
+  readonly reviewFile: string | undefined;
+  readonly comments: number;
+  readonly story: boolean;
+};
+
 type Watch = { readonly store: ReviewStore; readonly subscriptions: readonly { dispose(): void }[] };
 
 /** One folder's crit state: the watched review, its gutter threads, story, changes and sessions. */
@@ -83,6 +89,7 @@ export class CritWorkspace implements vscode.Disposable {
   private disposed = false;
   private headWatch: vscode.Disposable | undefined;
   private headMoved: ReturnType<typeof setTimeout> | undefined;
+  private beforeMove: ReviewContent | undefined;
   private lastHead: string | undefined;
   private readonly handedOff = new Map<string, number>();
   private handOffs = 0;
@@ -350,23 +357,29 @@ export class CritWorkspace implements vscode.Disposable {
       new vscode.RelativePattern(vscode.Uri.file(nodePath.dirname(logPath)), nodePath.basename(logPath)),
     );
     const moved = (): void => {
+      // taken at the first event: a comment added during the wait is not from before the move
+      this.beforeMove ??= this.reviewContent();
+      const before = this.beforeMove;
       clearTimeout(this.headMoved);
-      this.headMoved = setTimeout(
-        () => background(this.headMovedTo(), (text) => this.log(text), "crit: refresh after HEAD moved failed"),
-        HEAD_MOVED_DEBOUNCE_MS,
-      );
+      this.headMoved = setTimeout(() => {
+        this.beforeMove = undefined;
+        background(this.headMovedTo(before), (text) => this.log(text), "crit: refresh after HEAD moved failed");
+      }, HEAD_MOVED_DEBOUNCE_MS);
     };
     watcher.onDidChange(moved);
     watcher.onDidCreate(moved);
     this.headWatch = watcher;
   }
 
-  private async headMovedTo(): Promise<void> {
-    const before = {
+  private reviewContent(): ReviewContent {
+    return {
       reviewFile: this.watch?.store.reviewFile,
       comments: this.watch?.store.review?.comments.length ?? 0,
       story: this.session.resolved !== undefined,
     };
+  }
+
+  private async headMovedTo(before: ReviewContent): Promise<void> {
     await this.ensureWatch();
     if (this.disposed) return;
     const head = await headSha(nodeExec, gitPath(), this.folder.uri.fsPath);
