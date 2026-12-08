@@ -1,0 +1,28 @@
+package.json
+  s_36c2ceafe29565::t_c12968ded9dc11 584-586
+test/helpers/gitFixture.ts
+  s_36c2ceafe29565::t_c12968ded9dc11 1-81
+test/integration/gitRepo.test.ts
+  s_36c2ceafe29565::t_9953c38fd34649 26
+  s_36c2ceafe29565::t_c12968ded9dc11 1-25,27-89
+.github/workflows/ci.yml
+  s_36c2ceafe29565::t_c12968ded9dc11 41
+test/integration/reviewLifecycle.test.ts
+  s_36c2ceafe29565::t_c12968ded9dc11 1-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "2baa9b3477c1ca44dd7fab6befd1baa6fcd4aaee",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
