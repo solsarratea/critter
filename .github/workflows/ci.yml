@@ -110,7 +110,7 @@ jobs:
           git config --global init.defaultBranch main
 
       - name: Extension-host suite
-        run: xvfb-run -a pnpm run check:editor
+        run: xvfb-run -a pnpm run test:e2e
 
       - name: Packaged smoke test
         run: xvfb-run -a pnpm run test:smoke

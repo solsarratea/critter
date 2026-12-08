@@ -114,8 +114,8 @@ loaded from source.
 
 Notes:
 
-- `pnpm run test:e2e` is the same as `pnpm run check:editor`. The runner refuses to start
-  without `--allow-editor` or `ALLOW_EDITOR_TESTS=1`, and the two commands give that flag.
+- The editor runner refuses to start without `--allow-editor` or `ALLOW_EDITOR_TESTS=1`.
+  `pnpm run test:e2e` gives that flag.
 - On macOS the editor tests open a window. On Linux, run them with `xvfb-run -a`, as CI does.
 - A test with the name `known defect E0x` passes while the defect exists. It fails when the
   defect is fixed. Then change `knownDefect(...)` to `test(...)` in that test file.
