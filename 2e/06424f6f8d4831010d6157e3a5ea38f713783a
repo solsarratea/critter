@@ -1,0 +1,25 @@
+test/e2e/runnerRules.ts
+  s_36c2ceafe29565::t_b503a6e4e6fea6 1-71
+test/unit/runnerRules.test.ts
+  s_36c2ceafe29565::t_b503a6e4e6fea6 1-41
+package.json
+  s_36c2ceafe29565::t_c87c08826a6c98 582
+test/e2e/runTest.ts
+  s_36c2ceafe29565::t_c87c08826a6c98 10-19,68-69,76-79,118-119,121-126,128-165,167-169,177,197-200,202-207,216-222,224-227,234-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "2e06424f6f8d4831010d6157e3a5ea38f713783a",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
