@@ -38,7 +38,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check
-      - run: pnpm run test:unit
+      - run: pnpm test
       - run: pnpm run package
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
