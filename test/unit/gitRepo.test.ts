@@ -1,5 +1,4 @@
 import * as assert from "node:assert/strict";
-import * as os from "node:os";
 import type { Exec } from "../../src/crit/cli";
 import {
   chooseDiffBase,
@@ -94,7 +93,7 @@ suite("detectBase", () => {
 
 suite("createInitialCommit", () => {
   const INSIDE = "rev-parse --is-inside-work-tree";
-  const EMPTY_TREE = `hash-object -w -t tree ${os.devNull}`;
+  const EMPTY_TREE = "hash-object -w -t tree /dev/null";
   const COMMIT_TREE = "commit-tree t1 -m Initial commit";
   const UPDATE_REF = "update-ref -m commit (initial): Initial commit HEAD c1 ";
 
