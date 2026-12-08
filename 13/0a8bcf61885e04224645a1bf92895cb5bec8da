@@ -1,0 +1,29 @@
+test/unit/vsix.test.ts
+  s_36c2ceafe29565::t_6b85025204a23d 1-27
+.github/workflows/ci.yml
+  s_36c2ceafe29565::t_6b85025204a23d 43-45
+package.json
+  s_36c2ceafe29565::t_6b85025204a23d 582
+scripts/checkPackage.ts
+  s_36c2ceafe29565::t_6b85025204a23d 1-21
+scripts/smoke.ts
+  s_36c2ceafe29565::t_6b85025204a23d 1,7,16-17,21
+scripts/vsix.ts
+  s_36c2ceafe29565::t_6b85025204a23d 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "130a8bcf61885e04224645a1bf92895cb5bec8da",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
