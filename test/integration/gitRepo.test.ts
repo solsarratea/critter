@@ -22,7 +22,9 @@ suite("git repository, real git", function () {
   teardown(() => repo.dispose());
 
   test("the fixture is its own repository and leaves no folder after dispose", () => {
-    assert.equal(repo.git("rev-parse", "--show-toplevel"), repo.dir);
+    // git prints forward slashes and the long name on Windows
+    const top = fs.realpathSync.native(path.resolve(repo.git("rev-parse", "--show-toplevel")));
+    assert.equal(top, fs.realpathSync.native(repo.dir));
     assert.equal(repo.git("config", "--get", "--default", "none", "user.name"), "none", "no user config leaks in");
     const scratch = path.dirname(repo.dir);
     const other = tempRepo();
