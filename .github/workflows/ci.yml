@@ -40,6 +40,9 @@ jobs:
       - run: pnpm run check
       - run: pnpm test
       - run: pnpm run package
+      - name: VSIX contents
+        if: matrix.os == 'ubuntu-latest'
+        run: pnpm run compile && node out/scripts/checkPackage.js build/*.vsix
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
         with:
