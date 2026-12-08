@@ -1,0 +1,23 @@
+package.json
+  s_36c2ceafe29565::t_f2215718bce637 583,587
+README.md
+  s_36c2ceafe29565::t_f2215718bce637 117-118
+.github/workflows/ci.yml
+  s_36c2ceafe29565::t_f2215718bce637 113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "9a0f38743c6c2529c68d7c90b689eb03f132d18a",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
