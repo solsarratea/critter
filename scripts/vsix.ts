@@ -1,4 +1,4 @@
-// The static checks on a packaged VSIX. They need no editor.
+// The static checks on a packaged VSIX, used by the smoke test.
 import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
