@@ -1,5 +1,4 @@
 import * as fs from "node:fs";
-import * as os from "node:os";
 import * as path from "node:path";
 import type { Exec, Failed } from "./cli";
 import { isSafeRef } from "./gitBase";
@@ -90,7 +89,8 @@ export async function createInitialCommit(exec: Exec, gitPath: string, cwd: stri
   if (!(await hasNoCommits(exec, gitPath, cwd))) return { kind: "has-commits" };
   const message = "Initial commit";
   try {
-    const emptyTree = await exec(gitPath, ["hash-object", "-w", "-t", "tree", os.devNull], { cwd, timeoutMs: 10_000 });
+    // the literal path: git maps it on Windows, where it cannot open the null device of Node
+    const emptyTree = await exec(gitPath, ["hash-object", "-w", "-t", "tree", "/dev/null"], { cwd, timeoutMs: 10_000 });
     const tree = emptyTree.stdout.trim();
     if (emptyTree.code !== 0 || tree === "") return failedGit("hash-object", emptyTree.stderr);
     const commit = await exec(gitPath, ["commit-tree", tree, "-m", message], { cwd, timeoutMs: 10_000 });

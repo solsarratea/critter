@@ -7,6 +7,16 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { critOnPath, projectRoot } from "../helpers/main";
+import {
+  ALLOW_ENV,
+  ALLOW_FLAG,
+  editorAllowed,
+  failureOf,
+  type Results,
+  readVerdict,
+  timeoutMs,
+  type Verdict,
+} from "./runnerRules";
 
 /** Locates the VSCodium executable without any machine-specific path:
  *  1. CRIT_TEST_EDITOR, when set, is used as-is.
@@ -55,24 +65,18 @@ function executableFromCli(cliRealPath: string): string | undefined {
   return path.join(install, process.platform === "win32" ? "VSCodium.exe" : "codium");
 }
 
-function readResults(file: string, cleanExit: boolean): Results | undefined {
-  try {
-    if (cleanExit && !fs.existsSync(file)) return { passes: 0, failures: 0, tests: 0, pending: 0 };
-    const raw: unknown = JSON.parse(fs.readFileSync(file, "utf8"));
-    if (typeof raw !== "object" || raw === null) return undefined;
-    const r = raw as Record<string, unknown>;
-    const n = (key: string): number => (typeof r[key] === "number" ? (r[key] as number) : 0);
-    return { passes: n("passes"), failures: n("failures"), tests: n("tests"), pending: n("pending") };
-  } catch {
-    return undefined;
-  }
+function verdictIn(file: string): Verdict {
+  return readVerdict(fs.existsSync(file) ? fs.readFileSync(file, "utf8") : undefined);
 }
 
 function blocked(reason: string): Error {
   return new Error(`VSCodium not found: ${reason} This is a blocked test, not a pass.`);
 }
 
-type Results = { passes: number; failures: number; tests: number; pending: number };
+type Attempt = { readonly verdict: Verdict; readonly cleanExit: boolean };
+
+// What a signal must end: the editor of the current attempt and its scratch folder.
+let cleanup: (() => void) | undefined;
 
 /** The editor is spawned here, not through @vscode/test-electron, so the child is ours: the
  *  arguments are the ones that package passes, and the watchdog closes it by PID. */
@@ -111,60 +115,67 @@ async function attempt(
   editor: string,
   extensionDevelopmentPath: string,
   extensionTestsPath: string,
-): Promise<Results | undefined> {
+  limitMs: number,
+): Promise<Attempt> {
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "critter-e2e-"));
-  const workspace = path.join(scratch, "workspace");
-  fs.mkdirSync(workspace);
-  execFileSync("git", ["init", "-q"], { cwd: workspace });
-  const resultsFile = path.join(scratch, "results.json");
-  const { child, exited } = launchEditor(
-    editor,
-    [
-      workspace,
-      "--user-data-dir",
-      path.join(scratch, "user-data"),
-      "--extensions-dir",
-      path.join(scratch, "extensions"),
-      "--disable-extensions",
-      "--disable-workspace-trust",
-      ...(process.env["CRIT_TEST_KEEP"] === "1" ? ["--log=trace"] : []),
-      "--no-sandbox",
-      "--disable-gpu-sandbox",
-      "--disable-updates",
-      "--skip-welcome",
-      "--skip-release-notes",
-      "--no-cached-data",
-      `--extensionTestsPath=${extensionTestsPath}`,
-      `--extensionDevelopmentPath=${extensionDevelopmentPath}`,
-    ],
-    { ...process.env, CRIT_TEST_WORKSPACE: workspace, CRIT_TEST_RESULTS: resultsFile },
-  );
-  const watchdog = closeEditorAfterResults(resultsFile, () => closeEditor(child));
-  let code: number | null;
+  const keep = process.env["CRIT_TEST_KEEP"] === "1";
+  let stop: (() => void) | undefined;
+  cleanup = () => {
+    stop?.();
+    if (!keep) fs.rmSync(scratch, { recursive: true, force: true });
+  };
   try {
-    code = await exited;
-  } catch (error: unknown) {
-    console.error(`e2e: the editor did not start: ${error instanceof Error ? error.message : String(error)}`);
-    code = null;
+    const workspace = path.join(scratch, "workspace");
+    fs.mkdirSync(workspace);
+    execFileSync("git", ["init", "-q"], { cwd: workspace });
+    const resultsFile = path.join(scratch, "results.json");
+    const { child, exited } = launchEditor(
+      editor,
+      [
+        workspace,
+        "--user-data-dir",
+        path.join(scratch, "user-data"),
+        "--extensions-dir",
+        path.join(scratch, "extensions"),
+        "--disable-extensions",
+        "--disable-workspace-trust",
+        ...(keep ? ["--log=trace"] : []),
+        "--no-sandbox",
+        "--disable-gpu-sandbox",
+        "--disable-updates",
+        "--skip-welcome",
+        "--skip-release-notes",
+        "--no-cached-data",
+        `--extensionTestsPath=${extensionTestsPath}`,
+        `--extensionDevelopmentPath=${extensionDevelopmentPath}`,
+      ],
+      { ...process.env, CRIT_TEST_WORKSPACE: workspace, CRIT_TEST_RESULTS: resultsFile },
+    );
+    stop = () => closeEditor(child);
+    const watchdog = closeEditorAfterResults(resultsFile, limitMs, stop);
+    let code: number | null;
+    try {
+      code = await exited;
+    } catch (error: unknown) {
+      console.error(`e2e: the editor did not start: ${error instanceof Error ? error.message : String(error)}`);
+      code = null;
+    } finally {
+      watchdog.dispose();
+    }
+    return { verdict: verdictIn(resultsFile), cleanExit: code === 0 };
   } finally {
-    watchdog.dispose();
+    if (keep) console.error(`keeping scratch profile at ${scratch}`);
+    cleanup();
+    cleanup = undefined;
   }
-  const results = readResults(resultsFile, code === 0);
-  if (process.env["CRIT_TEST_KEEP"] === "1") {
-    console.error(`keeping scratch profile at ${scratch}`);
-  } else {
-    fs.rmSync(scratch, { recursive: true, force: true });
-  }
-  return results;
 }
 
 // The editor sometimes hangs on shutdown after the host exited ("onWillShutdown is taking a
 // long time"), and never exits. Once Mocha has written its verdict, wait a grace period and
 // close the editor ourselves; the results file is what we trust anyway. The same hang can
 // follow a host that exited before Mocha ran, with no verdict at all: a hard limit covers it.
-function closeEditorAfterResults(resultsFile: string, close: () => void): { dispose(): void } {
+function closeEditorAfterResults(resultsFile: string, limitMs: number, close: () => void): { dispose(): void } {
   const graceMs = 15_000;
-  const limitMs = Number(process.env["CRIT_TEST_TIMEOUT_MS"] ?? 600_000);
   const startedAt = Date.now();
   let closeAt: number | undefined;
   const timer = setInterval(() => {
@@ -183,7 +194,17 @@ function closeEditorAfterResults(resultsFile: string, close: () => void): { disp
   return { dispose: () => clearInterval(timer) };
 }
 
+function report(results: Results): void {
+  console.log(`results file: ${results.passes} passing, ${results.failures} failing, ${results.pending} pending`);
+}
+
 async function main(): Promise<void> {
+  if (!editorAllowed(process.argv.slice(2), process.env)) {
+    throw new Error(
+      `This runner opens a VSCodium window. Run "pnpm run test:e2e", or pass ${ALLOW_FLAG}, or set ${ALLOW_ENV}=1.`,
+    );
+  }
+  const limitMs = timeoutMs(process.env["CRIT_TEST_TIMEOUT_MS"], 600_000);
   if (!critOnPath() && process.env["CRIT_TEST_ALLOW_SKIP"] !== "1") {
     throw new Error(
       "crit is not on PATH, so most suites would skip. Install crit (https://github.com/tomasz-tomczyk/crit#quickstart), or set CRIT_TEST_ALLOW_SKIP=1 to run only the suites that do not need it.",
@@ -192,24 +213,29 @@ async function main(): Promise<void> {
   const editor = resolveEditor();
   const extensionDevelopmentPath = projectRoot();
   const extensionTestsPath = path.join(__dirname, "suite", "index");
+  for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.once(signal, () => {
+      console.error(`e2e: ${signal} received; closing the editor`);
+      cleanup?.();
+      process.exit(1);
+    });
+  }
   for (let run = 1; run <= 2; run++) {
-    const results = await attempt(editor, extensionDevelopmentPath, extensionTestsPath);
-    if (results === undefined) {
+    const { verdict, cleanExit } = await attempt(editor, extensionDevelopmentPath, extensionTestsPath, limitMs);
+    if (verdict.kind === "malformed") throw new Error(`e2e: the results file is malformed: ${verdict.reason}`);
+    if (verdict.kind === "missing") {
+      if (cleanExit) throw new Error("e2e: the editor exited with code 0 but wrote no verdict, so no test ran");
       // The editor terminated the host before Mocha finished: no verdict, not a failure.
       console.error(
         `e2e run ${run}: the editor ended the run before the tests finished${run < 2 ? "; retrying once" : ""}`,
       );
       continue;
     }
-    console.log(`results file: ${results.passes} passing, ${results.failures} failing, ${results.pending} pending`);
-    if (results.failures > 0 || results.tests === 0) throw new Error(`${results.failures} test(s) failed`);
-    if (results.pending > 0) {
-      console.error(`e2e: ${results.pending} test(s) skipped; suites skip when crit is not on PATH`);
-      if (process.env["CRIT_TEST_ALLOW_SKIP"] !== "1") {
-        throw new Error(
-          "skipped tests are not a pass; install crit, or set CRIT_TEST_ALLOW_SKIP=1 to accept a partial run",
-        );
-      }
+    report(verdict.results);
+    const failure = failureOf(verdict.results, process.env["CRIT_TEST_ALLOW_SKIP"] === "1");
+    if (failure !== undefined) throw new Error(failure);
+    if (verdict.results.pending > 0) {
+      console.error(`e2e: ${verdict.results.pending} test(s) skipped; suites skip when crit is not on PATH`);
     }
     return;
   }
