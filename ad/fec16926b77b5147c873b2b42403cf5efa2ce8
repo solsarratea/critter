@@ -1,0 +1,22 @@
+test/security/reviewWrite.test.ts
+  s_36c2ceafe29565::t_90bf64236e8ed6 20-27,30-48,53-59,63-80
+  s_36c2ceafe29565::t_f1a043d1b2d66f 49-52,60-62
+src/crit/reviewWrite.ts
+  s_36c2ceafe29565::t_90bf64236e8ed6 1,15,18,24-26,28-35,42-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "adfec16926b77b5147c873b2b42403cf5efa2ce8",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
