@@ -1,0 +1,21 @@
+README.md
+  s_36c2ceafe29565::t_11a54f2e3938f7 110,123-124
+scripts/vsix.ts
+  s_36c2ceafe29565::t_11a54f2e3938f7 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "3ac10708b1501986bdc193e46e4141b5cd9feabe",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
