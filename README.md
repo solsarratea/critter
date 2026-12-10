@@ -106,7 +106,6 @@ loaded from source.
 | `pnpm test` | The unit, integration and security tests | git |
 | `pnpm run test:unit` | The unit tests | nothing more |
 | `pnpm run test:integration` | Real git and real review files in temporary folders | git |
-| `pnpm run test:security` | The write safety cases from the audit | nothing more |
 | `pnpm run test:smoke` | Packages the VSIX, checks its files against the allowlist and installs it into a temporary profile | the `codium` CLI, `unzip` |
 | `pnpm run test:e2e` | The extension in a real VSCodium window | VSCodium, `crit` |
 | `pnpm run test:all` | All of the above | VSCodium, `crit` |
@@ -116,8 +115,6 @@ Notes:
 - The editor runner refuses to start without `--allow-editor` or `ALLOW_EDITOR_TESTS=1`.
   `pnpm run test:e2e` gives that flag.
 - On macOS the editor tests open a window. On Linux, run them with `xvfb-run -a`, as CI does.
-- A test with the name `known defect E0x` passes while the defect exists. It fails when the
-  defect is fixed. Then change `knownDefect(...)` to `test(...)` in that test file.
 - The tests use temporary folders and remove them. They do not change this repository.
 - CI runs `pnpm run check` and `pnpm test` on Linux and Windows. On Linux it also runs the
   editor tests and the smoke test, with crit and VSCodium at the versions in
