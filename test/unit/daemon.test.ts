@@ -20,7 +20,9 @@ suite("callDaemon", () => {
           body: Buffer.concat(chunks).toString("utf8"),
           contentType: req.headers["content-type"],
         };
-        if (req.url?.includes("c_broken")) {
+        const size = /c_size_(\d+)/.exec(req.url ?? "")?.[1];
+        if (size !== undefined) res.writeHead(200).end(Buffer.alloc(Number(size), "x"));
+        else if (req.url?.includes("c_broken")) {
           res.writeHead(200, { "content-length": 100 });
           res.write("half an answer", () => res.destroy());
         } else if (req.url?.includes("c_slow")) {
@@ -90,5 +92,14 @@ suite("callDaemon", () => {
     assert.ok(outcome.kind === "failed", `the call ended with ${outcome.kind}`);
     assert.match(outcome.message, /no full answer within 200ms/);
     assert.ok(Date.now() - started < 1_500, "the call ended late");
+  });
+
+  test("an answer at the size limit passes, and one byte more is a failure", async () => {
+    const limit = 1024 * 1024;
+    const atLimit = await callDaemon({ port }, { method: "PUT", path: `/api/comment/c_size_${limit}`, body: "{}" });
+    assert.ok(atLimit.kind === "ok" && atLimit.body.length === limit, `the call ended with ${atLimit.kind}`);
+    const over = await callDaemon({ port }, { method: "PUT", path: `/api/comment/c_size_${limit + 1}`, body: "{}" });
+    assert.ok(over.kind === "failed", `the call ended with ${over.kind}`);
+    assert.match(over.message, /the answer is larger than 1048576 bytes/);
   });
 });

@@ -6,6 +6,7 @@ type DaemonOutcome = { readonly kind: "ok"; readonly body: string } | Failed;
 
 const TIMEOUT_MS = 5_000;
 const HOST = "127.0.0.1";
+const MAX_ANSWER_BYTES = 1024 * 1024;
 
 export function callDaemon(
   endpoint: { readonly port: number },
@@ -34,7 +35,16 @@ export function callDaemon(
       },
       (res) => {
         const chunks: Buffer[] = [];
-        res.on("data", (chunk: Buffer) => chunks.push(chunk));
+        let size = 0;
+        res.on("data", (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > MAX_ANSWER_BYTES) {
+            settle({ kind: "failed", message: `${at}: the answer is larger than ${MAX_ANSWER_BYTES} bytes` });
+            req.destroy();
+            return;
+          }
+          chunks.push(chunk);
+        });
         res.on("end", () => {
           const body = Buffer.concat(chunks).toString("utf8");
           const status = res.statusCode ?? 0;
