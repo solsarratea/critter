@@ -32,10 +32,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Version matches package.json
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
+          [[ "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::'${VERSION}' is not a version such as 1.2.3"; exit 1; }
           manifest="$(node -p "require('./package.json').version")"
-          test "${manifest}" = "${{ inputs.version }}" || { echo "::error::package.json is ${manifest}, input is ${{ inputs.version }}"; exit 1; }
+          test "${manifest}" = "${VERSION}" || { echo "::error::package.json is ${manifest}, input is ${VERSION}"; exit 1; }
 
       - name: Namespace exists on Open VSX
         run: |
@@ -45,7 +48,7 @@ jobs:
           test "${code}" = "200" || { echo "::error::Open VSX namespace '${publisher}' answered ${code}; create it first (see README, Publishing)"; exit 1; }
 
       - run: pnpm run check
-      - run: pnpm run test:unit
+      - run: pnpm test
       - run: pnpm run package
 
       - name: Publish
