@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import type { Failed, ParseResult } from "./cli";
 
@@ -11,23 +12,32 @@ export async function rewriteReview(
 ): Promise<WriteOutcome> {
   const before = await signature(reviewFile);
   let text: string;
+  let mode: number;
   try {
     text = await fs.promises.readFile(reviewFile, "utf8");
+    mode = (await fs.promises.stat(reviewFile)).mode & 0o777;
   } catch (error: unknown) {
     return { kind: "failed", message: `cannot read ${reviewFile}: ${describe(error)}` };
   }
   const next = transform(text);
   if (!next.ok) return { kind: "failed", message: next.reason };
-  const temp = `${reviewFile}.tmp-${process.pid}`;
+  const temp = `${reviewFile}.tmp-${randomBytes(8).toString("hex")}`;
+  let created = false;
   try {
-    await fs.promises.writeFile(temp, next.value, "utf8");
+    const handle = await fs.promises.open(temp, "wx", mode);
+    created = true;
+    try {
+      await handle.writeFile(next.value, "utf8");
+    } finally {
+      await handle.close();
+    }
     if ((await signature(reviewFile)) !== before) {
       await fs.promises.rm(temp, { force: true });
       return { kind: "failed", message: "the review changed while editing; retry" };
     }
     await renameWithRetry(temp, reviewFile);
   } catch (error: unknown) {
-    await fs.promises.rm(temp, { force: true });
+    if (created) await fs.promises.rm(temp, { force: true });
     return { kind: "failed", message: `cannot write ${reviewFile}: ${describe(error)}` };
   }
   return { kind: "ok" };
