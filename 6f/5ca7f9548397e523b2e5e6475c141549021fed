@@ -1,0 +1,19 @@
+.github/workflows/release.yml
+  s_36c2ceafe29565::t_59676b92394bc2 35-36,39,41,51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "6f5ca7f9548397e523b2e5e6475c141549021fed",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
