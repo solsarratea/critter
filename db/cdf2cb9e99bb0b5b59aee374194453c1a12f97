@@ -1,0 +1,22 @@
+src/crit/daemon.ts
+  s_36c2ceafe29565::t_3b0a9be82456b6 16-23,41-42,44-45,48-53
+  s_36c2ceafe29565::t_8ff6c0006e1a1e 10-14
+test/unit/daemon.test.ts
+  s_36c2ceafe29565::t_8ff6c0006e1a1e 23-29,37-43,74-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "dbcdf2cb9e99bb0b5b59aee374194453c1a12f97",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
