@@ -1,0 +1,35 @@
+src/crit/reviewWrite.ts
+  s_c2834e49fd4b27::t_505a818cf5c0ad 33,42,44-46
+test/e2e/suite/commentWriter.test.ts
+  s_c2834e49fd4b27::t_60e7f925d33245 1-63
+test/e2e/suite/edit.test.ts
+  s_c2834e49fd4b27::t_9de6d2d9418380 46-57
+test/security/reviewWrite.test.ts
+  s_c2834e49fd4b27::t_e90eb74197ff18 64-83
+src/workspace/commentWriter.ts
+  s_e05002392d299b::t_5e508d6dbf83c4 145-165,177-194,206-219
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "319c5a4e0363dccb9d73252fef56e674b23c5cab",
+  "prompts": {},
+  "sessions": {
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    },
+    "s_e05002392d299b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70712aab-ead2-4302-8c7f-a745d15be052",
+        "model": "unknown"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
