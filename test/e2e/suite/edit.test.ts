@@ -43,6 +43,18 @@ suite("Edit a comment from the editor", () => {
     await waitFor(() => api().threads()[0]?.items === 2, 3000, "thread re-rendered");
   });
 
+  test("a CLI reply and a concurrent editor edit both survive", async () => {
+    await crit("comment", "--author", "Reviewer", "edit.ts:1", "Use const");
+    await waitFor(() => api().threads().length === 1, 3000, "thread");
+    const id = api().threads()[0]?.id ?? "";
+    const [reply, edit] = await Promise.all([api().reply(id, "Done", false), api().editComment(id, "Use const here")]);
+    assert.equal(reply.kind, "ok");
+    assert.equal(edit.kind, "ok");
+    const saved = (await listedAll()).find((c) => c.id === id);
+    assert.equal(saved?.body, "Use const here");
+    assert.equal(saved?.replies?.[0]?.body, "Done");
+  });
+
   test("resolve, un-resolve and delete land in crit", async () => {
     await crit("comment", "--author", "Reviewer", "edit.ts:1", "Drop n");
     await waitFor(() => api().threads().length === 1, 3000, "thread");

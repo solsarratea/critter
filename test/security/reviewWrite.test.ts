@@ -61,6 +61,26 @@ suite("review write safety", function () {
     assert.equal(fs.statSync(file).mode & 0o777, 0o600);
   });
 
+  test("a retry refuses to overwrite an external change and cleans up", async () => {
+    const rename = fs.promises.rename;
+    let attempts = 0;
+    fs.promises.rename = async (from, to) => {
+      if (to !== file || ++attempts > 1) return rename(from, to);
+      fs.writeFileSync(file, '{"a":3}\n');
+      throw Object.assign(new Error("busy"), { code: "EBUSY" });
+    };
+    try {
+      const result = await rewriteReview(file, () => ({ ok: true, value: '{"a":2}\n' }));
+      assert.ok(result.kind === "failed");
+      assert.match(result.message, /review changed/);
+      assert.equal(attempts, 1);
+      assert.equal(fs.readFileSync(file, "utf8"), '{"a":3}\n');
+      assert.deepEqual(fs.readdirSync(dir), ["review.json"]);
+    } finally {
+      fs.promises.rename = rename;
+    }
+  });
+
   test("a failed write leaves the review as it was and no temporary file", async () => {
     const rename = fs.promises.rename;
     fs.promises.rename = async () => {
