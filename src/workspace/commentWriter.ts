@@ -142,19 +142,27 @@ export class CommentWriter {
     });
   }
 
-  async movePath(from: string, to: string): Promise<{ readonly kind: "ok" | "live-session" | "no-review" } | Failed> {
-    const loaded = await this.deps.load();
-    if ("kind" in loaded) {
-      return loaded.kind === "failed" ? loaded : { kind: "no-review" };
-    }
-    if (this.deps.session(loaded.store.reviewFile) !== undefined) return { kind: "live-session" };
-    const outcome = await rewriteReview(loaded.store.reviewFile, (text) => movePath(text, from, to, critTimestamp()));
-    if (outcome.kind === "failed") {
-      this.deps.log(`crit move ${from} -> ${to} failed: ${outcome.message}`);
-      return outcome;
-    }
-    await loaded.store.refresh();
-    return { kind: "ok" };
+  private enqueue<T>(write: () => Promise<T>): Promise<T> {
+    const next = this.writes.then(write);
+    this.writes = next.catch(() => undefined);
+    return next;
+  }
+
+  movePath(from: string, to: string): Promise<{ readonly kind: "ok" | "live-session" | "no-review" } | Failed> {
+    return this.enqueue(async () => {
+      const loaded = await this.deps.load();
+      if ("kind" in loaded) {
+        return loaded.kind === "failed" ? loaded : { kind: "no-review" };
+      }
+      if (this.deps.session(loaded.store.reviewFile) !== undefined) return { kind: "live-session" };
+      const outcome = await rewriteReview(loaded.store.reviewFile, (text) => movePath(text, from, to, critTimestamp()));
+      if (outcome.kind === "failed") {
+        this.deps.log(`crit move ${from} -> ${to} failed: ${outcome.message}`);
+        return outcome;
+      }
+      await loaded.store.refresh();
+      return { kind: "ok" };
+    });
   }
 
   /** crit reported a comment at these lines: its placeholder, if any, has done its job. */
@@ -166,22 +174,24 @@ export class CommentWriter {
     for (const key of [...this.pending.keys()]) this.clearPlaceholder(key);
   }
 
-  private async change(id: string, change: CommentChange): Promise<CommentChangeOutcome> {
-    const loaded = await this.deps.load();
-    if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "unknown-comment" } : loaded;
-    const location = locateComment(loaded.review, id);
-    if (location === undefined) return { kind: "unknown-comment" };
-    const session = this.deps.session(loaded.store.reviewFile);
-    const outcome: { readonly kind: "ok" } | Failed =
-      session === undefined
-        ? await rewriteReview(loaded.store.reviewFile, change.file)
-        : await callDaemon(session, change.daemon(location));
-    if (outcome.kind === "failed") {
-      this.deps.log(`crit ${change.what} ${id} failed: ${outcome.message}`);
-      return outcome;
-    }
-    await loaded.store.refresh();
-    return { kind: "ok", id };
+  private change(id: string, change: CommentChange): Promise<CommentChangeOutcome> {
+    return this.enqueue(async () => {
+      const loaded = await this.deps.load();
+      if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "unknown-comment" } : loaded;
+      const location = locateComment(loaded.review, id);
+      if (location === undefined) return { kind: "unknown-comment" };
+      const session = this.deps.session(loaded.store.reviewFile);
+      const outcome: { readonly kind: "ok" } | Failed =
+        session === undefined
+          ? await rewriteReview(loaded.store.reviewFile, change.file)
+          : await callDaemon(session, change.daemon(location));
+      if (outcome.kind === "failed") {
+        this.deps.log(`crit ${change.what} ${id} failed: ${outcome.message}`);
+        return outcome;
+      }
+      await loaded.store.refresh();
+      return { kind: "ok", id };
+    });
   }
 
   private async replyTo(id: string, path: string, body: string, resolve: boolean): Promise<ReplyOutcome> {
@@ -193,23 +203,20 @@ export class CommentWriter {
     return failure ?? { kind: "ok", id, resolve };
   }
 
-  private async runComment(args: readonly string[], what: string): Promise<CritFailure | undefined> {
-    // one at a time: crit before 0.24 loses a comment when two calls write together
-    const call = this.writes.then(() =>
-      runCrit({ critPath: this.deps.critPath(), cwd: this.deps.folder.uri.fsPath, args }),
-    );
-    this.writes = call.catch(() => undefined);
-    const run = await call;
-    if (run.kind !== "ok") {
-      this.deps.log(`crit ${what} failed: ${describeFailure(run)}`);
-      return run;
-    }
-    const unread = await this.deps.refresh();
-    if (unread !== undefined) {
-      this.deps.log(`crit ${what} saved, but the review cannot be read: ${unread}`);
-      void vscode.window.showWarningMessage(`Critter: crit saved the ${what}, but Critter cannot show it: ${unread}`);
-    }
-    return undefined;
+  private runComment(args: readonly string[], what: string): Promise<CritFailure | undefined> {
+    return this.enqueue(async () => {
+      const run = await runCrit({ critPath: this.deps.critPath(), cwd: this.deps.folder.uri.fsPath, args });
+      if (run.kind !== "ok") {
+        this.deps.log(`crit ${what} failed: ${describeFailure(run)}`);
+        return run;
+      }
+      const unread = await this.deps.refresh();
+      if (unread !== undefined) {
+        this.deps.log(`crit ${what} saved, but the review cannot be read: ${unread}`);
+        void vscode.window.showWarningMessage(`Critter: crit saved the ${what}, but Critter cannot show it: ${unread}`);
+      }
+      return undefined;
+    });
   }
 
   private relativeTo(uri: vscode.Uri): string | undefined {

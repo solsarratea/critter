@@ -1,11 +1,11 @@
 import type * as vscode from "vscode";
-import type { Actions, OpenDiffOutcome, OpenStoryOutcome, WalkChangesOutcome } from "./commands";
+import type { Actions, AddressResult, OpenDiffOutcome, OpenStoryOutcome, WalkChangesOutcome } from "./commands";
 import type { ThreadSummary } from "./editor/comments/commentRenderer";
 import type { EditorUI } from "./editor/editorUi";
 import type { ResolvedStory } from "./editor/story/resolvedStory";
+import type { AgentChoice } from "./editor/terminal";
 import type {
   AddCommentOutcome,
-  AddressOutcome,
   CommentChangeOutcome,
   CritWorkspace,
   ReplyOutcome,
@@ -25,7 +25,8 @@ export interface CritApi {
   baseRef(uri: vscode.Uri): string | undefined;
   originalUri(uri: vscode.Uri): vscode.Uri | undefined;
   openDiff(uri: vscode.Uri): Promise<OpenDiffOutcome | ContextFailure>;
-  addressComments(commentId?: string): Promise<AddressOutcome | ContextFailure>;
+  /** `answer` answers the terminal question when Critter asks it, so that a test needs no quick pick. */
+  addressComments(commentId?: string, answer?: AgentChoice): Promise<AddressResult | ContextFailure>;
   treeSnapshot(): readonly string[];
   changesSnapshot(): readonly string[];
   refreshChanges(): Promise<void>;
@@ -53,7 +54,8 @@ export function createApi(registry: WorkspaceRegistry, ui: EditorUI, actions: Ac
     baseRef: (uri) => workspace(uri)?.baseRef,
     originalUri: (uri) => workspace(uri)?.originalUri(uri),
     openDiff: actions.openDiff,
-    addressComments: (commentId) => actions.addressComments(undefined, commentId),
+    addressComments: (commentId, answer) =>
+      actions.addressComments(undefined, commentId, answer === undefined ? {} : { answer }),
     treeSnapshot: () => ui.tree.snapshot(),
     changesSnapshot: () => ui.changes.snapshot(),
     refreshChanges: async () => {

@@ -10,7 +10,6 @@ export async function rewriteReview(
   reviewFile: string,
   transform: (text: string) => ParseResult<string>,
 ): Promise<WriteOutcome> {
-  const before = await signature(reviewFile);
   let text: string;
   let mode: number;
   try {
@@ -31,11 +30,7 @@ export async function rewriteReview(
     } finally {
       await handle.close();
     }
-    if ((await signature(reviewFile)) !== before) {
-      await fs.promises.rm(temp, { force: true });
-      return { kind: "failed", message: "the review changed while editing; retry" };
-    }
-    await renameWithRetry(temp, reviewFile);
+    await renameWithRetry(temp, reviewFile, text);
   } catch (error: unknown) {
     if (created) await fs.promises.rm(temp, { force: true });
     return { kind: "failed", message: `cannot write ${reviewFile}: ${describe(error)}` };
@@ -43,18 +38,12 @@ export async function rewriteReview(
   return { kind: "ok" };
 }
 
-async function signature(file: string): Promise<string> {
-  try {
-    const s = await fs.promises.stat(file);
-    return `${s.mtimeMs}:${s.size}`;
-  } catch {
-    return "";
-  }
-}
-
 // Windows refuses to replace a file another process has open; a short retry covers it.
-async function renameWithRetry(from: string, to: string): Promise<void> {
+async function renameWithRetry(from: string, to: string, original: string): Promise<void> {
   for (let attempt = 1; ; attempt++) {
+    // An external writer can still race the gap between this read and rename.
+    if ((await fs.promises.readFile(to, "utf8")) !== original)
+      throw new Error("the review changed while editing; retry");
     try {
       await fs.promises.rename(from, to);
       return;

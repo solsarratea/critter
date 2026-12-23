@@ -3,11 +3,10 @@ import { lineRangeLabel, type ReviewComment } from "./reviewFile";
 export interface AgentPromptOptions {
   readonly agentName: string;
   readonly onlyId?: string;
-  readonly earlier?: ReadonlyMap<string, number>;
-  readonly round?: number;
 }
 
 export type AgentPrompt =
+  | { readonly kind: "failed"; readonly message: string }
   | { readonly kind: "ok"; readonly prompt: string; readonly ids: readonly string[] }
   | { readonly kind: "no-comments" }
   | { readonly kind: "awaiting-reviewer"; readonly ids: readonly string[] };
@@ -16,16 +15,36 @@ export function promptPointer(promptPath: string): string {
   return `Read ${promptPath} in this repository and follow the instructions in it.`;
 }
 
+function needsAgent(comment: ReviewComment, agentName: string): boolean {
+  return !comment.resolved && comment.replies[comment.replies.length - 1]?.author !== agentName;
+}
+
 export function agentPrompt(comments: readonly ReviewComment[], options: AgentPromptOptions): AgentPrompt {
   const open = comments.filter((c) => !c.resolved && (options.onlyId === undefined || c.id === options.onlyId));
   if (open.length === 0) return { kind: "no-comments" };
-  const earlier = options.earlier ?? new Map<string, number>();
-  const round = earlier.size === 0 ? 1 : Math.max(2, options.round ?? 2);
-  const sorted = sortByRound(open, earlier, options);
-  const toSend = [...sorted.fresh, ...sorted.followUp, ...sorted.again, ...sorted.unanswered];
-  if (toSend.length === 0) return { kind: "awaiting-reviewer", ids: sorted.answered.map((c) => c.id) };
+  // The author appears in a command example in the agent's instructions.
+  if (
+    typeof options.agentName !== "string" ||
+    !options.agentName.trim() ||
+    !/^[\p{L}\p{M}\p{N} ._-]+$/u.test(options.agentName)
+  ) {
+    return {
+      kind: "failed",
+      message: "Set crit.agentName to a name using letters, numbers, spaces, dots, underscores or hyphens.",
+    };
+  }
+  const toSend = options.onlyId === undefined ? open.filter((c) => needsAgent(c, options.agentName)) : open;
+  if (toSend.length === 0) return { kind: "awaiting-reviewer", ids: open.map((c) => c.id) };
   const lines = [
-    ...(round === 1 ? firstRoundHeader(open, options) : laterRoundHeader(round, sorted)),
+    options.onlyId === undefined
+      ? "Address the unresolved crit review comments in this repository."
+      : "Address this crit review comment in this repository.",
+    ...(options.onlyId === undefined
+      ? ["Comments that you answered last, with no new reply from the reviewer, are left out."]
+      : []),
+    "",
+    "Comments (id, location, body), each with its latest reply when it has one:",
+    ...toSend.flatMap((c) => (c.replies.length === 0 ? [describe(c)] : [describe(c), latestReply(c)])),
     "",
     "For each comment:",
     "1. Read the file at the given lines (run `crit comments --json` for the exact anchor text if lines have shifted).",
@@ -39,73 +58,28 @@ export function agentPrompt(comments: readonly ReviewComment[], options: AgentPr
   return { kind: "ok", prompt: lines.join("\n"), ids: toSend.map((c) => c.id) };
 }
 
-interface SortedComments {
-  readonly fresh: ReviewComment[];
-  readonly followUp: ReviewComment[];
-  readonly again: ReviewComment[];
-  readonly unanswered: ReviewComment[];
-  readonly answered: ReviewComment[];
-}
-
-function sortByRound(
-  open: readonly ReviewComment[],
-  earlier: ReadonlyMap<string, number>,
-  options: AgentPromptOptions,
-): SortedComments {
-  const sorted: SortedComments = { fresh: [], followUp: [], again: [], unanswered: [], answered: [] };
-  for (const c of open) {
-    const seen = earlier.get(c.id);
-    const agentSpokeLast = c.replies[c.replies.length - 1]?.author === options.agentName;
-    if (seen === undefined) sorted.fresh.push(c);
-    else if (agentSpokeLast) (options.onlyId === undefined ? sorted.answered : sorted.again).push(c);
-    else if (c.replies.length > seen) sorted.followUp.push(c);
-    else sorted.unanswered.push(c);
-  }
-  return sorted;
-}
-
-function firstRoundHeader(open: readonly ReviewComment[], options: AgentPromptOptions): string[] {
-  return [
-    options.onlyId === undefined
-      ? "Address the unresolved crit review comments in this repository."
-      : "Address this crit review comment in this repository.",
-    "",
-    "Comments (id, location, body):",
-    ...open.map(describe),
-  ];
-}
-
-function laterRoundHeader(round: number, sorted: SortedComments): string[] {
-  const section = (title: string, group: readonly ReviewComment[], quoteLatest: boolean): string[] =>
-    group.length === 0
-      ? []
-      : ["", title, ...group.flatMap((c) => (quoteLatest ? [describe(c), latestReply(c)] : [describe(c)]))];
-  return [
-    `Round ${round} of crit review comments in this repository, in the same session as the earlier rounds.`,
-    "The reviewer read your replies. Comments you answered that got no new reply are left out.",
-    ...section("New comments (id, location, body):", sorted.fresh, false),
-    ...section("Comments you answered before; the reviewer replied again:", sorted.followUp, true),
-    ...section("Handed to you again by the reviewer, although you replied:", sorted.again, true),
-    ...section("Still open from the last round, no reply from you yet:", sorted.unanswered, false),
-  ];
-}
-
 function latestReply(c: ReviewComment): string {
   const reply = c.replies[c.replies.length - 1];
   if (reply === undefined) return "    (no replies)";
-  return `    latest reply (${printable(reply.author)}): ${printable(reply.body).replace(/\s*\n\s*/g, " ")}`;
+  return `    latest reply (${oneLine(reply.author)}): ${oneLine(reply.body)}`;
 }
 
 function describe(c: ReviewComment): string {
+  const file = oneLine(c.path ?? "");
   const where =
     c.scope === "review"
       ? "review-level"
       : c.scope === "file"
-        ? `file ${c.path ?? ""}`
-        : `${c.path ?? ""}:${lineRangeLabel(c.startLine, c.endLine)}`;
+        ? `file ${file}`
+        : `${file}:${lineRangeLabel(c.startLine, c.endLine)}`;
   const replies =
     c.replies.length > 0 ? ` [${c.replies.length} earlier repl${c.replies.length === 1 ? "y" : "ies"}]` : "";
-  return `- ${c.id} (${where})${replies}: ${printable(c.body).replace(/\s*\n\s*/g, " ")}`;
+  return `- ${oneLine(c.id)} (${where})${replies}: ${oneLine(c.body)}`;
+}
+
+/** Review text stays on its own line, so it cannot add a line that looks like an instruction of Critter. */
+function oneLine(text: string): string {
+  return printable(text).replace(/\s*[\n\u2028\u2029]\s*/g, " ");
 }
 
 /** Drops control characters (escape sequences included); keeps tab and newline. */

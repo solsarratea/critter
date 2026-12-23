@@ -22,13 +22,13 @@ suite("Step 17: Open Story authors a story when there is none", () => {
       { cwd: workspace() },
     );
     fs.writeFileSync(path.join(workspace(), "author.txt"), "one\nTWO\n");
-    await config().update("agentCommand", "echo", vscode.ConfigurationTarget.Global);
+    await config().update("agentExecutable", "echo", vscode.ConfigurationTarget.Global);
     await crit("comment", "--clear");
     await vscode.commands.executeCommand("crit.loadComments");
   });
   suiteTeardown(async () => {
     if (!critOnPath()) return; // the setup skipped, so there is nothing to clean up
-    await config().update("agentCommand", undefined, vscode.ConfigurationTarget.Global);
+    await config().update("agentExecutable", undefined, vscode.ConfigurationTarget.Global);
     await vscode.commands.executeCommand("workbench.action.closeAllEditors");
     for (const terminal of agentTerminals()) terminal.dispose();
     await crit("stop").catch(() => "");

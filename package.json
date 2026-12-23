@@ -261,17 +261,26 @@
           "markdownDescription": "With `#crit.reviewScope#` set to `branch`: the branch the diff is measured against when no crit review exists yet (like crit's `--base-branch`). Empty detects `origin/HEAD`, then `main`, then `master`.",
           "scope": "resource"
         },
-        "crit.agentCommand": {
+        "crit.agentExecutable": {
           "type": "string",
           "default": "claude",
-          "markdownDescription": "Interactive agent CLI started in an integrated terminal in the repo (e.g. `claude`, `codex`). The prompt is written to `.crit/agent/prompt/` and the agent is told to read it, as its last argument on the first hand-off and pasted into the running session afterwards. User or machine settings only.",
+          "markdownDescription": "Agent program name on PATH or full path. Critter starts it directly with `#crit.agentArgs#` and the prompt pointer. User or machine settings only.",
+          "scope": "machine"
+        },
+        "crit.agentArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Arguments for `#crit.agentExecutable#`, one item for each argument. They come before the prompt pointer. User or machine settings only.",
           "scope": "machine"
         },
         "crit.agentName": {
           "type": "string",
           "default": "Claude Code",
-          "markdownDescription": "Author name the agent is told to use for its replies (`--author`).",
-          "scope": "resource"
+          "markdownDescription": "Author name the agent is told to use for its replies (`--author`). A thread whose last reply has this author waits for the reviewer and stays out of the next batch. Use letters, numbers, spaces, dots, underscores or hyphens. User or machine settings only.",
+          "scope": "machine"
         },
         "crit.storyInDiff": {
           "type": "boolean",
