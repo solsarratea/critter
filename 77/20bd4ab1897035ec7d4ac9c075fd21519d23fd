@@ -1,0 +1,105 @@
+src/crit/agentPrompt.ts
+  s_e05002392d299b::t_f64f71d0fe5a73 64,68,73-74,77-82
+  s_e8aa8dbf290244::t_c96e601f687bfa 19-21,25-37,39-47
+  s_e8aa8dbf290244::t_cd8d18eed05bdd 18
+  s_e05002392d299b::t_1d1d529390ab36 9
+src/api.ts
+  s_e8aa8dbf290244::t_7445fdc834c450 2
+  s_e8aa8dbf290244::t_4937e120f957f7 6,28-29,57-58
+test/unit/agentPrompt.test.ts
+  s_e05002392d299b::t_f64f71d0fe5a73 20-37
+  s_e8aa8dbf290244::t_ad02179756b496 18,68,70-72,74-76,81,84-85,88,91,95-96,99,102-109,111,114-116,119-120,123-124
+  s_e05002392d299b::t_e342ff03d12592 13-17,19
+README.md
+  s_e8aa8dbf290244::t_735aa962b1748b 43-51,53-64
+  s_36c2ceafe29565::t_20683b0f96fd92 85,93
+  s_c2834e49fd4b27::t_da0ec86d54c064 52,83-84,92,94,98-113
+src/editor/terminal.ts
+  s_e8aa8dbf290244::t_c3b5762a60e260 43
+  s_e05002392d299b::t_f64f71d0fe5a73 90
+  s_e8aa8dbf290244::t_cc5ebba726c508 112-119
+  s_e8aa8dbf290244::t_1ed6245de3f011 10-18,35-36,40,44-47,50-51,54-65,69-72,85-87,95,97-98,103-111,120-121,123-130,132-138,140-153,159-160,164-165,168-176
+  s_36c2ceafe29565::t_7f407bc5bd7113 1,6,8,19-24,26-31,67-68,73-74,122,131,162,166-167
+  s_36c2ceafe29565::t_f0c7ffec42613d 139
+  s_c2834e49fd4b27::t_4e57936c584374 4,66,75-84,154-158,161,163
+src/crit/agentFiles.ts
+  s_e05002392d299b::t_f64f71d0fe5a73 42-44
+test/unit/agentLaunch.test.ts
+  s_e05002392d299b::t_f64f71d0fe5a73 29-35
+  s_36c2ceafe29565::t_d2239ea14481f1 1,3-4,14,16-28,36-42
+  s_c2834e49fd4b27::t_c89a1701e6cc6b 2,5-13,15
+package.json
+  s_e8aa8dbf290244::t_735aa962b1748b 276
+  s_36c2ceafe29565::t_8d1430c28db303 264,268-275,283
+  s_c2834e49fd4b27::t_b871036d2833d3 267,282
+src/commands/story.ts
+  s_e8aa8dbf290244::t_4937e120f957f7 89
+  s_36c2ceafe29565::t_9e32b96e8a2b32 90-91
+src/workspace/critWorkspace.ts
+  s_e8aa8dbf290244::t_e79e28f7f97a67 5,276
+  s_e8aa8dbf290244::t_c3b5762a60e260 52,269,277
+  s_c2834e49fd4b27::t_08f7a26526df42 48
+test/unit/agentFiles.test.ts
+  s_e05002392d299b::t_f64f71d0fe5a73 48-54
+  s_36c2ceafe29565::t_f27ace0f208ed3 63
+  s_e05002392d299b::t_7e6130f71fc91b 55-56
+test/e2e/suite/agent.test.ts
+  s_e8aa8dbf290244::t_cc5ebba726c508 20-25,65-68,70-78,218-225
+  s_36c2ceafe29565::t_f7b4090dd5fc62 50-63,153-154,167,175,178,204-205
+  s_e8aa8dbf290244::t_7cdbe0e813727c 9,14-19,26-28,34-40,64,69,84-87,91,99-104,108-110,113,116,120-121,124,128-134,136-141,145-148,155-166,168-171,173,176-177,180-190,193-196,200-202,206-213,215-217,226-236,259,271
+  s_e05002392d299b::t_5edaa92f178845 13
+  s_36c2ceafe29565::t_081f59cf4d4883 3,10-12,29-33,41-49,79,93,123,125-127,135,179,191-192,197-199,203
+  s_e05002392d299b::t_6c90f32de79e2b 94-96,142-144,149-152
+src/commands/comments.ts
+  s_e8aa8dbf290244::t_4937e120f957f7 12,17-22,27-28,36,38-40,42,44,46-60
+  s_36c2ceafe29565::t_9e32b96e8a2b32 24-26,37
+  s_36c2ceafe29565::t_a05b9e974490cf 2
+src/crit/agentLaunch.ts
+  s_e05002392d299b::t_f64f71d0fe5a73 11-12,27
+  s_36c2ceafe29565::t_89776d3c70b382 1-2,9-10,13-26,28-31
+  s_c2834e49fd4b27::t_f494f4689e45b2 3-8
+src/commands/index.ts
+  s_e8aa8dbf290244::t_7445fdc834c450 8
+test/e2e/suite/storyAuthor.test.ts
+  s_c2834e49fd4b27::t_0262de897a286c 25,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "7720bd4ab1897035ec7d4ac9c075fd21519d23fd",
+  "prompts": {},
+  "sessions": {
+    "s_36c2ceafe29565": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7e600d7e-af19-4575-8c64-ffc25e0d1f6f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    },
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    },
+    "s_e05002392d299b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "70712aab-ead2-4302-8c7f-a745d15be052",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    },
+    "s_e8aa8dbf290244": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ab96676-b8f4-4e92-90b1-5c54ee93165c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
