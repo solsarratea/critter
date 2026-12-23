@@ -86,7 +86,9 @@ export function storyCommands({ registry, ui, agentTerminals, storyNotes }: Comm
   const handToAgent = async (ws: CritWorkspace): Promise<OpenStoryOutcome> => {
     const outcome = await ws.authorStoryCommand();
     if (outcome.kind !== "ok") return outcome;
-    agentTerminals.run(ws.folder, outcome.agentCommand, outcome.prompt);
+    // a new agent each time: a story does not go to the terminal of the review
+    const launched = agentTerminals.launch(ws.folder, outcome.prompt);
+    if (launched.kind === "failed") return launched;
     void vscode.window.setStatusBarMessage(
       "Critter: the agent is writing the story; the preview opens when it lands.",
       5000,

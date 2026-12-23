@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import type { Failed } from "../crit/cli";
 import { debounceByKey } from "../crit/debounce";
 import {
   type CritComment,
@@ -8,12 +9,23 @@ import {
   isCritComment,
   showComment,
 } from "../editor/comments/commentRenderer";
+import type { AgentChoice } from "../editor/terminal";
 import { type AddressOutcome, CritWorkspace } from "../workspace/critWorkspace";
 import type { ContextFailure } from "../workspace/registry";
 import type { CommandDeps } from "./deps";
 
+export type AddressResult =
+  | (Extract<AddressOutcome, { readonly kind: "ok" }> & { readonly delivery: "copied" | "launched" })
+  | Exclude<AddressOutcome, { readonly kind: "ok" }>
+  | { readonly kind: "cancelled" }
+  | Failed;
+
 export interface CommentActions {
-  addressComments(uri: vscode.Uri | undefined, commentId?: string): Promise<AddressOutcome | ContextFailure>;
+  addressComments(
+    uri: vscode.Uri | undefined,
+    commentId?: string,
+    options?: { readonly reselect?: boolean; readonly answer?: AgentChoice },
+  ): Promise<AddressResult | ContextFailure>;
 }
 
 /** Gutter threads: add, reply, edit, delete, resolve, reveal, re-anchor, hand to the agent. */
@@ -21,17 +33,31 @@ export function commentCommands({ registry, agentTerminals }: CommandDeps): {
   actions: CommentActions;
   disposables: vscode.Disposable[];
 } {
-  const addressComments: CommentActions["addressComments"] = (uri, commentId) =>
-    registry.withWorkspace(uri, async (ws) => {
-      const outcome = await ws.addressCommand(commentId, agentTerminals.isLive(ws.folder));
-      if (outcome.kind === "ok") agentTerminals.run(ws.folder, outcome.agentCommand, outcome.prompt);
-      else if (outcome.kind === "no-comments")
+  // each request builds the prompt again from the review as it is now
+  const addressComments: CommentActions["addressComments"] = (uri, commentId, options = {}) =>
+    registry.withWorkspace(uri, async (ws): Promise<AddressResult> => {
+      const built = await ws.addressCommand(commentId);
+      if (built.kind === "no-comments") {
         void vscode.window.showInformationMessage("Critter: no unresolved comments to address.");
-      else if (outcome.kind === "awaiting-reviewer")
+      } else if (built.kind === "awaiting-reviewer") {
         void vscode.window.showInformationMessage(
-          `Critter: the agent already replied to ${outcome.ids.length === 1 ? "the open comment" : `all ${outcome.ids.length} open comments`}. Reply in the thread or resolve it before the next hand-off.`,
+          `Critter: the agent replied last on ${built.ids.length === 1 ? "the open comment" : `all ${built.ids.length} open comments`}. Reply in the thread or resolve it before the next hand-off.`,
         );
-      return outcome;
+      }
+      if (built.kind !== "ok") return built;
+      const handed = await agentTerminals.handOff(ws.folder, built.prompt, options);
+      if (handed.kind === "cancelled" || handed.kind === "failed") return handed;
+      const changeTerminal = "Change terminal";
+      const disconnect = "Disconnect";
+      const message =
+        handed.kind === "copied"
+          ? `Critter: copied. Paste the instruction into "${handed.terminal}" and submit it.`
+          : `Critter: launched the agent in a new terminal. The next hand-off copies the instruction for it.`;
+      void vscode.window.showInformationMessage(message, changeTerminal, disconnect).then((choice) => {
+        if (choice === changeTerminal) void addressComments(ws.folder.uri, commentId, { reselect: true });
+        if (choice === disconnect) agentTerminals.disconnect(ws.folder);
+      });
+      return { ...built, delivery: handed.kind };
     });
 
   const deleteComment = async (comment: CritComment): Promise<unknown> => {

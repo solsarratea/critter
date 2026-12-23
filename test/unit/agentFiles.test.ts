@@ -45,13 +45,22 @@ suite("agentFiles", () => {
     assert.ok(fs.existsSync(path.join(repo, second)));
   });
 
+  test("an old folder among the prompts does not stop a hand-off", () => {
+    const now = Date.now();
+    const folder = path.join(repo, ".crit/agent/prompt/committed");
+    fs.mkdirSync(folder, { recursive: true });
+    const written = writeAgentPrompt(repo, "body", now + 25 * 60 * 60 * 1000);
+    assert.equal(fs.readFileSync(path.join(repo, written), "utf8"), "body");
+    assert.ok(fs.existsSync(folder));
+  });
+
   test("a symlinked exchange folder or file is never written through", () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), "crit-agent-outside-"));
     try {
       fs.symlinkSync(outside, path.join(repo, ".crit"));
       assert.throws(() => agentFileDir(repo, "story"), /symbolic link/);
       assert.deepEqual(fs.readdirSync(outside), [], "nothing created through the link");
-      fs.rmSync(path.join(repo, ".crit"));
+      fs.unlinkSync(path.join(repo, ".crit"));
 
       const dir = agentFileDir(repo, "story");
       const target = path.join(outside, "victim.txt");

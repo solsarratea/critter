@@ -40,19 +40,28 @@ does the same after you dismiss the offer.
 
 ### 3. Hand the comments to an agent
 
-- **Address comments with agent** (status bar menu) sends every open comment; **Ask
-  Agent** on a thread sends just that one.
-- The first hand-off starts the agent in a "crit agent" terminal; later ones go to that
-  same session. That terminal sets `CRIT_PLAN_REVIEW=off`, so a plan the agent writes
-  there does not open crit's plan review in the browser.
-- The agent changes the code and answers through `crit comment`, so its replies appear
-  in the threads. You resolve them, reply where more is needed, and hand off again.
-- A later hand-off to the same session sends only what changed: new comments, comments
-  where you replied again (your latest reply quoted), and comments the agent never
-  answered. Comments the agent answered and you did not reply to are left out. When nothing
-  is left to send, Critter says so instead of starting the agent again. Closing the
-  terminal starts over at round 1. So does an agent that ended: the next hand-off starts
-  a new agent in that terminal. This needs the shell integration of the editor.
+- **Address comments with agent** (status bar menu) sends each open thread that needs the
+  agent: a thread with no reply, or a thread where the last reply is not from the agent
+  (`crit.agentName`). The latest reply of each thread is quoted. **Ask Agent** on a thread
+  sends just that one, also when the agent replied last.
+- The first hand-off asks where your agent runs:
+  - **Use existing terminal**: pick the terminal of your Claude Code, Codex or other agent
+    session. Critter copies a short instruction to the clipboard and shows that terminal.
+    Paste the instruction and submit it. Critter never types into a terminal and never
+    presses Enter.
+  - **Start agent**: Critter starts `crit.agentExecutable` in a new "crit agent" terminal, with
+    the instruction as its argument. That terminal sets `CRIT_PLAN_REVIEW=off`, so a plan
+    that the agent writes there does not open the plan review of crit in the browser.
+- Critter keeps that terminal for the workspace folder, in memory only. The next hand-off
+  copies the instruction for it again. Use **Change terminal** or **Disconnect** in the
+  message after a hand-off. Closing the terminal or loading the editor again clears the choice.
+- The instruction names a new prompt file under `.crit/agent/prompt/`. The agent changes the
+  code and answers through `crit comment`, so its replies appear in the threads. You
+  resolve them, reply where more is needed, and hand off again.
+- Crit holds the review, and your agent holds its own conversation. Critter builds each
+  prompt again from the threads as they are now. "Copied" or "Launched" does not mark a
+  thread as answered: only a reply of the agent in crit does. A thread that the agent did
+  not answer is in the next batch. When no thread needs the agent, Critter says so and stops.
 
 Critter does not start or finish crit review rounds; run `crit` in a terminal for
 that. Comments made there still show in the gutter.
@@ -71,19 +80,36 @@ Changes view empties and the comments and the story go, unless `crit.reviewScope
 ## Settings
 
 Change them in VSCodium's Settings (`Cmd+,` / `Ctrl+,`, search for "crit") or in
-`settings.json`. `crit.path` and `crit.agentCommand` name programs to run, so they are
-read from your user settings only; a repository's `.vscode/settings.json` cannot set
-them. The others can also be set per workspace.
+`settings.json`. `crit.path` and all `crit.agent*` settings come from user or machine settings.
+A repository's
+`.vscode/settings.json` cannot set them. The others can also be set per workspace.
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `crit.path` | `crit` | Path to the crit executable. |
 | `crit.reviewScope` | `uncommitted` | `uncommitted`: the work since the last commit; a commit clears the comments and the story. `branch`: the whole branch against the base branch, as crit shows it; a commit changes nothing. |
 | `crit.baseBranch` | `""` | With the `branch` scope: the branch the diff is measured against before a review exists. Empty detects `origin/HEAD`, `main`, `master`. |
-| `crit.agentCommand` | `claude` | Interactive agent CLI started in the terminal, for example `claude` or `codex`. |
-| `crit.agentName` | `Claude Code` | Author name the agent is told to use for its replies. |
+| `crit.agentExecutable` | `claude` | Program name on PATH (for example `codex`) or full path. Critter launches it directly. |
+| `crit.agentArgs` | `[]` | Arguments for `crit.agentExecutable`, one item for each argument. |
+| `crit.agentName` | `Claude Code` | Author name the agent is told to use for its replies. Use letters, numbers, spaces, dots, underscores or hyphens. A thread where this author replied last waits for you. |
 | `crit.storyNotes` | `true` | Show the story's notes above the hunks in the editor. |
 | `crit.storyInDiff` | `false` | Open story hunks in the diff against the review base instead of the plain file. |
+
+### Migrating from `crit.agentCommand`
+
+Critter still accepts a bare program name from the old user setting when
+`crit.agentExecutable` is unset. Shell aliases, pipelines and command lines are no
+longer supported. For example, replace `claude --model opus` with the following user settings
+and remove `crit.agentCommand`.
+
+```json
+{
+  "crit.agentExecutable": "claude",
+  "crit.agentArgs": ["--model", "opus"]
+}
+```
+
+**Use existing terminal** requires no launch settings.
 
 ## Local development
 

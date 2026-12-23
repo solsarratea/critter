@@ -5,6 +5,7 @@ import { type DiffActions, diffCommands } from "./diff";
 import { reviewCommands } from "./review";
 import { type StoryActions, storyCommands } from "./story";
 
+export type { AddressResult } from "./comments";
 export type { CommandDeps } from "./deps";
 export type { OpenDiffOutcome, WalkChangesOutcome } from "./diff";
 export type { OpenStoryOutcome } from "./story";

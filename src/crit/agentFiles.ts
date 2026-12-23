@@ -39,7 +39,9 @@ export function writeAgentPrompt(repoRoot: string, prompt: string, now: number =
   const dir = agentFileDir(repoRoot, PROMPT_PURPOSE);
   for (const file of fs.readdirSync(dir)) {
     const full = path.join(dir, file);
-    if (now - fs.lstatSync(full).mtimeMs > PROMPT_KEEP_MS) fs.rmSync(full, { force: true });
+    const stat = fs.lstatSync(full);
+    // rmSync throws on a folder, and a repository can commit one here
+    if (!stat.isDirectory() && now - stat.mtimeMs > PROMPT_KEEP_MS) fs.rmSync(full, { force: true });
   }
   const name = `prompt-${now}.md`;
   writeAgentFile(dir, name, prompt);
