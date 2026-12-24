@@ -1,6 +1,7 @@
 import * as assert from "node:assert/strict";
 import { parseStory } from "../../src/crit/story";
 import type { ResolvedStory } from "../../src/editor/story/resolvedStory";
+import type { MementoLike } from "../../src/editor/story/storyMemento";
 import { fixtureText } from "./main";
 
 /** The story fixture resolved against a diff where ch2's only hunk went stale; `overrides` replace whole fields. */
@@ -37,5 +38,16 @@ export function resolvedStory(overrides: Partial<ResolvedStory> = {}): ResolvedS
     stale: 1,
     unplaced: 0,
     ...overrides,
+  };
+}
+
+export function memoryStore(): MementoLike & { readonly store: Map<string, unknown> } {
+  const store = new Map<string, unknown>();
+  return {
+    store,
+    get: <T>(key: string) => store.get(key) as T | undefined,
+    update: async (key, value) => {
+      store.set(key, value);
+    },
   };
 }
