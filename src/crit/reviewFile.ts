@@ -42,6 +42,21 @@ export interface ReviewFile {
   readonly story?: unknown;
 }
 
+export function missingCommentFiles(
+  comments: readonly ReviewComment[],
+  exists: (path: string) => boolean,
+): Map<string, string[]> {
+  const byPath = new Map<string, string[]>();
+  for (const { id, path, resolved } of comments) {
+    if (resolved || path === undefined) continue;
+    const ids = byPath.get(path);
+    if (ids) ids.push(id);
+    else byPath.set(path, [id]);
+  }
+  for (const path of byPath.keys()) if (exists(path)) byPath.delete(path);
+  return byPath;
+}
+
 export function openCount(review: ReviewFile): number {
   return review.comments.filter((c) => !c.resolved).length;
 }

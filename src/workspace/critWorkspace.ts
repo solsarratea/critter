@@ -19,7 +19,7 @@ import {
   renamedPaths,
 } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
-import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
+import { formatComments, missingCommentFiles, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
 import { createSerialQueue } from "../crit/serialQueue";
 import { BaseDiff, gitPath } from "../editor/changes/baseDiff";
@@ -267,8 +267,7 @@ export class CritWorkspace implements vscode.Disposable {
 
   async addressCommand(onlyId?: string): Promise<AddressOutcome> {
     let loaded = await this.loadReview();
-    if (!("kind" in loaded)) {
-      await this.settleMissingFiles(loaded.review);
+    if (!("kind" in loaded) && (await this.settleMissingFiles(loaded.review))) {
       loaded = await this.loadReview();
     }
     if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "no-comments" } : loaded;
@@ -420,26 +419,27 @@ export class CritWorkspace implements vscode.Disposable {
     return store;
   }
 
-  private async settleMissingFiles(review: ReviewFile): Promise<void> {
+  private async settleMissingFiles(review: ReviewFile): Promise<boolean> {
     const root = this.folder.uri.fsPath;
     const exists = (path: string): boolean => fs.existsSync(nodePath.join(root, path));
-    const open = review.comments.filter((c) => !c.resolved);
-    const missing = new Set(open.flatMap((c) => (c.path === undefined || exists(c.path) ? [] : [c.path])));
-    if (missing.size === 0) return;
+    const missing = missingCommentFiles(review.comments, exists);
+    if (missing.size === 0) return false;
     const base = this.baseRef;
     const renames = base === undefined ? [] : await renamedPaths(nodeExec, gitPath(), root, base);
-    for (const path of missing) {
-      const to = renames.find((rename) => rename.from === path)?.to;
+    const targets = new Map(renames.map(({ from, to }) => [from, to]));
+    for (const [path, ids] of missing) {
+      const to = targets.get(path);
       if (to !== undefined && exists(to)) {
         await this.moveComments(path, to);
         continue;
       }
       let resolved = true;
-      for (const comment of open.filter((c) => c.path === path)) {
-        resolved = (await this.comments.setResolved(comment.id, true)).kind === "ok" && resolved;
+      for (const id of ids) {
+        resolved = (await this.comments.setResolved(id, true)).kind === "ok" && resolved;
       }
       if (resolved) this.tell(`resolved the open comments on the deleted file ${path}`);
     }
+    return true;
   }
 
   private async moveComments(from: string, to: string): Promise<void> {
