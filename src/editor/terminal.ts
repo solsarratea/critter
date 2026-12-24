@@ -4,6 +4,7 @@ import { writeAgentPrompt } from "../crit/agentFiles";
 import { agentExecutable, findExecutable } from "../crit/agentLaunch";
 import { promptPointer } from "../crit/agentPrompt";
 import type { Failed } from "../crit/cli";
+import { errorMessage } from "../crit/errors";
 
 const TERMINAL_NAME = "crit agent";
 const NO_BROWSER_PLAN_REVIEW = { CRIT_PLAN_REVIEW: "off" };
@@ -21,7 +22,6 @@ export type HandOff =
 
 const keyOf = (folder: vscode.WorkspaceFolder): string => folder.uri.toString();
 const failed = (message: string): Failed => ({ kind: "failed", message });
-const describe = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function isFile(file: string): boolean {
   try {
@@ -60,25 +60,14 @@ export class AgentTerminals implements vscode.Disposable {
     const choice: AgentChoice | undefined =
       current !== undefined ? { kind: "terminal", terminal: current } : (options.answer ?? (await this.ask()));
     if (choice === undefined) return { kind: "cancelled" };
-    let pointer: string;
-    try {
-      pointer = promptPointer(writeAgentPrompt(folder.uri.fsPath, prompt));
-    } catch (error: unknown) {
-      return failed(`cannot hand the prompt to the agent: ${describe(error)}`);
-    }
-    if (choice.kind === "start") {
-      const terminal = this.start(folder, pointer);
-      if ("kind" in terminal) return terminal;
-      this.selected.set(keyOf(folder), terminal);
-      return { kind: "launched" };
-    }
+    if (choice.kind === "start") return this.launch(folder, prompt, true);
     const { terminal } = choice;
     const closed = () => terminal.exitStatus !== undefined || !vscode.window.terminals.includes(terminal);
     if (closed()) return failed("The selected terminal closed. Choose another terminal and try again.");
     try {
-      await vscode.env.clipboard.writeText(pointer);
+      await vscode.env.clipboard.writeText(this.preparePrompt(folder, prompt));
     } catch (error: unknown) {
-      return failed(`Cannot copy the agent instruction: ${describe(error)}`);
+      return failed(`Cannot copy the agent instruction: ${errorMessage(error)}`);
     }
     if (closed()) return failed("Instruction copied, but the selected terminal closed. Choose another terminal.");
 
@@ -87,15 +76,15 @@ export class AgentTerminals implements vscode.Disposable {
     return { kind: "copied", terminal: choice.terminal.name };
   }
 
-  launch(folder: vscode.WorkspaceFolder, prompt: string): { readonly kind: "launched" } | Failed {
-    let pointer: string;
+  launch(folder: vscode.WorkspaceFolder, prompt: string, remember = false): { readonly kind: "launched" } | Failed {
     try {
-      pointer = promptPointer(writeAgentPrompt(folder.uri.fsPath, prompt));
+      const terminal = this.start(folder, this.preparePrompt(folder, prompt));
+      if ("kind" in terminal) return terminal;
+      if (remember) this.selected.set(keyOf(folder), terminal);
+      return { kind: "launched" };
     } catch (error: unknown) {
-      return failed(`cannot hand the prompt to the agent: ${describe(error)}`);
+      return failed(`Cannot launch the agent: ${errorMessage(error)}`);
     }
-    const terminal = this.start(folder, pointer);
-    return "kind" in terminal ? terminal : { kind: "launched" };
   }
 
   dispose(): void {
@@ -138,6 +127,10 @@ export class AgentTerminals implements vscode.Disposable {
       { placeHolder: "Critter: the terminal where your agent runs" },
     );
     return picked === undefined ? undefined : { kind: "terminal", terminal: picked.terminal };
+  }
+
+  private preparePrompt(folder: vscode.WorkspaceFolder, prompt: string): string {
+    return promptPointer(writeAgentPrompt(folder.uri.fsPath, prompt));
   }
 
   private start(folder: vscode.WorkspaceFolder, pointer: string): vscode.Terminal | Failed {
