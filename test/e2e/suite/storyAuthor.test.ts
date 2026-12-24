@@ -4,7 +4,16 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { critOnPath, ingestStory, waitFor } from "../../helpers/main";
-import { agentTerminals, api, clearComments, config, crit, waitForStory, workspace } from "../helpers";
+import {
+  agentTerminals,
+  api,
+  clearComments,
+  config,
+  crit,
+  waitForStory,
+  waitForStoryPreview,
+  workspace,
+} from "../helpers";
 
 suite("Step 17: Open Story authors a story when there is none", () => {
   let scratch = "";
@@ -60,10 +69,20 @@ suite("Step 17: Open Story authors a story when there is none", () => {
   test("when the story lands the preview opens by itself", async () => {
     scratch = await ingestStory(workspace(), ["author.txt"], "Authored story");
     await waitForStory("Authored story");
-    await waitFor(
-      () => vscode.window.tabGroups.all.some((g) => g.tabs.some((t) => t.label.includes("story.md"))),
-      5000,
-      "preview opened after authoring",
+    await waitForStoryPreview();
+  });
+
+  test("a failed agent launch leaves the existing story intact", async function () {
+    this.timeout(20000);
+    await config().update(
+      "agentExecutable",
+      path.join(workspace(), "missing-agent"),
+      vscode.ConfigurationTarget.Global,
     );
+    const result = await api().updateStory({ confirm: false });
+    assert.equal(result.kind, "failed");
+    if (result.kind === "failed") assert.match(result.message, /cannot find the agent program/);
+    await vscode.commands.executeCommand("crit.loadComments");
+    assert.equal(api().resolvedStory()?.story.prologue.title, "Authored story");
   });
 });

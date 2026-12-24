@@ -1,8 +1,7 @@
 import * as fs from "node:fs";
 import * as nodePath from "node:path";
 import * as vscode from "vscode";
-import { agentFileDir, agentFilePath, writeAgentFile } from "../crit/agentFiles";
-import { agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
+import { type AgentPrompt, agentPrompt } from "../crit/agentPrompt";
 import { background } from "../crit/background";
 import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
 import {
@@ -27,7 +26,7 @@ import { CommentRenderer, type ThreadSummary, type ThreadsView } from "../editor
 import type { ReviewState } from "../editor/statusText";
 import type { ResolvedStory } from "../editor/story/resolvedStory";
 import type { MementoLike } from "../editor/story/storyMemento";
-import { breadcrumb, storyFingerprint } from "../editor/story/storyWalk";
+import { breadcrumb } from "../editor/story/storyWalk";
 import { CommentWriter, type Loaded } from "./commentWriter";
 import { StorySession, type StoryView } from "./storySession";
 
@@ -45,16 +44,7 @@ export type DumpReviewOutcome =
   | { readonly kind: "ok"; readonly reviewFile: string; readonly review: ReviewFile }
   | WatchFailure;
 
-export type AuthorStoryOutcome =
-  | { readonly kind: "ok"; readonly prompt: string; readonly storyPath: string }
-  | CritFailure;
-
-export type AddressOutcome =
-  | { readonly kind: "ok"; readonly prompt: string; readonly ids: readonly string[] }
-  | { readonly kind: "no-comments" }
-  | { readonly kind: "awaiting-reviewer"; readonly ids: readonly string[] }
-  | { readonly kind: "unknown-thread" }
-  | WatchFailure;
+export type AddressOutcome = AgentPrompt | CritFailure;
 
 const HEAD_MOVED_DEBOUNCE_MS = 300;
 
@@ -121,7 +111,7 @@ export class CritWorkspace implements vscode.Disposable {
       log: (text) => this.log(text),
     });
     this.session.onDidChange((story) => {
-      if (this.authoringFrom === undefined || story === undefined || storyFingerprint(story) === this.authoringFrom)
+      if (this.authoringFrom === undefined || story === undefined || JSON.stringify(story.story) === this.authoringFrom)
         return;
       this.authoringFrom = undefined;
       this.authoredEmitter.fire(story);
@@ -228,40 +218,8 @@ export class CritWorkspace implements vscode.Disposable {
     return { kind: "ok", reviewFile: store.reviewFile, review };
   }
 
-  async authorStoryCommand(): Promise<AuthorStoryOutcome> {
-    const cwd = this.folder.uri.fsPath;
-    let dir: string;
-    try {
-      dir = agentFileDir(cwd, "story", ["guide.md", "prep.txt", "story.json"]);
-    } catch (error: unknown) {
-      return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
-    }
-    const guide = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--guide"] });
-    if (guide.kind !== "ok") return guide;
-    writeAgentFile(dir, "guide.md", guide.stdout);
-    const prepPath = agentFilePath("story", "prep.txt");
-    const prep = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--prep", prepPath] });
-    if (prep.kind !== "ok") return prep;
-    if (!fs.existsSync(nodePath.join(dir, "prep.txt"))) {
-      return { kind: "failed", message: "crit story --prep wrote no prep file (no diff to review?)" };
-    }
-    const prompt = storyAuthorPrompt({
-      guidePath: agentFilePath("story", "guide.md"),
-      prepPath,
-      storyPath: agentFilePath("story", "story.json"),
-    });
-    const stale = this.session.resolved;
-    if (this.review?.story !== undefined) {
-      const cleared = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--clear"] });
-      if (cleared.kind !== "ok") return cleared;
-      this.log("crit: cleared the existing story before authoring a new one");
-    }
-    this.authoringFrom = stale === undefined ? "" : storyFingerprint(stale);
-    return {
-      kind: "ok",
-      prompt,
-      storyPath: nodePath.join(dir, "story.json"),
-    };
+  expectAuthoredStory(): void {
+    this.authoringFrom = JSON.stringify(this.session.resolved?.story ?? null);
   }
 
   async addressCommand(onlyId?: string): Promise<AddressOutcome> {
@@ -486,6 +444,7 @@ export class CritWorkspace implements vscode.Disposable {
     for (const subscription of this.watch?.subscriptions ?? []) subscription.dispose();
     this.watch?.store.dispose();
     this.watch = undefined;
+    this.authoringFrom = undefined;
     this.applyBase(undefined);
     this.allThreads.clear();
     this.comments.clear();

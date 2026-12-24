@@ -98,7 +98,7 @@ export interface StoryAuthorPaths {
   readonly storyPath: string;
 }
 
-export function storyAuthorPrompt(paths: StoryAuthorPaths): string {
+export function storyAuthorPrompt(paths: StoryAuthorPaths, replace = false): string {
   return [
     "Author a crit story for this repository.",
     "",
@@ -107,7 +107,7 @@ export function storyAuthorPrompt(paths: StoryAuthorPaths): string {
     `3. Write the story JSON to ${paths.storyPath}. Cluster hunks by theme, not by file; every hunk`,
     "   appears exactly once in chapters or support; key_changes and risks must be non-empty;",
     "   reference hunks only by the (file_path, old_start) pairs from the prep file.",
-    `4. Run: crit story --story-file ${paths.storyPath} --no-open`,
+    `4. Run: crit story --story-file ${paths.storyPath} --no-open${replace ? " --refresh" : ""}`,
     "   If it prints ok:false with duplicated or missing hunks, fix the JSON and run it again.",
     "",
     "Rules: do not run bare crit and do not wait for Finish Review; do not run crit comment,",

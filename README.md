@@ -22,8 +22,8 @@ Three ways to read what changed against the review base:
   per chapter shown as a note above its hunks. `Ctrl+Alt+]` / `Ctrl+Alt+[` walk hunk by
   hunk, adding `Shift` jumps by chapter. **Critter: Open Story** previews it, or has the
   agent write one when there is none; **Critter: Update Story** rewrites it when the view
-  says it is out of date. The notes follow the Story view: collapse or hide the view and
-  they go.
+  says it is out of date. The existing story stays available until Crit imports its replacement.
+  Collapse or hide the Story view to hide the notes.
 
 In a repository with no commits, Critter offers to create an empty initial commit as
 the diff base. Your files stay uncommitted. **Critter: Create Empty Initial Commit**
