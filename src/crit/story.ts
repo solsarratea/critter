@@ -1,4 +1,6 @@
 import { isRepoRelative, type ParseResult } from "./cli";
+import { errorMessage } from "./errors";
+import { defined, isRecord, optionalArray, optionalNumber, optionalString } from "./record";
 
 export interface HunkRef {
   readonly filePath: string;
@@ -89,7 +91,7 @@ export function parseStory(raw: unknown): ParseResult<Story> {
     };
     return { ok: true, value: story };
   } catch (error: unknown) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: errorMessage(error) };
   }
 }
 
@@ -124,35 +126,6 @@ function coverage(value: unknown): Coverage | undefined {
 
 function nonEmpty(value: string | undefined): string | undefined {
   return value === "" ? undefined : value;
-}
-
-function defined<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
-  return value === undefined ? {} : ({ [key]: value } as { [P in K]?: V });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function optionalString(record: Record<string, unknown>, key: string): string | undefined {
-  const value = record[key];
-  if (value === undefined || value === null) return undefined;
-  if (typeof value !== "string") throw new Error(`${key}: expected a string`);
-  return value;
-}
-
-function optionalNumber(record: Record<string, unknown>, key: string): number | undefined {
-  const value = record[key];
-  if (value === undefined || value === null) return undefined;
-  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${key}: expected a number`);
-  return value;
-}
-
-function optionalArray(record: Record<string, unknown>, key: string): readonly unknown[] {
-  const value = record[key];
-  if (value === undefined || value === null) return [];
-  if (!Array.isArray(value)) throw new Error(`${key}: expected an array`);
-  return value;
 }
 
 function stringArray(record: Record<string, unknown>, key: string): readonly string[] {
