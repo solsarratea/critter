@@ -1,0 +1,21 @@
+src/editor/changes/baseDiff.ts
+  s_c2834e49fd4b27::t_ded146bbeb6297 61,84-86,92,102,114
+src/workspace/critWorkspace.ts
+  s_c2834e49fd4b27::t_70bb90547b7530 356,363,403,405-406
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "7330b6fad2cbf43013f1d954ce48a4d0f0fe77d0",
+  "prompts": {},
+  "sessions": {
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
