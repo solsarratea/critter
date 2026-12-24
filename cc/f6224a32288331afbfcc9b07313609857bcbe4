@@ -1,0 +1,23 @@
+src/crit/agentFiles.ts
+  s_c2834e49fd4b27::t_d8825843131a8f 1,42,46,48-49
+test/e2e/suite/agent.test.ts
+  s_c2834e49fd4b27::t_88df9cef63e933 13-14
+test/unit/agentFiles.test.ts
+  s_c2834e49fd4b27::t_eaf905a49c160c 40-43,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "ccf6224a32288331afbfcc9b07313609857bcbe4",
+  "prompts": {},
+  "sessions": {
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
