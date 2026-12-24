@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { Exec, Failed } from "./cli";
+import { errorMessage } from "./errors";
 import { isSafeRef } from "./gitBase";
 import { type Hunk, parseUnifiedDiff, untrackedHunk } from "./hunkIndex";
 
@@ -103,7 +104,7 @@ export async function createInitialCommit(exec: Exec, gitPath: string, cwd: stri
     });
     return moved.code === 0 ? { kind: "ok", sha } : failedGit("update-ref", moved.stderr);
   } catch (error: unknown) {
-    return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+    return { kind: "failed", message: errorMessage(error) };
   }
 }
 
