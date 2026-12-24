@@ -179,7 +179,6 @@ export class CritWorkspace implements vscode.Disposable {
     this.headWatch?.dispose();
     await this.watchHead();
     await this.ensureWatch();
-    await this.refreshBase();
     return outcome;
   }
 
@@ -354,12 +353,14 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   private async headMovedTo(before: ReviewContent): Promise<void> {
+    const previousBase = this.baseRef;
     await this.ensureWatch();
     if (this.disposed) return;
     const head = await headSha(nodeExec, gitPath(), this.folder.uri.fsPath);
     if (head === undefined || head === this.lastHead) return;
     const previous = this.lastHead;
     this.lastHead = head;
+    if (previousBase === this.baseRef) void this.base.refresh();
     if (this.reviewScope !== "uncommitted") return;
     if (before.reviewFile === undefined || before.reviewFile !== this.watch?.store.reviewFile) return;
     const moved = `${previous?.slice(0, 7) ?? "(none)"} -> ${head.slice(0, 7)}`;
@@ -399,7 +400,10 @@ export class CritWorkspace implements vscode.Disposable {
     const store = new ReviewStore(reviewFile);
     const subscriptions = [
       store.onDidChange((change) => {
+        const previousBase = this.baseRef;
         this.applyBase(change.review?.baseRef);
+        if (this.baseRef === previousBase && change.diff.updated.some((c) => c.replies.length > 0))
+          void this.base.refresh();
         this.allThreads.apply(this.folder.uri, change.diff);
         this.allThreads.reanchorOpenDocuments();
         for (const added of change.diff.added) {

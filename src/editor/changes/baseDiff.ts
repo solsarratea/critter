@@ -58,7 +58,7 @@ export class BaseDiff implements vscode.Disposable {
   readonly onDidChange = this.emitter.event;
   private ref: string | undefined;
   private current: readonly Hunk[] | undefined;
-  private key = "";
+  private requestId = 0;
 
   constructor(
     private readonly folder: vscode.WorkspaceFolder,
@@ -81,15 +81,15 @@ export class BaseDiff implements vscode.Disposable {
   /** Moves the base and recomputes the hunks; the gutter follows because the provider is re-set. */
   setBase(ref: string | undefined): void {
     const next = ref === "" ? undefined : ref;
-    if (next !== this.ref) {
-      this.ref = next;
-      this.install(); // re-setting the provider makes the editor recompute its diffs
-    }
+    if (next === this.ref) return;
+    this.ref = next;
+    this.install();
     void this.refresh();
   }
 
   /** Recomputes the hunks against the current base; only the latest run lands. */
   async refresh(): Promise<void> {
+    const request = ++this.requestId;
     const base = this.ref;
     if (base === undefined) {
       if (this.current !== undefined) {
@@ -98,10 +98,8 @@ export class BaseDiff implements vscode.Disposable {
       }
       return;
     }
-    const key = `${base}:${Date.now()}`;
-    this.key = key;
     const hunks = await diffHunks({ exec: nodeExec, gitPath: gitPath(), cwd: this.folder.uri.fsPath, base });
-    if (key !== this.key) return; // a newer run is in flight
+    if (request !== this.requestId) return; // a newer run is in flight
     this.current = hunks;
     this.emitter.fire(hunks);
   }
@@ -113,6 +111,7 @@ export class BaseDiff implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.requestId++;
     this.sourceControl.dispose();
     this.emitter.dispose();
   }
