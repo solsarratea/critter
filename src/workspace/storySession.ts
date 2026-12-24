@@ -1,11 +1,10 @@
 import * as vscode from "vscode";
 import { nodeExec } from "../crit/cli";
 import { diffHunks, headSha } from "../crit/gitRepo";
-import { type Hunk, HunkIndex } from "../crit/hunkIndex";
 import type { ReviewFile } from "../crit/reviewFile";
 import { parseStory } from "../crit/story";
 import { gitPath } from "../editor/changes/baseDiff";
-import type { ResolvedChapter, ResolvedHunk, ResolvedStory, ResolvedSupport } from "../editor/story/resolvedStory";
+import { type ResolvedStory, resolveStoryHunks } from "../editor/story/resolvedStory";
 import { storyMarkdown } from "../editor/story/storyMarkdown";
 import type { MementoLike } from "../editor/story/storyMemento";
 import { describeFreshness, StoryOrigin } from "../editor/story/storyOrigin";
@@ -46,8 +45,6 @@ export type StoryView = Pick<
 >;
 
 export type WalkBy = "hunk" | "chapter";
-
-const AUTO_REPAIRED = "auto-repaired";
 
 export class StorySession implements vscode.Disposable {
   private readonly emitter = new vscode.EventEmitter<ResolvedStory | undefined>();
@@ -180,46 +177,6 @@ export class StorySession implements vscode.Disposable {
       ...(story.headSha === undefined ? {} : { head: story.headSha }),
     });
     if (hunks === undefined) return { kind: "failed", message: `git diff against ${base} failed` };
-    const index = new HunkIndex(hunks);
-    let placed = 0;
-    let stale = 0;
-    const seen = new Set<Hunk>();
-    const resolveRef = (ref: { filePath: string; oldStart: number }): ResolvedHunk => {
-      const hunk = index.resolve(ref.filePath, ref.oldStart);
-      if (hunk !== undefined) seen.add(hunk);
-      if (hunk === undefined) {
-        stale++;
-        return { filePath: ref.filePath, oldStart: ref.oldStart };
-      }
-      placed++;
-      return {
-        filePath: ref.filePath,
-        oldStart: ref.oldStart,
-        newStart: hunk.newStart,
-        newLength: hunk.newLength,
-        status: hunk.status,
-      };
-    };
-    const chapters = story.chapters.map(
-      (chapter): ResolvedChapter => ({
-        id: chapter.id,
-        title: chapter.title,
-        summary: chapter.summary,
-        ...(chapter.diagram === undefined ? {} : { diagram: chapter.diagram }),
-        hunks: chapter.hunkRefs.map(resolveRef),
-      }),
-    );
-    const authored = story.support.filter((group) => group.reason !== AUTO_REPAIRED);
-    const support = authored.map(
-      (group): ResolvedSupport => ({ reason: group.reason, hunks: group.hunkRefs.map(resolveRef) }),
-    );
-    for (const group of story.support.filter((g) => g.reason === AUTO_REPAIRED)) {
-      const real = group.hunkRefs.filter((ref) => {
-        const hunk = index.resolve(ref.filePath, ref.oldStart);
-        return hunk !== undefined && !seen.has(hunk);
-      });
-      if (real.length > 0) support.push({ reason: group.reason, hunks: real.map(resolveRef) });
-    }
-    return { kind: "ok", story, chapters, support, placed, stale, unplaced: Math.max(0, hunks.length - seen.size) };
+    return { kind: "ok", ...resolveStoryHunks(story, hunks) };
   }
 }
