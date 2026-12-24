@@ -21,6 +21,7 @@ import {
 import type { Hunk } from "../crit/hunkIndex";
 import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
+import { createSerialQueue } from "../crit/serialQueue";
 import { BaseDiff, gitPath } from "../editor/changes/baseDiff";
 import { CommentRenderer, type ThreadSummary, type ThreadsView } from "../editor/comments/commentRenderer";
 import type { ReviewState } from "../editor/statusText";
@@ -87,7 +88,7 @@ export class CritWorkspace implements vscode.Disposable {
   private lastHead: string | undefined;
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
   private watch: Watch | undefined;
-  private queue: Promise<unknown> = Promise.resolve();
+  private readonly queueWatch = createSerialQueue();
   private readonly renameWatch: vscode.Disposable;
 
   constructor(
@@ -206,9 +207,7 @@ export class CritWorkspace implements vscode.Disposable {
 
   // serialised: activation and a command can ask at the same time
   ensureWatch(): Promise<WatchFailure | ReviewStore> {
-    const run = this.queue.then(() => this.resolveWatch());
-    this.queue = run.catch(() => undefined);
-    return run;
+    return this.queueWatch(() => this.resolveWatch());
   }
 
   async loadComments(): Promise<LoadCommentsOutcome> {
