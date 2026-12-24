@@ -34,3 +34,24 @@ export async function clearComments(): Promise<void> {
 export function waitForStory(title: string): Promise<void> {
   return waitFor(() => api().resolvedStory()?.story.prologue.title === title, 8000, `story "${title}" resolved`);
 }
+
+type Listed = {
+  id: string;
+  body: string;
+  anchor?: string;
+  resolved?: boolean;
+  resolved_round?: number;
+  replies?: Array<{ id: string; body: string }>;
+};
+
+export async function listedAll(): Promise<Listed[]> {
+  return JSON.parse(await crit("comments", "--json", "--all"));
+}
+
+export async function createThread(location: string, body: string): Promise<string> {
+  await crit("comment", "--author", "Reviewer", location, body);
+  await waitFor(() => api().threads().length === 1, 3000, "thread");
+  const thread = api().threads()[0];
+  assert.ok(thread);
+  return thread.id;
+}
