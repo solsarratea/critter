@@ -1,0 +1,23 @@
+src/crit/serialQueue.ts
+  s_c2834e49fd4b27::t_f927ae5a9ac6bc 1-8
+src/workspace/commentWriter.ts
+  s_c2834e49fd4b27::t_f0b47a02eaee7d 28,85
+src/workspace/critWorkspace.ts
+  s_c2834e49fd4b27::t_7bdc1a6339f59e 24,91,210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "30fd2c12b3b46d53d7306da21b37ca8da0f8555b",
+  "prompts": {},
+  "sessions": {
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
