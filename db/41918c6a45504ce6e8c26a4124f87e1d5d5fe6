@@ -1,0 +1,23 @@
+src/crit/cli.ts
+  s_c2834e49fd4b27::t_71626ce92aee1f 3-4,168,191,195,199-203,208
+src/crit/record.ts
+  s_c2834e49fd4b27::t_0548f8eff15208 1,5-50
+test/unit/cli.test.ts
+  s_c2834e49fd4b27::t_bf3d91bda6b94f 17-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "db41918c6a45504ce6e8c26a4124f87e1d5d5fe6",
+  "prompts": {},
+  "sessions": {
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
