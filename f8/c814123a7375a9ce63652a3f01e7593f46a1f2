@@ -1,0 +1,23 @@
+test/helpers/story.ts
+  s_c2834e49fd4b27::t_f389dce935e938 4,43-53
+test/unit/storyOrigin.test.ts
+  s_c2834e49fd4b27::t_5715d067571ab6 3,5,13
+test/unit/storyWalk.test.ts
+  s_c2834e49fd4b27::t_b5448c2e115333 4,15,71,114-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "f8c814123a7375a9ce63652a3f01e7593f46a1f2",
+  "prompts": {},
+  "sessions": {
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
