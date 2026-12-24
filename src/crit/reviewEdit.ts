@@ -1,4 +1,6 @@
 import type { ParseResult } from "./cli";
+import { errorMessage } from "./errors";
+import { isRecord, parseRecord } from "./record";
 import type { ReviewFile } from "./reviewFile";
 
 export type CommentLocation =
@@ -110,20 +112,14 @@ function change(text: string, id: string, now: string, apply: (found: Found) => 
 
 // Every other byte of structure, key order and unknown fields survive.
 function rewrite(text: string, now: string, apply: (review: Record<string, unknown>) => void): ParseResult<string> {
-  let raw: unknown;
   try {
-    raw = JSON.parse(text);
-  } catch (error: unknown) {
-    return { ok: false, reason: `review file is not JSON: ${error instanceof Error ? error.message : String(error)}` };
-  }
-  if (!isRecord(raw)) return { ok: false, reason: "review file is not an object" };
-  try {
+    const raw = parseRecord(text, "review file");
     apply(raw);
+    raw["updated_at"] = now;
+    return { ok: true, value: `${JSON.stringify(raw, null, 2)}\n` };
   } catch (error: unknown) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: errorMessage(error) };
   }
-  raw["updated_at"] = now;
-  return { ok: true, value: `${JSON.stringify(raw, null, 2)}\n` };
 }
 
 function find(review: Record<string, unknown>, id: string): Found | undefined {
@@ -148,8 +144,4 @@ function find(review: Record<string, unknown>, id: string): Found | undefined {
     }
   }
   return undefined;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
