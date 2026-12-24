@@ -17,7 +17,7 @@ concurrency:
 
 env:
   # Pinned so a run is reproducible. Bump on purpose, with the matching CHANGELOG line.
-  CRIT_VERSION: v0.20.1
+  CRIT_VERSION: v0.24.0
   CODIUM_VERSION: 1.135.06055
 
 jobs:
