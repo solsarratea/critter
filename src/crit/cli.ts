@@ -1,5 +1,7 @@
 import { execFile } from "node:child_process";
 import * as path from "node:path";
+import { errorMessage } from "./errors";
+import { isRecord, optionalString, parseRecord, requireNumber, requireString } from "./record";
 
 interface CritSession {
   readonly id: string;
@@ -163,7 +165,7 @@ export async function runCrit(options: {
     if (isErrnoException(error) && error.code === "ENOENT") {
       return { kind: "missing-binary", critPath: options.critPath };
     }
-    return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
+    return { kind: "failed", message: errorMessage(error) };
   }
   if (result.code !== 0) {
     const detail = result.stderr.trim() || result.stdout.trim() || "no output";
@@ -185,36 +187,25 @@ export async function runStatus(options: {
 }
 
 export function parseStatus(text: string): ParseResult<CritStatus> {
-  let raw: unknown;
   try {
-    raw = JSON.parse(text);
-  } catch (error: unknown) {
-    return {
-      ok: false,
-      reason: `crit status output is not JSON: ${error instanceof Error ? error.message : String(error)}`,
-    };
-  }
-  if (!isRecord(raw)) {
-    return { ok: false, reason: "crit status output is not an object" };
-  }
-  try {
+    const raw = parseRecord(text, "crit status output");
     const status: CritStatus = {
       vcs: requireString(raw, "vcs"),
       branch: requireString(raw, "branch"),
-      reviewFile:
-        raw["review_file"] === null || raw["review_file"] === undefined ? null : requireString(raw, "review_file"),
+      reviewFile: optionalString(raw, "review_file") ?? null,
       reviewFileExists: requireBoolean(raw, "review_file_exists"),
       daemon: parseDaemon(raw["daemon"]),
       sessions: parseSessions(raw["sessions"]),
-      ...optionalString(raw, "note"),
-      ...optionalNumber(raw, "round"),
-      ...optionalString(raw, "review_type", "reviewType"),
-      ...optionalString(raw, "origin"),
+      // Status omits absent fields. An explicit null is invalid here.
+      ...(raw.note === undefined ? {} : { note: requireString(raw, "note") }),
+      ...(raw.round === undefined ? {} : { round: requireNumber(raw, "round") }),
+      ...(raw.review_type === undefined ? {} : { reviewType: requireString(raw, "review_type") }),
+      ...(raw.origin === undefined ? {} : { origin: requireString(raw, "origin") }),
       ...parseComments(raw["comments"]),
     };
     return { ok: true, value: status };
   } catch (error: unknown) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: errorMessage(error) };
   }
 }
 
@@ -251,42 +242,12 @@ function parseComments(value: unknown): Pick<CritStatus, "comments"> {
   return { comments: { unresolved: requireNumber(value, "unresolved"), resolved: requireNumber(value, "resolved") } };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function isErrnoException(error: unknown): error is NodeJS.ErrnoException {
   return error instanceof Error && "code" in error;
-}
-
-function requireString(record: Record<string, unknown>, key: string): string {
-  const value = record[key];
-  if (typeof value !== "string") throw new Error(`${key}: expected a string`);
-  return value;
-}
-
-function requireNumber(record: Record<string, unknown>, key: string): number {
-  const value = record[key];
-  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${key}: expected a number`);
-  return value;
 }
 
 function requireBoolean(record: Record<string, unknown>, key: string): boolean {
   const value = record[key];
   if (typeof value !== "boolean") throw new Error(`${key}: expected a boolean`);
   return value;
-}
-
-function optionalString(record: Record<string, unknown>, key: string, as: string = key): Record<string, string> {
-  const value = record[key];
-  if (value === undefined) return {};
-  if (typeof value !== "string") throw new Error(`${key}: expected a string`);
-  return { [as]: value };
-}
-
-function optionalNumber(record: Record<string, unknown>, key: string): Record<string, number> {
-  const value = record[key];
-  if (value === undefined) return {};
-  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${key}: expected a number`);
-  return { [key]: value };
 }
