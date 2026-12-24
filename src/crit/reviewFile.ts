@@ -1,5 +1,7 @@
 // Shape: crit 0.20.1 internal/session/session.go
 import { isRepoRelative, type ParseResult } from "./cli";
+import { errorMessage } from "./errors";
+import { defined, isRecord, optionalArray, optionalNumber, optionalString, parseRecord, requireString } from "./record";
 
 type CommentScope = "line" | "file" | "review";
 
@@ -40,6 +42,21 @@ export interface ReviewFile {
   readonly story?: unknown;
 }
 
+export function missingCommentFiles(
+  comments: readonly ReviewComment[],
+  exists: (path: string) => boolean,
+): Map<string, string[]> {
+  const byPath = new Map<string, string[]>();
+  for (const { id, path, resolved } of comments) {
+    if (resolved || path === undefined) continue;
+    const ids = byPath.get(path);
+    if (ids) ids.push(id);
+    else byPath.set(path, [id]);
+  }
+  for (const path of byPath.keys()) if (exists(path)) byPath.delete(path);
+  return byPath;
+}
+
 export function openCount(review: ReviewFile): number {
   return review.comments.filter((c) => !c.resolved).length;
 }
@@ -50,14 +67,8 @@ export function lineRangeLabel(startLine: number, endLine: number, separator = "
 }
 
 export function parseReview(text: string): ParseResult<ReviewFile> {
-  let raw: unknown;
   try {
-    raw = JSON.parse(text);
-  } catch (error: unknown) {
-    return { ok: false, reason: `review file is not JSON: ${error instanceof Error ? error.message : String(error)}` };
-  }
-  if (!isRecord(raw)) return { ok: false, reason: "review file is not an object" };
-  try {
+    const raw = parseRecord(text, "review file");
     const comments: ReviewComment[] = [];
     for (const entry of optionalArray(raw, "review_comments")) {
       comments.push(parseComment(entry, "review", undefined));
@@ -89,7 +100,7 @@ export function parseReview(text: string): ParseResult<ReviewFile> {
     };
     return { ok: true, value: review };
   } catch (error: unknown) {
-    return { ok: false, reason: error instanceof Error ? error.message : String(error) };
+    return { ok: false, reason: errorMessage(error) };
   }
 }
 
@@ -158,37 +169,3 @@ function parseComment(entry: unknown, forcedScope: CommentScope | undefined, pat
 }
 
 /** Keeps undefined optionals absent (exactOptionalPropertyTypes). */
-function defined<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V } {
-  return value === undefined ? {} : ({ [key]: value } as { [P in K]?: V });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function requireString(record: Record<string, unknown>, key: string): string {
-  const value = record[key];
-  if (typeof value !== "string") throw new Error(`${key}: expected a string`);
-  return value;
-}
-
-function optionalString(record: Record<string, unknown>, key: string): string | undefined {
-  const value = record[key];
-  if (value === undefined || value === null) return undefined;
-  if (typeof value !== "string") throw new Error(`${key}: expected a string`);
-  return value;
-}
-
-function optionalNumber(record: Record<string, unknown>, key: string): number | undefined {
-  const value = record[key];
-  if (value === undefined || value === null) return undefined;
-  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${key}: expected a number`);
-  return value;
-}
-
-function optionalArray(record: Record<string, unknown>, key: string): readonly unknown[] {
-  const value = record[key];
-  if (value === undefined || value === null) return [];
-  if (!Array.isArray(value)) throw new Error(`${key}: expected an array`);
-  return value;
-}

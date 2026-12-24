@@ -1,8 +1,9 @@
 import * as vscode from "vscode";
 import { errorMessage } from "../crit/errors";
+import { type AuthorStoryOutcome, prepareStory } from "../crit/storyAuthor";
 import type { NoteAt } from "../editor/story/storyNoteThreads";
 import { chapterOf } from "../editor/story/storyTreeModel";
-import type { AuthorStoryOutcome, CritWorkspace, WalkBy, WalkDirection, WalkOutcome } from "../workspace/critWorkspace";
+import type { CritWorkspace, WalkBy, WalkDirection, WalkOutcome } from "../workspace/critWorkspace";
 import type { ContextFailure } from "../workspace/registry";
 import type { CommandDeps } from "./deps";
 
@@ -84,11 +85,12 @@ export function storyCommands({ registry, ui, agentTerminals, storyNotes }: Comm
   };
 
   const handToAgent = async (ws: CritWorkspace): Promise<OpenStoryOutcome> => {
-    const outcome = await ws.authorStoryCommand();
+    const outcome = await prepareStory(ws.critPath, ws.folder.uri.fsPath, ws.review?.story !== undefined);
     if (outcome.kind !== "ok") return outcome;
     // a new agent each time: a story does not go to the terminal of the review
     const launched = agentTerminals.launch(ws.folder, outcome.prompt);
     if (launched.kind === "failed") return launched;
+    ws.expectAuthoredStory();
     void vscode.window.setStatusBarMessage(
       "Critter: the agent is writing the story; the preview opens when it lands.",
       5000,
@@ -123,9 +125,9 @@ export function storyCommands({ registry, ui, agentTerminals, storyNotes }: Comm
             ? "This story still matches the diff."
             : `This story is out of date: ${fresh.outdated}.`;
         const written = fresh === undefined ? "" : ` ${fresh.written}.`;
-        const rewrite = "Clear and rewrite";
+        const rewrite = "Update story";
         const choice = await vscode.window.showInformationMessage(
-          `Critter: ${state}${written} Updating clears it now, and the agent writes a new one from the current diff.`,
+          `Critter: ${state}${written} The existing story stays until the agent imports its replacement.`,
           rewrite,
         );
         if (choice !== rewrite) return { kind: "no-story" as const };

@@ -25,6 +25,7 @@ import {
 import type { ReviewFile } from "../crit/reviewFile";
 import type { ReviewStore } from "../crit/reviewStore";
 import { rewriteReview } from "../crit/reviewWrite";
+import { createSerialQueue } from "../crit/serialQueue";
 import type { CommentRenderer } from "../editor/comments/commentRenderer";
 import type { WatchFailure } from "./critWorkspace";
 
@@ -81,7 +82,7 @@ function pendingComment(body: string): vscode.Comment {
 // running session's API or an atomic rewrite of the file (DESIGN.md §6).
 export class CommentWriter {
   private readonly pending = new Map<string, vscode.CommentThread>();
-  private writes: Promise<unknown> = Promise.resolve();
+  private readonly enqueue = createSerialQueue();
 
   constructor(private readonly deps: WriterDeps) {}
 
@@ -140,12 +141,6 @@ export class CommentWriter {
       daemon: (location) => daemonResolveRequest(location, resolved),
       file: (text) => setResolved(text, id, resolved, critTimestamp()),
     });
-  }
-
-  private enqueue<T>(write: () => Promise<T>): Promise<T> {
-    const next = this.writes.then(write);
-    this.writes = next.catch(() => undefined);
-    return next;
   }
 
   movePath(from: string, to: string): Promise<{ readonly kind: "ok" | "live-session" | "no-review" } | Failed> {

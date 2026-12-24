@@ -14,6 +14,14 @@ import {
 import { statusFixture } from "../helpers/main";
 
 suite("parseStatus", () => {
+  test("optional status fields may be absent but cannot be null", () => {
+    const status = JSON.parse(statusFixture("noReview"));
+    for (const field of ["note", "round", "review_type", "origin"]) {
+      const result = parseStatus(JSON.stringify({ ...status, [field]: null }));
+      assert.equal(result.ok, false, field);
+    }
+  });
+
   test("accepts a real status with a review, daemon and session", () => {
     const result = parseStatus(statusFixture("withReview"));
     assert.ok(result.ok, result.ok ? "" : result.reason);

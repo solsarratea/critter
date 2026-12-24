@@ -1,7 +1,7 @@
 import * as assert from "node:assert/strict";
 import { parseStory } from "../../src/crit/story";
 import type { ResolvedStory } from "../../src/editor/story/resolvedStory";
-import type { MementoLike } from "../../src/editor/story/storyMemento";
+
 import {
   breadcrumb,
   indexOfHunk,
@@ -12,7 +12,7 @@ import {
   walkOrder,
 } from "../../src/editor/story/storyWalk";
 import { fixtureText } from "../helpers/main";
-import { resolvedStory } from "../helpers/story";
+import { memoryStore, resolvedStory } from "../helpers/story";
 
 function resolved(): ResolvedStory {
   return resolvedStory({
@@ -67,19 +67,8 @@ suite("walkOrder and step", () => {
 });
 
 suite("ReadMarks", () => {
-  function memento(): MementoLike & { store: Map<string, unknown> } {
-    const store = new Map<string, unknown>();
-    return {
-      store,
-      get: <T>(key: string) => store.get(key) as T | undefined,
-      update: async (key: string, value: unknown) => {
-        store.set(key, value);
-      },
-    };
-  }
-
   test("marks persist per review and story fingerprint, and a new story starts clean", async () => {
-    const m = memento();
+    const m = memoryStore();
     const fp = storyFingerprint(resolved());
     const marks = new ReadMarks(m, "/r/review.json", fp);
     await marks.set("ch1", true);
@@ -122,13 +111,8 @@ suite("chapterStep and indexOfHunk", () => {
 
 suite("WalkPosition", () => {
   test("remembers the stop per review and story, and ignores junk", async () => {
-    const store = new Map<string, unknown>();
-    const memento: MementoLike = {
-      get: <T>(key: string) => store.get(key) as T | undefined,
-      update: async (key, value) => {
-        store.set(key, value);
-      },
-    };
+    const memento = memoryStore();
+    const { store } = memento;
     const order = walkOrder(resolved());
     const position = new WalkPosition(memento, "review.json", "fp");
     assert.equal(position.get(), undefined);

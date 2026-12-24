@@ -51,11 +51,7 @@ export class EditorUI implements vscode.Disposable {
   }
 
   async revealAndFlash(uri: vscode.Uri, line: number, length: number, original?: vscode.Uri): Promise<void> {
-    const document = await vscode.workspace.openTextDocument(uri);
-    const last = Math.max(0, document.lineCount - 1);
-    const start = Math.min(last, Math.max(0, line - 1));
-    const end = Math.min(last, start + Math.max(1, length) - 1);
-    const range = new vscode.Range(start, 0, end, document.lineAt(end).text.length);
+    const { document, range } = await documentRange(uri, line, Math.max(1, line) + Math.max(1, length) - 1);
     const options: vscode.TextDocumentShowOptions = {
       selection: new vscode.Range(range.start, range.start),
       preserveFocus: false,
@@ -82,4 +78,12 @@ export class EditorUI implements vscode.Disposable {
     this.storyDocuments.dispose();
     this.flash.dispose();
   }
+}
+
+export async function documentRange(uri: vscode.Uri, first: number, lastLine: number) {
+  const document = await vscode.workspace.openTextDocument(uri);
+  const last = Math.max(0, document.lineCount - 1);
+  const start = Math.min(last, Math.max(0, first - 1));
+  const end = Math.min(last, Math.max(start, lastLine - 1));
+  return { document, range: new vscode.Range(start, 0, end, document.lineAt(end).text.length) };
 }

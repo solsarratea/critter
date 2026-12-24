@@ -1,27 +1,16 @@
 import * as assert from "node:assert/strict";
 import type { ResolvedStory } from "../../src/editor/story/resolvedStory";
-import type { MementoLike } from "../../src/editor/story/storyMemento";
+
 import { describeFreshness, StoryOrigin } from "../../src/editor/story/storyOrigin";
-import { resolvedStory } from "../helpers/story";
+import { memoryStore, resolvedStory } from "../helpers/story";
 
 function resolved(overrides: Partial<ResolvedStory> = {}): ResolvedStory {
   return resolvedStory({ chapters: [], support: [], stale: 0, ...overrides });
 }
 
-function memento(): MementoLike & { readonly store: Map<string, unknown> } {
-  const store = new Map<string, unknown>();
-  return {
-    store,
-    get: <T>(key: string) => store.get(key) as T | undefined,
-    update: async (key, value) => {
-      store.set(key, value);
-    },
-  };
-}
-
 suite("StoryOrigin", () => {
   test("records the first sighting and keeps it", async () => {
-    const m = memento();
+    const m = memoryStore();
     const origin = new StoryOrigin(m, "review.json", "fp");
     assert.equal(origin.get(), undefined);
     const first = await origin.noteSeen("abcdef0123", new Date("2026-10-04T12:00:00Z"));

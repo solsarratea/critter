@@ -9,6 +9,7 @@ import {
   isCritComment,
   showComment,
 } from "../editor/comments/commentRenderer";
+import { documentRange } from "../editor/editorUi";
 import type { AgentChoice } from "../editor/terminal";
 import { type AddressOutcome, CritWorkspace } from "../workspace/critWorkspace";
 import type { ContextFailure } from "../workspace/registry";
@@ -106,13 +107,11 @@ export function commentCommands({ registry, agentTerminals }: CommandDeps): {
         if (!(uri instanceof vscode.Uri) || uri.scheme !== "file" || typeof id !== "string") return;
         const first = typeof startLine === "number" ? startLine : 0;
         const lastLine = typeof endLine === "number" ? endLine : first;
-        const document = await vscode.workspace.openTextDocument(uri);
-        const last = Math.max(0, document.lineCount - 1);
-        const start = Math.min(last, Math.max(0, first - 1));
-        const end = Math.min(last, Math.max(start, lastLine - 1));
-        const range =
-          first > 0 ? new vscode.Range(start, 0, end, document.lineAt(end).text.length) : new vscode.Range(0, 0, 0, 0);
-        await vscode.window.showTextDocument(document, { selection: range, preserveFocus: false });
+        const { document, range } = await documentRange(uri, first, lastLine);
+        await vscode.window.showTextDocument(document, {
+          selection: first > 0 ? range : new vscode.Range(0, 0, 0, 0),
+          preserveFocus: false,
+        });
         registry.active(uri)?.threads.expand(id);
       }),
       vscode.commands.registerCommand("crit.addressComments", () => addressComments(undefined)),

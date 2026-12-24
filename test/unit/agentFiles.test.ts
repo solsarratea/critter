@@ -37,12 +37,16 @@ suite("agentFiles", () => {
   test("a prompt is written under the exchange folder and day-old ones are pruned", () => {
     const now = Date.now();
     const first = writeAgentPrompt(repo, "body $(touch x)", now);
-    assert.equal(first, `.crit/agent/prompt/prompt-${now}.md`);
+    const secondAtSameTime = writeAgentPrompt(repo, "independent", now);
+    assert.notEqual(first, secondAtSameTime);
+    const unrelated = path.join(repo, path.dirname(first), "notes.md");
+    fs.writeFileSync(unrelated, "keep");
     assert.equal(fs.readFileSync(path.join(repo, first), "utf8"), "body $(touch x)");
     const later = now + 25 * 60 * 60 * 1000;
     const second = writeAgentPrompt(repo, "next", later);
     assert.ok(!fs.existsSync(path.join(repo, first)), "old prompt pruned");
     assert.ok(fs.existsSync(path.join(repo, second)));
+    assert.equal(fs.readFileSync(unrelated, "utf8"), "keep");
   });
 
   test("an old folder among the prompts does not stop a hand-off", () => {

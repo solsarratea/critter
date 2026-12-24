@@ -1,8 +1,7 @@
 import * as fs from "node:fs";
 import * as nodePath from "node:path";
 import * as vscode from "vscode";
-import { agentFileDir, agentFilePath, writeAgentFile } from "../crit/agentFiles";
-import { agentPrompt, storyAuthorPrompt } from "../crit/agentPrompt";
+import { type AgentPrompt, agentPrompt } from "../crit/agentPrompt";
 import { background } from "../crit/background";
 import { type CritFailure, describeFailure, nodeExec, relativePath, runCrit, runStatus } from "../crit/cli";
 import {
@@ -19,14 +18,15 @@ import {
   renamedPaths,
 } from "../crit/gitRepo";
 import type { Hunk } from "../crit/hunkIndex";
-import { formatComments, openCount, type ReviewFile } from "../crit/reviewFile";
+import { formatComments, missingCommentFiles, openCount, type ReviewFile } from "../crit/reviewFile";
 import { ReviewStore } from "../crit/reviewStore";
+import { createSerialQueue } from "../crit/serialQueue";
 import { BaseDiff, gitPath } from "../editor/changes/baseDiff";
 import { CommentRenderer, type ThreadSummary, type ThreadsView } from "../editor/comments/commentRenderer";
 import type { ReviewState } from "../editor/statusText";
 import type { ResolvedStory } from "../editor/story/resolvedStory";
 import type { MementoLike } from "../editor/story/storyMemento";
-import { breadcrumb, storyFingerprint } from "../editor/story/storyWalk";
+import { breadcrumb } from "../editor/story/storyWalk";
 import { CommentWriter, type Loaded } from "./commentWriter";
 import { StorySession, type StoryView } from "./storySession";
 
@@ -44,16 +44,7 @@ export type DumpReviewOutcome =
   | { readonly kind: "ok"; readonly reviewFile: string; readonly review: ReviewFile }
   | WatchFailure;
 
-export type AuthorStoryOutcome =
-  | { readonly kind: "ok"; readonly prompt: string; readonly storyPath: string }
-  | CritFailure;
-
-export type AddressOutcome =
-  | { readonly kind: "ok"; readonly prompt: string; readonly ids: readonly string[] }
-  | { readonly kind: "no-comments" }
-  | { readonly kind: "awaiting-reviewer"; readonly ids: readonly string[] }
-  | { readonly kind: "unknown-thread" }
-  | WatchFailure;
+export type AddressOutcome = AgentPrompt | CritFailure;
 
 const HEAD_MOVED_DEBOUNCE_MS = 300;
 
@@ -87,7 +78,7 @@ export class CritWorkspace implements vscode.Disposable {
   private lastHead: string | undefined;
   private sessions: readonly { readonly reviewFile: string; readonly port: number }[] = [];
   private watch: Watch | undefined;
-  private queue: Promise<unknown> = Promise.resolve();
+  private readonly queueWatch = createSerialQueue();
   private readonly renameWatch: vscode.Disposable;
 
   constructor(
@@ -120,7 +111,7 @@ export class CritWorkspace implements vscode.Disposable {
       log: (text) => this.log(text),
     });
     this.session.onDidChange((story) => {
-      if (this.authoringFrom === undefined || story === undefined || storyFingerprint(story) === this.authoringFrom)
+      if (this.authoringFrom === undefined || story === undefined || JSON.stringify(story.story) === this.authoringFrom)
         return;
       this.authoringFrom = undefined;
       this.authoredEmitter.fire(story);
@@ -178,7 +169,6 @@ export class CritWorkspace implements vscode.Disposable {
     this.headWatch?.dispose();
     await this.watchHead();
     await this.ensureWatch();
-    await this.refreshBase();
     return outcome;
   }
 
@@ -206,9 +196,7 @@ export class CritWorkspace implements vscode.Disposable {
 
   // serialised: activation and a command can ask at the same time
   ensureWatch(): Promise<WatchFailure | ReviewStore> {
-    const run = this.queue.then(() => this.resolveWatch());
-    this.queue = run.catch(() => undefined);
-    return run;
+    return this.queueWatch(() => this.resolveWatch());
   }
 
   async loadComments(): Promise<LoadCommentsOutcome> {
@@ -230,46 +218,13 @@ export class CritWorkspace implements vscode.Disposable {
     return { kind: "ok", reviewFile: store.reviewFile, review };
   }
 
-  async authorStoryCommand(): Promise<AuthorStoryOutcome> {
-    const cwd = this.folder.uri.fsPath;
-    let dir: string;
-    try {
-      dir = agentFileDir(cwd, "story", ["guide.md", "prep.txt", "story.json"]);
-    } catch (error: unknown) {
-      return { kind: "failed", message: error instanceof Error ? error.message : String(error) };
-    }
-    const guide = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--guide"] });
-    if (guide.kind !== "ok") return guide;
-    writeAgentFile(dir, "guide.md", guide.stdout);
-    const prepPath = agentFilePath("story", "prep.txt");
-    const prep = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--prep", prepPath] });
-    if (prep.kind !== "ok") return prep;
-    if (!fs.existsSync(nodePath.join(dir, "prep.txt"))) {
-      return { kind: "failed", message: "crit story --prep wrote no prep file (no diff to review?)" };
-    }
-    const prompt = storyAuthorPrompt({
-      guidePath: agentFilePath("story", "guide.md"),
-      prepPath,
-      storyPath: agentFilePath("story", "story.json"),
-    });
-    const stale = this.session.resolved;
-    if (this.review?.story !== undefined) {
-      const cleared = await runCrit({ critPath: this.critPath, cwd, args: ["story", "--clear"] });
-      if (cleared.kind !== "ok") return cleared;
-      this.log("crit: cleared the existing story before authoring a new one");
-    }
-    this.authoringFrom = stale === undefined ? "" : storyFingerprint(stale);
-    return {
-      kind: "ok",
-      prompt,
-      storyPath: nodePath.join(dir, "story.json"),
-    };
+  expectAuthoredStory(): void {
+    this.authoringFrom = JSON.stringify(this.session.resolved?.story ?? null);
   }
 
   async addressCommand(onlyId?: string): Promise<AddressOutcome> {
     let loaded = await this.loadReview();
-    if (!("kind" in loaded)) {
-      await this.settleMissingFiles(loaded.review);
+    if (!("kind" in loaded) && (await this.settleMissingFiles(loaded.review))) {
       loaded = await this.loadReview();
     }
     if ("kind" in loaded) return loaded.kind === "no-review" ? { kind: "no-comments" } : loaded;
@@ -356,12 +311,14 @@ export class CritWorkspace implements vscode.Disposable {
   }
 
   private async headMovedTo(before: ReviewContent): Promise<void> {
+    const previousBase = this.baseRef;
     await this.ensureWatch();
     if (this.disposed) return;
     const head = await headSha(nodeExec, gitPath(), this.folder.uri.fsPath);
     if (head === undefined || head === this.lastHead) return;
     const previous = this.lastHead;
     this.lastHead = head;
+    if (previousBase === this.baseRef) void this.base.refresh();
     if (this.reviewScope !== "uncommitted") return;
     if (before.reviewFile === undefined || before.reviewFile !== this.watch?.store.reviewFile) return;
     const moved = `${previous?.slice(0, 7) ?? "(none)"} -> ${head.slice(0, 7)}`;
@@ -401,7 +358,10 @@ export class CritWorkspace implements vscode.Disposable {
     const store = new ReviewStore(reviewFile);
     const subscriptions = [
       store.onDidChange((change) => {
+        const previousBase = this.baseRef;
         this.applyBase(change.review?.baseRef);
+        if (this.baseRef === previousBase && change.diff.updated.some((c) => c.replies.length > 0))
+          void this.base.refresh();
         this.allThreads.apply(this.folder.uri, change.diff);
         this.allThreads.reanchorOpenDocuments();
         for (const added of change.diff.added) {
@@ -421,26 +381,27 @@ export class CritWorkspace implements vscode.Disposable {
     return store;
   }
 
-  private async settleMissingFiles(review: ReviewFile): Promise<void> {
+  private async settleMissingFiles(review: ReviewFile): Promise<boolean> {
     const root = this.folder.uri.fsPath;
     const exists = (path: string): boolean => fs.existsSync(nodePath.join(root, path));
-    const open = review.comments.filter((c) => !c.resolved);
-    const missing = new Set(open.flatMap((c) => (c.path === undefined || exists(c.path) ? [] : [c.path])));
-    if (missing.size === 0) return;
+    const missing = missingCommentFiles(review.comments, exists);
+    if (missing.size === 0) return false;
     const base = this.baseRef;
     const renames = base === undefined ? [] : await renamedPaths(nodeExec, gitPath(), root, base);
-    for (const path of missing) {
-      const to = renames.find((rename) => rename.from === path)?.to;
+    const targets = new Map(renames.map(({ from, to }) => [from, to]));
+    for (const [path, ids] of missing) {
+      const to = targets.get(path);
       if (to !== undefined && exists(to)) {
         await this.moveComments(path, to);
         continue;
       }
       let resolved = true;
-      for (const comment of open.filter((c) => c.path === path)) {
-        resolved = (await this.comments.setResolved(comment.id, true)).kind === "ok" && resolved;
+      for (const id of ids) {
+        resolved = (await this.comments.setResolved(id, true)).kind === "ok" && resolved;
       }
       if (resolved) this.tell(`resolved the open comments on the deleted file ${path}`);
     }
+    return true;
   }
 
   private async moveComments(from: string, to: string): Promise<void> {
@@ -483,6 +444,7 @@ export class CritWorkspace implements vscode.Disposable {
     for (const subscription of this.watch?.subscriptions ?? []) subscription.dispose();
     this.watch?.store.dispose();
     this.watch = undefined;
+    this.authoringFrom = undefined;
     this.applyBase(undefined);
     this.allThreads.clear();
     this.comments.clear();

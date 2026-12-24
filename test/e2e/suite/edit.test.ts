@@ -2,20 +2,9 @@ import * as assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { critOnPath, waitFor } from "../../helpers/main";
-import { api, clearComments, crit, workspace } from "../helpers";
-
-type Listed = {
-  id: string;
-  body: string;
-  anchor?: string;
-  resolved?: boolean;
-  resolved_round?: number;
-  replies?: Array<{ id: string; body: string }>;
-};
+import { api, clearComments, createThread, listedAll, workspace } from "../helpers";
 
 suite("Edit a comment from the editor", () => {
-  const listedAll = async (): Promise<Listed[]> => JSON.parse(await crit("comments", "--json", "--all"));
-
   suiteSetup(function () {
     if (!critOnPath()) this.skip();
     fs.writeFileSync(path.join(workspace(), "edit.ts"), "let n = 0;\n");
@@ -25,9 +14,7 @@ suite("Edit a comment from the editor", () => {
   });
 
   test("edited comment and reply bodies land in crit; the anchor survives; unknown ids are refused", async () => {
-    await crit("comment", "--author", "Reviewer", "edit.ts:1", "Use const");
-    await waitFor(() => api().threads().length === 1, 3000, "thread");
-    const id = api().threads()[0]?.id ?? "";
+    const id = await createThread("edit.ts:1", "Use const");
     await api().reply(id, "Renamed", false);
     await waitFor(() => api().threads()[0]?.items === 2, 3000, "reply rendered");
     const before = (await listedAll())[0];
@@ -44,9 +31,7 @@ suite("Edit a comment from the editor", () => {
   });
 
   test("a CLI reply and a concurrent editor edit both survive", async () => {
-    await crit("comment", "--author", "Reviewer", "edit.ts:1", "Use const");
-    await waitFor(() => api().threads().length === 1, 3000, "thread");
-    const id = api().threads()[0]?.id ?? "";
+    const id = await createThread("edit.ts:1", "Use const");
     const [reply, edit] = await Promise.all([api().reply(id, "Done", false), api().editComment(id, "Use const here")]);
     assert.equal(reply.kind, "ok");
     assert.equal(edit.kind, "ok");
@@ -56,9 +41,7 @@ suite("Edit a comment from the editor", () => {
   });
 
   test("resolve, un-resolve and delete land in crit", async () => {
-    await crit("comment", "--author", "Reviewer", "edit.ts:1", "Drop n");
-    await waitFor(() => api().threads().length === 1, 3000, "thread");
-    const id = api().threads()[0]?.id ?? "";
+    const id = await createThread("edit.ts:1", "Drop n");
     await api().reply(id, "Dropped", false);
     await waitFor(() => api().threads()[0]?.items === 2, 3000, "reply rendered");
 

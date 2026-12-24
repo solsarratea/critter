@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import type { Failed, ParseResult } from "./cli";
+import { errorMessage } from "./errors";
 
 type WriteOutcome = { readonly kind: "ok" } | Failed;
 
@@ -16,7 +17,7 @@ export async function rewriteReview(
     text = await fs.promises.readFile(reviewFile, "utf8");
     mode = (await fs.promises.stat(reviewFile)).mode & 0o777;
   } catch (error: unknown) {
-    return { kind: "failed", message: `cannot read ${reviewFile}: ${describe(error)}` };
+    return { kind: "failed", message: `cannot read ${reviewFile}: ${errorMessage(error)}` };
   }
   const next = transform(text);
   if (!next.ok) return { kind: "failed", message: next.reason };
@@ -33,7 +34,7 @@ export async function rewriteReview(
     await renameWithRetry(temp, reviewFile, text);
   } catch (error: unknown) {
     if (created) await fs.promises.rm(temp, { force: true });
-    return { kind: "failed", message: `cannot write ${reviewFile}: ${describe(error)}` };
+    return { kind: "failed", message: `cannot write ${reviewFile}: ${errorMessage(error)}` };
   }
   return { kind: "ok" };
 }
@@ -53,8 +54,4 @@ async function renameWithRetry(from: string, to: string, original: string): Prom
       await new Promise((resolve) => setTimeout(resolve, 50 * attempt));
     }
   }
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

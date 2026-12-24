@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -38,13 +39,14 @@ const PROMPT_KEEP_MS = 24 * 60 * 60 * 1000;
 export function writeAgentPrompt(repoRoot: string, prompt: string, now: number = Date.now()): string {
   const dir = agentFileDir(repoRoot, PROMPT_PURPOSE);
   for (const file of fs.readdirSync(dir)) {
+    if (!/^prompt-\d+(?:-[a-f0-9]{16})?\.md$/.test(file)) continue;
     const full = path.join(dir, file);
     const stat = fs.lstatSync(full);
     // rmSync throws on a folder, and a repository can commit one here
-    if (!stat.isDirectory() && now - stat.mtimeMs > PROMPT_KEEP_MS) fs.rmSync(full, { force: true });
+    if (stat.isFile() && now - stat.mtimeMs > PROMPT_KEEP_MS) fs.rmSync(full, { force: true });
   }
-  const name = `prompt-${now}.md`;
-  writeAgentFile(dir, name, prompt);
+  const name = `prompt-${now}-${randomBytes(8).toString("hex")}.md`;
+  fs.writeFileSync(path.join(dir, name), prompt, { flag: "wx", mode: 0o600 });
   return agentFilePath(PROMPT_PURPOSE, name);
 }
 

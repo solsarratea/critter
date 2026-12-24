@@ -42,22 +42,23 @@ export function storyTreeModel(
     prologueChildren.push({ kind: "text", label: change, detail: "change" });
   for (const risk of story.prologue.risks) prologueChildren.push({ kind: "text", label: risk, detail: "risk" });
   nodes.push({ kind: "prologue", title: story.prologue.title, children: prologueChildren });
+  const hunkNode = (hunk: ResolvedHunk) => ({
+    kind: "hunk" as const,
+    hunk,
+    openComments: openCommentsIn(review, hunk),
+  });
   resolved.chapters.forEach((chapter, i) => {
-    const children = chapter.hunks.map(
-      (hunk): StoryNode => ({ kind: "hunk", hunk, openComments: openCommentsIn(review, hunk) }),
-    );
+    const children = chapter.hunks.map(hunkNode);
     nodes.push({
       kind: "chapter",
       index: i + 1,
       chapter,
-      openComments: children.reduce((n, c) => n + (c.kind === "hunk" ? c.openComments : 0), 0),
+      openComments: children.reduce((n, c) => n + c.openComments, 0),
       read: readChapters.has(chapter.id),
       children,
     });
   });
-  const supportHunks = resolved.support.flatMap((g) =>
-    g.hunks.map((hunk): StoryNode => ({ kind: "hunk", hunk, openComments: openCommentsIn(review, hunk) })),
-  );
+  const supportHunks = resolved.support.flatMap((group) => group.hunks.map(hunkNode));
   if (supportHunks.length > 0) nodes.push({ kind: "support", hunkCount: supportHunks.length, children: supportHunks });
   return nodes;
 }

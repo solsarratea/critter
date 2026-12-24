@@ -1,8 +1,25 @@
 import * as assert from "node:assert/strict";
-import { formatComments, parseReview } from "../../src/crit/reviewFile";
+import { formatComments, missingCommentFiles, parseReview } from "../../src/crit/reviewFile";
 import { fixtureText } from "../helpers/main";
 
 suite("parseReview", () => {
+  test("missing files are checked once per path and only open threads are grouped", () => {
+    const parsed = parseReview(fixtureText("review.json"));
+    assert.ok(parsed.ok);
+    const first = parsed.value.comments.find((c) => c.path === "notes.md");
+    assert.ok(first);
+    const checked: string[] = [];
+    const missing = missingCommentFiles(
+      [...parsed.value.comments, { ...first, id: "other" }, { ...first, id: "closed", resolved: true }],
+      (file) => {
+        checked.push(file);
+        return file !== "notes.md";
+      },
+    );
+    assert.deepEqual(checked, ["notes.md", "src/auth.ts"]);
+    assert.deepEqual([...missing], [["notes.md", [first.id, "other"]]]);
+  });
+
   test("reads a review with review-level, file-level, line, range, reply and resolved comments", () => {
     const result = parseReview(fixtureText("review.json"));
     assert.ok(result.ok, result.ok ? "" : result.reason);
