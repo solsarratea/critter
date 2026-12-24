@@ -51,7 +51,8 @@ export class StorySession implements vscode.Disposable {
   readonly onDidChange = this.emitter.event;
   private current: ResolvedStory | undefined;
   private steps: Walk<WalkStop> = storyWalk(undefined);
-  private key = "";
+  private key: string | undefined = "";
+  private requestId = 0;
   private walkIndex = -1;
   private marks: ReadMarks | undefined;
   private position: WalkPosition | undefined;
@@ -131,20 +132,26 @@ export class StorySession implements vscode.Disposable {
     reviewFile: string | undefined,
     fallbackBase: string | undefined,
   ): Promise<void> {
-    const key = review?.story === undefined ? "" : JSON.stringify([review.story, review.baseRef, fallbackBase]);
+    const key =
+      review?.story === undefined ? "" : JSON.stringify([reviewFile, review.story, review.baseRef, fallbackBase]);
     if (key === this.key) return;
+    const request = ++this.requestId;
     this.key = key;
     const outcome =
       review === undefined || review.story === undefined ? undefined : await this.resolve(review, fallbackBase);
     const current = outcome?.kind === "ok" ? await this.withFreshness(outcome, reviewFile) : undefined;
-    if (key !== this.key) return;
+    if (request !== this.requestId) return;
+    if (outcome?.kind === "failed") this.key = undefined;
     this.current = current;
     this.steps = storyWalk(this.current);
-    const keyed = this.current !== undefined && reviewFile !== undefined;
-    const fingerprint = this.current === undefined ? "" : storyFingerprint(this.current);
-    this.marks = keyed && reviewFile !== undefined ? new ReadMarks(this.memento, reviewFile, fingerprint) : undefined;
-    this.position =
-      keyed && reviewFile !== undefined ? new WalkPosition(this.memento, reviewFile, fingerprint) : undefined;
+    if (current && reviewFile !== undefined) {
+      const fingerprint = storyFingerprint(current);
+      this.marks = new ReadMarks(this.memento, reviewFile, fingerprint);
+      this.position = new WalkPosition(this.memento, reviewFile, fingerprint);
+    } else {
+      this.marks = undefined;
+      this.position = undefined;
+    }
     const stored = this.position?.get();
     this.walkIndex = stored === undefined ? -1 : indexOfHunk(this.steps.stops, stored);
     if (outcome?.kind === "failed") this.log(`crit story: ${outcome.message}`);
@@ -152,6 +159,7 @@ export class StorySession implements vscode.Disposable {
   }
 
   dispose(): void {
+    this.requestId++;
     this.emitter.dispose();
   }
 

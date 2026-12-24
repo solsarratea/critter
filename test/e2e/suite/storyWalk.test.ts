@@ -1,26 +1,12 @@
 import * as assert from "node:assert/strict";
-import * as fs from "node:fs";
 import * as vscode from "vscode";
-import { critOnPath, prepareStoryWorkspace, waitFor } from "../../helpers/main";
-import { api, type CritApi, clearComments, crit, waitForStory, workspace } from "../helpers";
+import { StorySession } from "../../../src/workspace/storySession";
+import { fixtureText, waitFor } from "../../helpers/main";
+import { memoryStore } from "../../helpers/story";
+import { api, type CritApi, storyFixture } from "../helpers";
 
 suite("Step 15: story hunk walker", () => {
-  let scratch = "";
-
-  suiteSetup(async function () {
-    if (!critOnPath()) this.skip();
-    this.timeout(30_000);
-    scratch = await prepareStoryWorkspace(workspace(), "walk", "Walk story");
-    await vscode.commands.executeCommand("crit.loadComments");
-    await waitForStory("Walk story");
-  });
-  suiteTeardown(async () => {
-    if (!critOnPath()) return; // the setup skipped, so there is nothing to clean up
-    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-    await crit("stop").catch(() => "");
-    await clearComments();
-    fs.rmSync(scratch, { recursive: true, force: true });
-  });
+  storyFixture("walk", "Walk story");
 
   const stop = (outcome: Awaited<ReturnType<CritApi["walkStory"]>>) => {
     assert.equal(outcome.kind, "ok", JSON.stringify(outcome));
@@ -52,5 +38,34 @@ suite("Step 15: story hunk walker", () => {
     assert.equal(end.kind, "end");
     const back = stop(await api().walkStory(-1));
     assert.equal(back.breadcrumb, "ch 1/1 · hunk 1/2");
+  });
+
+  test("identical stories in different review files keep independent read marks", async () => {
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    assert.ok(folder);
+    const session = new StorySession(
+      folder,
+      memoryStore(),
+      () => {},
+      (id) => id,
+    );
+    try {
+      const review = {
+        branch: "main",
+        reviewRound: 1,
+        comments: [],
+        fileStatus: new Map(),
+        story: JSON.parse(fixtureText("story.json")),
+      };
+      await session.refresh(review, "a", "HEAD");
+      await session.setChapterRead("ch1", true);
+      assert.ok(session.readChapters().has("ch1"));
+      await session.refresh(review, "b", "HEAD");
+      assert.equal(session.readChapters().size, 0);
+      await session.refresh(review, "a", "HEAD");
+      assert.ok(session.readChapters().has("ch1"));
+    } finally {
+      session.dispose();
+    }
   });
 });
