@@ -1,0 +1,29 @@
+README.md
+  s_c2834e49fd4b27::t_d0a6d58eecbb9a 25-26
+src/commands/story.ts
+  s_c2834e49fd4b27::t_a9d0764c1f0021 3,6,88,93,128,130
+src/crit/agentPrompt.ts
+  s_c2834e49fd4b27::t_952e35417b37da 101,110
+src/crit/storyAuthor.ts
+  s_c2834e49fd4b27::t_0203d7c3b5dc27 1-36
+src/workspace/critWorkspace.ts
+  s_c2834e49fd4b27::t_379b75b4f20848 4,29,47,114,221-222,447
+test/e2e/suite/storyAuthor.test.ts
+  s_c2834e49fd4b27::t_2e96278c99ac9d 7-16,72-80,82-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "97fc57f22682419276c51b3d6600ac723d3e8d65",
+  "prompts": {},
+  "sessions": {
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
