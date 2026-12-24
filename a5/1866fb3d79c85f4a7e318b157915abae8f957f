@@ -1,0 +1,19 @@
+src/editor/terminal.ts
+  s_c2834e49fd4b27::t_680a43a0dd12fe 7,63,68,70,79,81-84,86,132-135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.21",
+  "base_commit_sha": "a51866fb3d79c85f4a7e318b157915abae8f957f",
+  "prompts": {},
+  "sessions": {
+    "s_c2834e49fd4b27": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29e78-97bd-7d71-b645-2218f5447bee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "solsarratea <ssarratea@mailbox.org>"
+    }
+  }
+}
