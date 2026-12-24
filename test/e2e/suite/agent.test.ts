@@ -10,7 +10,8 @@ const FAKE_AGENT = `#!/bin/sh
 { printf 'RUN\\n'; for arg in "$@"; do printf 'ARG %s\\n' "$arg"; done; } >> "$0.log"
 exit 0
 `;
-const POINTER = /^Read \.crit\/agent\/prompt\/prompt-\d+\.md in this repository and follow the instructions in it\.$/;
+const POINTER =
+  /^Read \.crit\/agent\/prompt\/prompt-\d+-[a-f0-9]{16}\.md in this repository and follow the instructions in it\.$/;
 
 function reviewerTerminal(): { readonly terminal: vscode.Terminal; readonly input: string[] } {
   const input: string[] = [];
